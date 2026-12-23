@@ -26,7 +26,8 @@ jobs:
       # Also checks that the Gradle wrapper jar is genuine.
       - uses: gradle/actions/setup-gradle@v6
       # Compiles with Error Prone, checks formatting (Spotless) and limits (Checkstyle), tests.
-      - run: ./gradlew build
+      # testCodeCoverageReport: one coverage report for all modules, sent to Codecov.
+      - run: ./gradlew build testCodeCoverageReport
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -39,7 +40,16 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: '*/build/reports/jacoco/test/'
+          path: |
+            */build/reports/jacoco/test/
+            build/reports/jacoco/testCodeCoverageReport/
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
+          disable_search: true
+          fail_ci_if_error: true
 
   vscode:
     name: VS Code extension
