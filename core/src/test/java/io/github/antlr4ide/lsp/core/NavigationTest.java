@@ -170,10 +170,4 @@ class NavigationTest {
         List.of(range(8, 9), range(12, 13)),
         edit.getChanges().get(URI).stream().map(e -> e.getRange()).toList());
   }
-
-  @Test
-  void occurrencesByName() {
-    assertEquals(3, symbols.named("a").size());
-    assertEquals(List.of(), symbols.named("b"));
-  }
 }

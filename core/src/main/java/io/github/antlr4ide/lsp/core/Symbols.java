@@ -165,10 +165,6 @@ public final class Symbols {
     return occurrences.stream().filter(o -> contains(o.range(), position)).findFirst();
   }
 
-  public List<Occurrence> named(String name) {
-    return occurrences.stream().filter(o -> o.name().equals(name)).toList();
-  }
-
   /**
    * The definitions a name at some place means: itself for a definition, those it can mean for a
    * use.
