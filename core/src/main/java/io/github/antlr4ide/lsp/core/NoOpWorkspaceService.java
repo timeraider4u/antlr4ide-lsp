@@ -7,9 +7,9 @@ import org.eclipse.lsp4j.services.WorkspaceService;
 /** No workspace features yet. */
 final class NoOpWorkspaceService implements WorkspaceService {
 
-    @Override
-    public void didChangeConfiguration(DidChangeConfigurationParams params) {}
+  @Override
+  public void didChangeConfiguration(DidChangeConfigurationParams params) {}
 
-    @Override
-    public void didChangeWatchedFiles(DidChangeWatchedFilesParams params) {}
+  @Override
+  public void didChangeWatchedFiles(DidChangeWatchedFilesParams params) {}
 }

@@ -83,6 +83,9 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
+    "lint": "oxlint --type-aware src test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "compile": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=dist/extension.js",
     "test": "esbuild test/java.test.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/test/java.test.js && node --test dist/test/",
     "vscode:prepublish": "npm run check && npm run compile -- --minify",
@@ -98,6 +101,9 @@
     "@vscode/test-electron": "4.0.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
     "typescript": "7.1.2"
   }
 }

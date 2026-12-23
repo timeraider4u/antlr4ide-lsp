@@ -9,8 +9,8 @@ package io.github.antlr4ide.lsp.testkit;
  */
 public record ReportedError(int line, int column, String message) {
 
-    @Override
-    public String toString() {
-        return line + ":" + column + " " + message;
-    }
+  @Override
+  public String toString() {
+    return line + ":" + column + " " + message;
+  }
 }

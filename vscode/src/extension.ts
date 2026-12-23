@@ -1,10 +1,6 @@
 import * as path from "node:path";
 import * as vscode from "vscode";
-import {
-  LanguageClient,
-  type LanguageClientOptions,
-  type ServerOptions,
-} from "vscode-languageclient/node";
+import { LanguageClient, type LanguageClientOptions, type ServerOptions } from "vscode-languageclient/node";
 import { findJava, JavaNotFoundError } from "./java";
 
 const CLIENT_ID = "antlr4ide";
@@ -84,7 +80,9 @@ async function start(context: vscode.ExtensionContext): Promise<void> {
     output.info(`Connected to ${info?.name ?? "server"} ${info?.version ?? ""}`.trim());
   } catch (e) {
     output.error(`The language server failed to start: ${String(e)}`);
-    void vscode.window.showErrorMessage(`${CLIENT_NAME}: the language server failed to start. See the output for details.`);
+    void vscode.window.showErrorMessage(
+      `${CLIENT_NAME}: the language server failed to start. See the output for details.`,
+    );
   }
 }
 
