@@ -1,6 +1,7 @@
 package io.github.antlr4ide.lsp.pack;
 
 import java.util.List;
+import java.util.Map;
 
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.Lexer;
@@ -15,7 +16,7 @@ import org.antlr.v4.runtime.TokenStream;
  * pack on its class path at startup.
  *
  * <p>This interface is still being shaped by the first two hand-written packs (phases 1 and
- * 2). Highlighting, outline and name definitions and uses are added there.
+ * 2). Name uses, for go to definition and find references, come in phase 2.
  */
 public interface LanguagePack {
 
@@ -36,4 +37,27 @@ public interface LanguagePack {
 
     /** The name of the parser rule that matches a whole file, for example {@code grammarSpec}. */
     String startRule();
+
+    /**
+     * How tokens are highlighted, by token type, for example {@code DotconfigLexer.NAME}. Tokens
+     * of other types keep the editor's default colour. Put comments on a hidden channel rather
+     * than skipping them, or they cannot be highlighted.
+     */
+    default Map<Integer, Highlight> highlights() {
+        return Map.of();
+    }
+
+    /** The rules that define names. Without them the outline stays empty. */
+    default List<Definition> definitions() {
+        return List.of();
+    }
+
+    /**
+     * Characters after which the editor asks for completion without being prompted, for example
+     * {@code =} so that values are offered right after {@code CONFIG_FOO=}. Typing a letter
+     * always asks.
+     */
+    default List<String> completionTriggerCharacters() {
+        return List.of();
+    }
 }

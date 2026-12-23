@@ -17,6 +17,25 @@
   ],
   "main": "./dist/extension.js",
   "contributes": {
+    "languages": [
+      {
+        "id": "dotconfig",
+        "aliases": [
+          "Kernel Config",
+          "dotconfig"
+        ],
+        "filenames": [
+          ".config",
+          ".config.old",
+          "defconfig"
+        ],
+        "filenamePatterns": [
+          "*_defconfig",
+          "config-[0-9]*"
+        ],
+        "configuration": "./language-configuration/dotconfig.json"
+      }
+    ],
     "commands": [
       {
         "command": "antlr4ide.restartServer",

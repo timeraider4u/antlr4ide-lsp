@@ -1,5 +1,6 @@
 plugins {
-    id("antlr4ide.java-module")
+    // For the test grammars of the completion engine; core itself has no grammar.
+    id("antlr4ide.antlr")
 }
 
 description = "Language server for ANTLR 4 grammars: protocol, documents, common features"
@@ -32,17 +33,13 @@ val serverDist = tasks.register<Sync>("serverDist") {
     into(layout.buildDirectory.dir("server"))
 }
 
-configurations.consumable("serverDistElements") {
-    attributes {
-        attribute(Usage.USAGE_ATTRIBUTE, objects.named("antlr4ide-server"))
-    }
-    outgoing.artifact(serverDist.map { it.destinationDir }) {
-        builtBy(serverDist)
-    }
-}
-
 tasks.test {
     // ServerProcessTest starts the real server from these jars.
     dependsOn(serverDist)
     systemProperty("antlr4ide.serverDist", layout.buildDirectory.dir("server").get().asFile.absolutePath)
+}
+
+// The test grammars come from antlr4-c3 and grammars-v4 unchanged, without @header.
+tasks.generateTestGrammarSource {
+    arguments.addAll(listOf("-package", "io.github.antlr4ide.lsp.core.completion"))
 }

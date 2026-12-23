@@ -2,9 +2,20 @@ package io.github.antlr4ide.lsp.core;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
+import org.eclipse.lsp4j.CompletionItem;
+import org.eclipse.lsp4j.CompletionList;
+import org.eclipse.lsp4j.CompletionParams;
+import org.eclipse.lsp4j.DocumentSymbol;
+import org.eclipse.lsp4j.DocumentSymbolParams;
+import org.eclipse.lsp4j.SemanticTokens;
+import org.eclipse.lsp4j.SemanticTokensParams;
+import org.eclipse.lsp4j.SymbolInformation;
+import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
@@ -13,9 +24,12 @@ import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.services.LanguageClient;
 import org.eclipse.lsp4j.services.TextDocumentService;
 
+import io.github.antlr4ide.lsp.pack.LanguagePack;
+
 /**
- * Tracks open documents and publishes their syntax errors. Documents are synchronised in full;
- * incremental changes and a typing pause come later (risk: large files, phase 2).
+ * Tracks open documents, publishes their syntax errors and answers requests about them.
+ * Documents are synchronised in full and parsed again for each request; incremental changes,
+ * caching and a typing pause come later (risk: large files, phase 2).
  */
 final class DocumentService implements TextDocumentService {
 
@@ -58,6 +72,44 @@ final class DocumentService implements TextDocumentService {
     @Override
     public void didSave(DidSaveTextDocumentParams params) {
         // Nothing to do: the text is already known from didOpen and didChange.
+    }
+
+    @Override
+    public CompletableFuture<SemanticTokens> semanticTokensFull(SemanticTokensParams params) {
+        var result = withPack(params.getTextDocument().getUri())
+                .map(d -> Highlighting.of(d.pack(), d.doc().text()))
+                .orElseGet(() -> new SemanticTokens(List.of()));
+        return CompletableFuture.completedFuture(result);
+    }
+
+    @Override
+    public CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>> documentSymbol(
+            DocumentSymbolParams params) {
+        List<Either<SymbolInformation, DocumentSymbol>> result = withPack(params.getTextDocument().getUri())
+                .map(d -> Outline.of(d.pack(), DocumentParser.parse(d.pack(), d.doc().text()), d.doc().text()))
+                .orElse(List.of())
+                .stream()
+                .map(Either::<SymbolInformation, DocumentSymbol>forRight)
+                .toList();
+        return CompletableFuture.completedFuture(result);
+    }
+
+    @Override
+    public CompletableFuture<Either<List<CompletionItem>, CompletionList>> completion(CompletionParams params) {
+        List<CompletionItem> items = withPack(params.getTextDocument().getUri())
+                .map(d -> Completion.at(d.pack(), d.doc().text(), params.getPosition()))
+                .orElse(List.of());
+        return CompletableFuture.completedFuture(Either.forLeft(items));
+    }
+
+    private record DocumentWithPack(Document doc, LanguagePack pack) {}
+
+    private Optional<DocumentWithPack> withPack(String uri) {
+        Document doc = open.get(uri);
+        if (doc == null) {
+            return Optional.empty();
+        }
+        return packs.forUri(uri).map(pack -> new DocumentWithPack(doc, pack));
     }
 
     private void update(Document doc) {

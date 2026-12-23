@@ -18,6 +18,12 @@ java {
     withSourcesJar()
 }
 
+// Every jar carries the licence; THIRD-PARTY-NOTICES covers the antlr4-c3 port in core.
+val licenceFiles = listOf("LICENSE", "THIRD-PARTY-NOTICES").map { rootProject.layout.projectDirectory.file(it) }
+tasks.withType<Jar>().configureEach {
+    from(licenceFiles) { into("META-INF") }
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
     options.release = libs.versions.java.get().toInt()

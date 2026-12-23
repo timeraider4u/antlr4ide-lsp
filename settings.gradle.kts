@@ -17,3 +17,6 @@ dependencyResolutionManagement {
 rootProject.name = "antlr4ide-lsp"
 
 include("pack-api", "core", "testkit", "vscode")
+
+// Kernel packs: they belong to kefax and move there in phase 7.
+include("kefax-pack-dotconfig")
