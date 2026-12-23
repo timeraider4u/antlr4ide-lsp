@@ -5,8 +5,8 @@ import io.github.antlr4ide.lsp.testkit.PackTestSuite;
 
 class Antlr4PackTest extends PackTestSuite {
 
-    @Override
-    protected LanguagePack pack() {
-        return new Antlr4Pack();
-    }
+  @Override
+  protected LanguagePack pack() {
+    return new Antlr4Pack();
+  }
 }

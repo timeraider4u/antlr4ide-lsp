@@ -25,6 +25,16 @@ Any Java 17 or newer starts the build. Gradle downloads Java 25 if it is missing
 cd vscode && npm ci && npm test && npm run package
 ```
 
+The build also checks the code: Error Prone while compiling,
+formatting with Spotless and google-java-format (Google style), and size and complexity limits with
+Checkstyle. Coverage reports land in `*/build/reports/jacoco/`. In `vscode/`, `npm run lint`
+runs oxlint with type-aware rules and `npm run format:check` runs Prettier.
+
+```sh
+./gradlew spotlessApply          # format the Java code
+cd vscode && npm run format      # format the extension
+```
+
 `npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, and go to definition, references and rename in the C grammar. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
 
 ## Licence

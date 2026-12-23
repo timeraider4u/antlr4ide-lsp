@@ -48,10 +48,13 @@ export async function run(): Promise<void> {
 
   // A value completes after CONFIG_EXT4_FS=.
   const completions = await vscode.commands.executeCommand<vscode.CompletionList>(
-    "vscode.executeCompletionItemProvider", uri, new vscode.Position(6, 15));
+    "vscode.executeCompletionItemProvider",
+    uri,
+    new vscode.Position(6, 15),
+  );
   const labels = completions.items
     .map((item) => (typeof item.label === "string" ? item.label : item.label.label))
-    .sort();
+    .toSorted();
   for (const value of ["m", "n", "y"]) {
     assert.ok(labels.includes(value), `${value} not offered: ${JSON.stringify(labels)}`);
   }
@@ -59,11 +62,17 @@ export async function run(): Promise<void> {
 
   // Outline and highlighting come from the same server.
   const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
-    "vscode.executeDocumentSymbolProvider", uri);
-  assert.deepEqual(symbols.map((s) => s.name),
-    ["CONFIG_LOCALVERSION", "CONFIG_COMPILE_TEST", "CONFIG_BTRFS_FS", "CONFIG_EXT4_FS"]);
+    "vscode.executeDocumentSymbolProvider",
+    uri,
+  );
+  assert.deepEqual(
+    symbols.map((s) => s.name),
+    ["CONFIG_LOCALVERSION", "CONFIG_COMPILE_TEST", "CONFIG_BTRFS_FS", "CONFIG_EXT4_FS"],
+  );
   const tokens = await vscode.commands.executeCommand<vscode.SemanticTokens>(
-    "vscode.provideDocumentSemanticTokens", uri);
+    "vscode.provideDocumentSemanticTokens",
+    uri,
+  );
   assert.ok(tokens && tokens.data.length > 0, "no semantic tokens");
   console.log(`Outline: ${symbols.length} symbols, highlighting: ${tokens.data.length / 5} tokens`);
 
@@ -78,21 +87,34 @@ async function checkGrammar(folder: string): Promise<void> {
 
   // compilationUnit : translationUnit? EOF ;  ->  translationUnit : externalDeclaration+ ;
   const text = document.getText();
-  const use = document.positionAt(text.search(/compilationUnit\s*:\s*translationUnit/) +
-    text.slice(text.search(/compilationUnit\s*:\s*translationUnit/)).indexOf("translationUnit") + 2);
+  const use = document.positionAt(
+    text.search(/compilationUnit\s*:\s*translationUnit/) +
+      text.slice(text.search(/compilationUnit\s*:\s*translationUnit/)).indexOf("translationUnit") +
+      2,
+  );
   const definitionLine = document.positionAt(text.search(/^translationUnit\b/m)).line;
   const found = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
-    "vscode.executeDefinitionProvider", uri, use);
+    "vscode.executeDefinitionProvider",
+    uri,
+    use,
+  );
   assert.ok(found.length > 0, "no definition found");
   const target = "targetRange" in found[0] ? found[0].targetRange : found[0].range;
   assert.equal(target.start.line, definitionLine);
   console.log(`Definition of translationUnit (line ${use.line + 1}): line ${target.start.line + 1}`);
 
   const references = await vscode.commands.executeCommand<vscode.Location[]>(
-    "vscode.executeReferenceProvider", uri, use);
+    "vscode.executeReferenceProvider",
+    uri,
+    use,
+  );
   assert.ok(references.length >= 2, `too few references: ${references.length}`);
   const rename = await vscode.commands.executeCommand<vscode.WorkspaceEdit>(
-    "vscode.executeDocumentRenameProvider", uri, use, "unit");
+    "vscode.executeDocumentRenameProvider",
+    uri,
+    use,
+    "unit",
+  );
   assert.equal(rename.get(uri).length, references.length);
   console.log(`References: ${references.length}, rename edits: ${rename.get(uri).length}`);
 

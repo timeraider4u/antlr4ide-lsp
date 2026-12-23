@@ -5,6 +5,13 @@ antlr = "4.13.2"
 lsp4j = "1.0.0"
 gson = "2.15.0"
 junit = "6.1.3"
+# Code checks (decision 19)
+errorprone = "2.54.0"
+errorprone-plugin = "5.2.0"
+spotless = "8.12.0"
+google-java-format = "2.0.0"
+checkstyle = "14.5.0"
+jacoco = "0.8.16"
 
 [libraries]
 antlr-runtime = { module = "org.antlr:antlr4-runtime", version.ref = "antlr" }
@@ -14,3 +21,7 @@ gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+# Gradle plug-ins used by the convention plug-ins in build-logic
+errorprone-gradle-plugin = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "errorprone-plugin" }
+spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }

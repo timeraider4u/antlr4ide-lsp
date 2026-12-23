@@ -1,0 +1,6 @@
+dist/
+server/
+.vscode-test/
+node_modules/
+package-lock.json
+test/e2e/workspace/

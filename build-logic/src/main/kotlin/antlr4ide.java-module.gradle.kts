@@ -1,6 +1,7 @@
 // Shared setup for every Java module: group, published name, Java 25, JUnit 5.
 plugins {
     `java-library`
+    id("antlr4ide.code-checks")
 }
 
 val libs = the<org.gradle.accessors.dm.LibrariesForLibs>()

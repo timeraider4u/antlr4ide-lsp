@@ -30,9 +30,7 @@ export async function findJava(search: JavaSearch): Promise<JavaRuntime> {
   if (setting) {
     const executable = path.join(setting, "bin", exe);
     if (!existsSync(executable)) {
-      throw new JavaNotFoundError(
-        `The setting antlr4ide.java.home is "${setting}", but ${executable} does not exist.`,
-      );
+      throw new JavaNotFoundError(`The setting antlr4ide.java.home is "${setting}", but ${executable} does not exist.`);
     }
     const version = await javaVersion(executable);
     if (version < REQUIRED_JAVA) {
@@ -65,7 +63,9 @@ export async function findJava(search: JavaSearch): Promise<JavaRuntime> {
       }
       rejected.push(`${candidate.source}: ${candidate.executable} is Java ${version}`);
     } catch (e) {
-      rejected.push(`${candidate.source}: ${candidate.executable} failed: ${(e as Error).message}`);
+      rejected.push(
+        `${candidate.source}: ${candidate.executable} failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
 

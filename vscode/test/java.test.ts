@@ -58,7 +58,8 @@ test("an old JAVA_HOME falls back to PATH", { skip: process.platform === "win32"
 test("nothing suitable gives a clear error", { skip: process.platform === "win32" }, async () => {
   await assert.rejects(
     findJava({ env: { JAVA_HOME: java21, PATH: "" }, platform }),
-    (e: Error) => e instanceof JavaNotFoundError && /Java 25 or newer/.test(e.message) && /Java 21/.test(e.message),
+    (e: Error) =>
+      e instanceof JavaNotFoundError && e.message.includes("Java 25 or newer") && e.message.includes("Java 21"),
   );
   await assert.rejects(findJava({ env: {}, platform }), /None was found/);
 });

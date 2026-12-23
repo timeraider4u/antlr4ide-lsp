@@ -5,8 +5,8 @@ import io.github.antlr4ide.lsp.testkit.PackTestSuite;
 
 class DotconfigPackTest extends PackTestSuite {
 
-    @Override
-    protected LanguagePack pack() {
-        return new DotconfigPack();
-    }
+  @Override
+  protected LanguagePack pack() {
+    return new DotconfigPack();
+  }
 }

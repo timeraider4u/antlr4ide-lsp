@@ -8,38 +8,38 @@ import org.junit.jupiter.api.Test;
 
 class TextPositionsTest {
 
-    @Test
-    void linesWithEveryKindOfLineBreak() {
-        var p = new TextPositions("a\nbb\r\nccc\rdddd");
-        assertEquals(4, p.lineCount());
-        assertEquals("a", p.line(0));
-        assertEquals("bb", p.line(1));
-        assertEquals("ccc", p.line(2));
-        assertEquals("dddd", p.line(3));
-        assertEquals("", p.line(4));
-    }
+  @Test
+  void linesWithEveryKindOfLineBreak() {
+    var p = new TextPositions("a\nbb\r\nccc\rdddd");
+    assertEquals(4, p.lineCount());
+    assertEquals("a", p.line(0));
+    assertEquals("bb", p.line(1));
+    assertEquals("ccc", p.line(2));
+    assertEquals("dddd", p.line(3));
+    assertEquals("", p.line(4));
+  }
 
-    @Test
-    void offsetsAreClampedToTheLine() {
-        var p = new TextPositions("ab\ncd");
-        assertEquals(4, p.offset(new Position(1, 1)));
-        assertEquals(2, p.offset(new Position(0, 99)));
-        assertEquals(5, p.offset(new Position(9, 9)));
-    }
+  @Test
+  void offsetsAreClampedToTheLine() {
+    var p = new TextPositions("ab\ncd");
+    assertEquals(4, p.offset(new Position(1, 1)));
+    assertEquals(2, p.offset(new Position(0, 99)));
+    assertEquals(5, p.offset(new Position(9, 9)));
+  }
 
-    @Test
-    void codePointIndexCountsAnEmojiOnce() {
-        var p = new TextPositions("😀x");
-        assertEquals(1, p.codePointIndex(new Position(0, 2)));
-    }
+  @Test
+  void codePointIndexCountsAnEmojiOnce() {
+    var p = new TextPositions("😀x");
+    assertEquals(1, p.codePointIndex(new Position(0, 2)));
+  }
 
-    @Test
-    void endOfATokenThatSpansLines() {
-        var p = new TextPositions("x = \"a\nbc\" y");
-        var token = new CommonToken(1, "\"a\nbc\"");
-        token.setLine(1);
-        token.setCharPositionInLine(4);
-        assertEquals(new Position(0, 4), p.start(token));
-        assertEquals(new Position(1, 3), p.end(token));
-    }
+  @Test
+  void endOfATokenThatSpansLines() {
+    var p = new TextPositions("x = \"a\nbc\" y");
+    var token = new CommonToken(1, "\"a\nbc\"");
+    token.setLine(1);
+    token.setCharPositionInLine(4);
+    assertEquals(new Position(0, 4), p.start(token));
+    assertEquals(new Position(1, 3), p.end(token));
+  }
 }
