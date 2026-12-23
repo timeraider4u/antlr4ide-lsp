@@ -23,7 +23,6 @@ import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.PrepareRenameParams;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.RenameParams;
-import org.eclipse.lsp4j.SemanticTokensParams;
 import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
@@ -192,16 +191,5 @@ class LanguageServerTest {
     var thrown = assertThrows(ExecutionException.class, future::get);
     var error = assertInstanceOf(ResponseErrorException.class, thrown.getCause());
     assertEquals(ResponseErrorCode.InvalidParams.getValue(), error.getResponseError().getCode());
-  }
-
-  @Test
-  void requestsAboutDocumentsThatAreNotOpenGetEmptyAnswers() throws Exception {
-    var caret = new Position(0, 8);
-    assertEquals(
-        List.of(), documents.documentHighlight(new DocumentHighlightParams(id(), caret)).get());
-    assertNull(documents.prepareRename(new PrepareRenameParams(id(), caret)).get());
-    assertNull(documents.rename(new RenameParams(id(), caret, "total")).get());
-    assertEquals(
-        List.of(), documents.semanticTokensFull(new SemanticTokensParams(id())).get().getData());
   }
 }

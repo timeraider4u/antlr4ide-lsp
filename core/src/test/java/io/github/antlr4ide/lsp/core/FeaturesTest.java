@@ -112,6 +112,12 @@ class FeaturesTest {
   }
 
   @Test
+  void completionAfterAnErrorBeforeTheFirstWord() {
+    // '$' is no token: the error comes before the first word, which the caret is right after.
+    assertEquals(List.of("LOREM"), labels(Completion.at(whitebox, "$ LOREM", new Position(0, 7))));
+  }
+
+  @Test
   void completionFiltersByWhatIsTypedAndReplacesIt() {
     var items = Completion.at(whitebox, "LOREM IP", new Position(0, 8));
     assertEquals(List.of("IPSUM"), labels(items));

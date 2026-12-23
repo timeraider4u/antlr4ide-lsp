@@ -32,4 +32,11 @@ class DiagnosticsTest {
     assertEquals(3, d.getRange().getStart().getCharacter());
     assertEquals(4, d.getRange().getEnd().getCharacter());
   }
+
+  @Test
+  void errorWithoutLengthGetsAOneCharacterRange() {
+    var d = Diagnostics.of(List.of(new SyntaxError(1, 1, 0, "here")), "abc").getFirst();
+    assertEquals(1, d.getRange().getStart().getCharacter());
+    assertEquals(2, d.getRange().getEnd().getCharacter());
+  }
 }

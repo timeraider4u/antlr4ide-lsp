@@ -19,10 +19,12 @@ import org.eclipse.lsp4j.MessageParams;
 import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.PublishDiagnosticsParams;
 import org.eclipse.lsp4j.Range;
+import org.eclipse.lsp4j.RenameParams;
 import org.eclipse.lsp4j.SemanticTokensParams;
 import org.eclipse.lsp4j.ShowMessageRequestParams;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
+import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
 import org.eclipse.lsp4j.services.LanguageClient;
 import org.junit.jupiter.api.BeforeEach;
@@ -181,6 +183,26 @@ class DotconfigFeaturesTest {
     assertEquals("variable", Highlighting.LEGEND.getTokenTypes().get(data.get(15 + 3)));
     assertEquals("string", Highlighting.LEGEND.getTokenTypes().get(data.get(25 + 3)));
     assertEquals("keyword", Highlighting.LEGEND.getTokenTypes().get(data.get(45 + 3)));
+  }
+
+  @Test
+  void renameChangesASymbolSetAndNotSetAlike() throws Exception {
+    // The same symbol defined twice: rename changes both, the one not set inside its comment.
+    var uri = "file:///work/c/.config";
+    var text = "CONFIG_A=y\n# CONFIG_A is not set\n";
+    var documents = server.getTextDocumentService();
+    documents.didOpen(
+        new DidOpenTextDocumentParams(new TextDocumentItem(uri, "dotconfig", 1, text)));
+    var edit =
+        documents
+            .rename(
+                new RenameParams(new TextDocumentIdentifier(uri), new Position(0, 3), "CONFIG_B"))
+            .get();
+    assertEquals(
+        List.of(
+            new Range(new Position(0, 0), new Position(0, 8)),
+            new Range(new Position(1, 2), new Position(1, 10))),
+        edit.getChanges().get(uri).stream().map(TextEdit::getRange).toList());
   }
 
   private static final class SilentClient implements LanguageClient {
