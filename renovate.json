@@ -1,0 +1,82 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":semanticCommitsDisabled", "schedule:weekly"],
+  "minimumReleaseAge": "3 days",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "customManagers": [
+    {
+      "description": "Versions in libs.versions.toml that Renovate cannot find on its own, marked with a '# renovate:' comment.",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)libs\\.versions\\.toml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[\\w-]+ = \"(?<currentValue>[^\"]+)\""
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Merge non-major updates by itself once CI passes.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "What ships to users is reviewed by hand, even minor updates.",
+      "matchPackageNames": ["org.antlr:**", "org.eclipse.lsp4j:**", "com.google.code.gson:**", "vscode-languageclient"],
+      "automerge": false
+    },
+    {
+      "description": "For 0.x npm packages (esbuild) a minor update may break things.",
+      "matchManagers": ["npm"],
+      "matchCurrentVersion": "<1.0.0",
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
+    },
+    {
+      "description": "engines.vscode is the oldest VS Code the extension supports, and @types/vscode must match it. Raise both by hand.",
+      "matchDepNames": ["vscode", "@types/vscode"],
+      "enabled": false
+    },
+    {
+      "description": "Java 25 is the version users must have to run the server, so CI keeps building with it. Raise it by hand.",
+      "matchDepNames": ["java-jdk"],
+      "enabled": false
+    },
+    {
+      "description": "Node.js in CI and @types/node stay on even (LTS) majors.",
+      "matchDepNames": ["node", "@types/node"],
+      "allowedVersions": "/^v?\\d*[02468](\\.|$)/"
+    },
+    {
+      "description": "A new Node.js major in CI and in @types/node comes in one pull request.",
+      "matchDepNames": ["node", "@types/node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "The code checks can fail the build on their own, so they come in one pull request.",
+      "matchPackageNames": [
+        "com.google.errorprone:**",
+        "net.ltgt.gradle:**",
+        "com.diffplug.spotless:**",
+        "com.google.googlejavaformat:**",
+        "com.puppycrawl.tools:**",
+        "org.jacoco:**"
+      ],
+      "groupName": "code checks"
+    },
+    {
+      "description": "oxlint-tsgolint is released together with oxlint.",
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint"],
+      "groupName": "oxlint"
+    },
+    {
+      "description": "One pull request for the non-major GitHub Actions updates.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch", "pinDigest", "digest"],
+      "groupName": "GitHub Actions"
+    }
+  ]
+}
