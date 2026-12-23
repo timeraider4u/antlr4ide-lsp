@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.eclipse.lsp4j.ClientCapabilities;
 import org.eclipse.lsp4j.InitializeParams;
@@ -21,10 +23,16 @@ class ServerProcessTest {
   void editorConnectsInitializesAndShutsDown() throws Exception {
     String java = ProcessHandle.current().info().command().orElse("java");
     Path dist = Path.of(System.getProperty("antlr4ide.serverDist"));
+    var command = new ArrayList<String>();
+    command.add(java);
+    // The JaCoCo agent, when the build measures coverage.
+    String jvmArgs = System.getProperty("antlr4ide.serverJvmArgs");
+    if (jvmArgs != null) {
+      command.add(jvmArgs);
+    }
+    command.addAll(List.of("-cp", dist + File.separator + "*", ServerLauncher.class.getName()));
     var process =
-        new ProcessBuilder(java, "-cp", dist + File.separator + "*", ServerLauncher.class.getName())
-            .redirectError(ProcessBuilder.Redirect.INHERIT)
-            .start();
+        new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.INHERIT).start();
     try {
       var client = new TestClient();
       var launcher =
