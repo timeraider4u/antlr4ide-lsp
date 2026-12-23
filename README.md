@@ -1,6 +1,7 @@
 # antlr4ide-lsp
 
 [![Build](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/timeraider4u/antlr4ide-lsp/branch/main/graph/badge.svg)](https://codecov.io/gh/timeraider4u/antlr4ide-lsp)
 [![Java code style: google-java-format](https://img.shields.io/badge/java%20code%20style-google--java--format-blue)](https://github.com/google/google-java-format)
 [![Java checks: Checkstyle](https://img.shields.io/badge/java%20checks-checkstyle-blue)](https://checkstyle.org)
 [![Java checks: Error Prone](https://img.shields.io/badge/java%20checks-error%20prone-blue)](https://errorprone.info)
@@ -34,7 +35,8 @@ cd vscode && npm ci && npm test && npm run package
 
 The build also checks the code: Error Prone while compiling,
 formatting with Spotless and google-java-format (Google style), and size and complexity limits with
-Checkstyle. Coverage reports land in `*/build/reports/jacoco/`. In `vscode/`, `npm run lint`
+Checkstyle. Coverage reports land in `*/build/reports/jacoco/`; `./gradlew testCodeCoverageReport`
+writes one report for all modules to `build/reports/jacoco/testCodeCoverageReport/`. In `vscode/`, `npm run lint`
 runs oxlint with type-aware rules and `npm run format:check` runs Prettier.
 
 ```sh
