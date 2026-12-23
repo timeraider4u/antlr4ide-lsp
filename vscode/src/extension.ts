@@ -11,9 +11,10 @@ const CLIENT_ID = "antlr4ide";
 const CLIENT_NAME = "antlr4ide-lsp";
 const MAIN_CLASS = "io.github.antlr4ide.lsp.core.ServerLauncher";
 
-// The files the server handles. Empty in phase 0: no language pack exists yet, so the client
-// only connects. Phase 1 adds kernel .config files.
-const DOCUMENT_SELECTOR: LanguageClientOptions["documentSelector"] = [];
+// The languages of the bundled packs, as contributed in package.json.
+const DOCUMENT_SELECTOR: LanguageClientOptions["documentSelector"] = [
+  { language: "dotconfig" },
+];
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;

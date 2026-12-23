@@ -36,7 +36,7 @@ public final class DocumentParser {
         return new ParseResult(tree, errors);
     }
 
-    private static ParserRuleContext invokeStartRule(LanguagePack pack, Parser parser) {
+    static ParserRuleContext invokeStartRule(LanguagePack pack, Parser parser) {
         String rule = pack.startRule();
         try {
             var method = parser.getClass().getMethod(rule);

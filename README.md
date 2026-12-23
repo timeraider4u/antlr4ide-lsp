@@ -10,6 +10,9 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension that starts the server |
+| `kefax-pack-dotconfig/` | not published | Pack for Linux kernel `.config` files. It belongs to kefax and moves there later |
+
+The server offers syntax errors, highlighting, outline and completion for every pack.
 
 ## Build
 
@@ -25,4 +28,4 @@ cd vscode && npm ci && npm test && npm run package
 
 ## Licence
 
-MIT, see LICENSE.
+MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, see THIRD-PARTY-NOTICES.

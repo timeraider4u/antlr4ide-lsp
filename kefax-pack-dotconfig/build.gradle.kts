@@ -1,0 +1,14 @@
+plugins {
+    id("antlr4ide.antlr")
+}
+
+description = "Language pack for Linux kernel .config files. Belongs to kefax; not published."
+
+group = "at.jku.weiner.kefax"
+// Not an antlr4ide-lsp artifact: keep the kefax name (decision 9).
+base.archivesName = project.name
+
+dependencies {
+    api(project(":pack-api"))
+    testImplementation(project(":testkit"))
+}

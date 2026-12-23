@@ -15,30 +15,16 @@ public final class Diagnostics {
     private Diagnostics() {}
 
     public static List<Diagnostic> of(List<SyntaxError> errors, String text) {
-        var lines = text.split("\r\n|\r|\n", -1);
-        return errors.stream().map(e -> toDiagnostic(e, lines)).toList();
+        var positions = new TextPositions(text);
+        return errors.stream().map(e -> toDiagnostic(e, positions)).toList();
     }
 
-    private static Diagnostic toDiagnostic(SyntaxError error, String[] lines) {
-        int line = Math.max(0, error.line() - 1);
-        String lineText = line < lines.length ? lines[line] : "";
-        int start = utf16Column(lineText, error.column());
-        int end = utf16Column(lineText, error.column() + error.length());
-        if (end <= start) {
-            end = start + 1;
+    private static Diagnostic toDiagnostic(SyntaxError error, TextPositions positions) {
+        Position start = positions.position(error.line(), error.column());
+        Position end = positions.position(error.line(), error.column() + error.length());
+        if (end.getCharacter() <= start.getCharacter()) {
+            end = new Position(start.getLine(), start.getCharacter() + 1);
         }
-        var range = new Range(new Position(line, start), new Position(line, end));
-        return new Diagnostic(range, error.message(), DiagnosticSeverity.Error, SOURCE);
-    }
-
-    /** ANTLR counts code points, the protocol counts UTF-16 units by default. */
-    static int utf16Column(String lineText, int codePoints) {
-        int units = 0;
-        int seen = 0;
-        while (seen < codePoints && units < lineText.length()) {
-            units += Character.charCount(lineText.codePointAt(units));
-            seen++;
-        }
-        return units + (codePoints - seen);
+        return new Diagnostic(new Range(start, end), error.message(), DiagnosticSeverity.Error, SOURCE);
     }
 }

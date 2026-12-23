@@ -2,5 +2,6 @@
 !dist/extension.js
 !server/**
 !package.json
+!language-configuration/**
 !LICENSE
 !README.md
