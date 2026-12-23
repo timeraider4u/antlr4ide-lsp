@@ -164,6 +164,10 @@ public final class Resolver {
       var kinds = new ArrayList<DefinitionKind>();
       for (String value : config.to()) {
         Optional<DefinitionKind> kind = kind(path + "to", value);
+        if (kind.isPresent() && kinds.contains(kind.get())) {
+          problem(path + "to", "\"" + value + "\" is listed twice");
+          continue;
+        }
         kind.ifPresent(kinds::add);
         if (kind.isPresent() && !defined.contains(kind.get())) {
           problem(path + "to", "no definition has the kind \"" + value + "\"");
@@ -183,7 +187,10 @@ public final class Resolver {
     if (names.isEmpty()) {
       problem(path + "name", "missing: the token that holds the name, such as \"ID\"");
     }
-    for (String name : names) {
+    for (String name : names.stream().distinct().toList()) {
+      if (names.indexOf(name) != names.lastIndexOf(name)) {
+        problem(path + "name", name + " is listed twice");
+      }
       if (model.tokens().stream().noneMatch(t -> t.name().equals(name))) {
         problem(path + "name", "no token " + name + " in the grammar");
       }

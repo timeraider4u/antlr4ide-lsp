@@ -107,4 +107,17 @@ class GrammarReaderTest {
     assertEquals("Parser", GrammarReader.languageName("Parser"));
     assertEquals("Let", GrammarReader.languageName("Let"));
   }
+
+  @Test
+  void importedGrammarIsPartOfTheOneImportingIt() {
+    // Both files lie in src/main/antlr, and the build passes every one of them.
+    GrammarModel model =
+        new GrammarReader()
+            .read(
+                List.of(
+                    TestGrammars.resource("imports/Main.g4"),
+                    TestGrammars.resource("imports/Shared.g4")));
+    assertEquals("Main", model.name());
+    assertTrue(model.rule("item").isPresent());
+  }
 }

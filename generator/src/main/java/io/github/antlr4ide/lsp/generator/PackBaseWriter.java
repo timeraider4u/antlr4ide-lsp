@@ -164,7 +164,8 @@ final class PackBaseWriter {
   }
 
   private String tokenConstant(String tokenName) {
-    return model.lexerClass() + "." + tokenName;
+    // The parser declares every token type, also those of a parser grammar's tokens {} block.
+    return model.parserClass() + "." + tokenName;
   }
 
   private String ruleConstant(String rule) {

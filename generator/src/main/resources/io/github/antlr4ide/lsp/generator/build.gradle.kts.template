@@ -48,6 +48,8 @@ val generatePackBase by tasks.registering(JavaExec::class) {
     mainClass = "io.github.antlr4ide.lsp.generator.Main"
     inputs.dir(grammars)
     outputs.dir(out)
+    // Files of an earlier id or package would still be compiled.
+    doFirst { out.get().asFile.deleteRecursively() }
     args("generate", "--out", out.get().asFile.path{{generatorPackageArguments}})
     args(fileTree(grammars) { include("*.g4") }.files.sorted())
 }

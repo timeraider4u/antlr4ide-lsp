@@ -26,6 +26,9 @@ val generatePackBase = tasks.register<JavaExec>("generatePackBase") {
     inputs.dir(grammarDir).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("grammars")
     inputs.property("antlrArguments", antlrArguments)
     outputs.dir(packBaseDir)
+    // Files of an earlier id or package would still be compiled.
+    val outDir = packBaseDir
+    doFirst { outDir.get().asFile.deleteRecursively() }
     argumentProviders.add(CommandLineArgumentProvider {
         val arguments = antlrArguments.get()
         val packageIndex = arguments.indexOf("-package")

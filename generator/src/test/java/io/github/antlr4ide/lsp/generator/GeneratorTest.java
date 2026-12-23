@@ -158,4 +158,35 @@ class GeneratorTest {
         pack.createParser(new CommonTokenStream(pack.createLexer(CharStreams.fromString(""))));
     return List.of(parser.getRuleNames()).indexOf(rule);
   }
+
+  @Test
+  void packageDifferentFromTheHeader(@TempDir Path dir) {
+    // ANTLR would write both package lines into the parser.
+    var request =
+        new ScaffoldRequest(TestGrammars.calc(), dir, "com.other", List.of(), false, false);
+    var e = assertThrows(GeneratorException.class, () -> new Generator().scaffold(request));
+    assertTrue(
+        e.getMessage().contains("differs from the package com.example.calc"), e.getMessage());
+  }
+
+  @Test
+  void tokenOnlyTheParserDeclares(@TempDir Path dir) throws Exception {
+    List<Path> grammars =
+        List.of(
+            TestGrammars.resource("extra/ExtraParser.g4"),
+            TestGrammars.resource("extra/ExtraLexer.g4"));
+    Path config = dir.resolve("Extra.antlr4ide.json");
+    Files.writeString(
+        config,
+        "{\"id\": \"extra\", \"filePatterns\": [\"*.x\"], \"startRule\": \"prog\","
+            + " \"highlights\": {\"EXTRA\": \"keyword\"}}");
+    Path sources = dir.resolve("src");
+    new Generator().generate(new GenerateRequest(grammars, config, "com.example.x", sources));
+    Files.writeString(
+        sources.resolve("com/example/x/ExtraPack.java"),
+        "package com.example.x;\npublic final class ExtraPack extends ExtraPackBase {}\n");
+    LanguagePack pack = Compiled.pack(grammars, "com.example.x", sources, "ExtraPack");
+    // ID is 1 and WS 2 in the lexer; the parser gives EXTRA the next type.
+    assertEquals(Highlight.KEYWORD, pack.highlights().get(3));
+  }
 }

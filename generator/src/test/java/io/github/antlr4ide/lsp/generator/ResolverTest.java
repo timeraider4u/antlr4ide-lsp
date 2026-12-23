@@ -145,4 +145,20 @@ class ResolverTest {
                 + " \"kind\": \"variable\"}], \"references\": [{\"rule\": \"varRef\","
                 + " \"name\": \"ID\", \"to\": [\"function\", \"fn\"]}]}"));
   }
+
+  @Test
+  void namesAndKindsListedTwice() {
+    // Set.of in the generated pack would throw when the pack loads.
+    assertEquals(
+        List.of(
+            "Let.antlr4ide.json: definitions[0].name: ID is listed twice",
+            "Let.antlr4ide.json: references[0].name: ID is listed twice",
+            "Let.antlr4ide.json: references[0].to: \"variable\" is listed twice"),
+        problems(
+            "{"
+                + REQUIRED
+                + ", \"definitions\": [{\"rule\": \"letDecl\", \"name\": [\"ID\", \"ID\"],"
+                + " \"kind\": \"variable\"}], \"references\": [{\"rule\": \"varRef\","
+                + " \"name\": [\"ID\", \"ID\"], \"to\": [\"variable\", \"variable\"]}]}"));
+  }
 }

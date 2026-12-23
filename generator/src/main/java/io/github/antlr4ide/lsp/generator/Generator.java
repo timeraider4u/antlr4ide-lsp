@@ -97,6 +97,14 @@ public final class Generator {
 
   private static String packageName(GrammarModel model, String requested) {
     if (requested != null) {
+      if (model.headerPackage() != null && !requested.equals(model.headerPackage())) {
+        throw new GeneratorException(
+            "--package "
+                + requested
+                + " differs from the package "
+                + model.headerPackage()
+                + " in the grammar's @header; leave out --package or change the @header");
+      }
       return requested;
     }
     if (model.headerPackage() != null) {

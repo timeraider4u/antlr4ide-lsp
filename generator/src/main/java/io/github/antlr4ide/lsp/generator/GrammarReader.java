@@ -6,14 +6,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.antlr.v4.Tool;
+import org.antlr.v4.parse.ANTLRParser;
 import org.antlr.v4.tool.Grammar;
 import org.antlr.v4.tool.ast.ActionAST;
+import org.antlr.v4.tool.ast.GrammarAST;
 import org.antlr.v4.tool.ast.GrammarRootAST;
 
 /**
@@ -58,6 +62,9 @@ public final class GrammarReader {
       }
     }
     messages.failOnErrors();
+    // A grammar that another one imports is read as part of it, not as a language of its own.
+    Set<String> imported = imported(grammars);
+    grammars.removeIf(g -> imported.contains(g.name));
     // Lexers first: a parser grammar's tokenVocab reads the .tokens file each one leaves behind.
     grammars.sort(Comparator.comparing(g -> !g.isLexer()));
     for (Grammar grammar : grammars) {
@@ -68,6 +75,23 @@ public final class GrammarReader {
       }
     }
     return model(grammars, messages.warnings());
+  }
+
+  private static Set<String> imported(List<Grammar> grammars) {
+    var names = new HashSet<String>();
+    for (Grammar grammar : grammars) {
+      GrammarAST imports = (GrammarAST) grammar.ast.getFirstChildWithType(ANTLRParser.IMPORT);
+      if (imports == null) {
+        continue;
+      }
+      for (int i = 0; i < imports.getChildCount(); i++) {
+        // import A; names A, and import B = A; names A as well.
+        GrammarAST child = (GrammarAST) imports.getChild(i);
+        GrammarAST name = child.getChildCount() > 1 ? (GrammarAST) child.getChild(1) : child;
+        names.add(name.getText());
+      }
+    }
+    return names;
   }
 
   private static GrammarModel model(List<Grammar> grammars, List<String> warnings) {
