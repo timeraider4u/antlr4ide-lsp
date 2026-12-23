@@ -1,0 +1,19 @@
+pluginManagement {
+    includeBuild("build-logic")
+}
+
+plugins {
+    // Downloads the Java 25 toolchain when none is installed.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    repositories {
+        mavenCentral()
+    }
+}
+
+rootProject.name = "antlr4ide-lsp"
+
+include("pack-api", "core", "testkit", "vscode")

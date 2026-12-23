@@ -1,0 +1,64 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle:
+    name: Gradle build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      # Also checks that the Gradle wrapper jar is genuine.
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew build
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: '*/build/reports/tests/'
+
+  vscode:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+      - run: ../gradlew :vscode:copyServer
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      # Starts VS Code with the extension and checks that it connects to the server.
+      - run: xvfb-run -a npm run test:e2e
+      - run: npm run package
+      - uses: actions/upload-artifact@v7
+        with:
+          name: antlr4ide-lsp-vscode
+          path: vscode/dist/antlr4ide-lsp-vscode.vsix
