@@ -14,6 +14,7 @@ const MAIN_CLASS = "io.github.antlr4ide.lsp.core.ServerLauncher";
 // The languages of the bundled packs, as contributed in package.json.
 const DOCUMENT_SELECTOR: LanguageClientOptions["documentSelector"] = [
   { language: "dotconfig" },
+  { language: "antlr4" },
 ];
 
 let client: LanguageClient | undefined;

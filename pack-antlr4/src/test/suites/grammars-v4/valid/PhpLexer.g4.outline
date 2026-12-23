@@ -1,0 +1,275 @@
+PhpLexer module 27:15
+PhpComments enummember 29:12
+ErrorLexem enummember 29:25
+SkipChannel enummember 29:37
+SeaWhitespace constant 36:1
+HtmlText constant 37:1
+XmlStart constant 38:1
+PHPStartEcho constant 39:1
+PHPStart constant 40:1
+HtmlScriptOpen constant 41:1
+HtmlStyleOpen constant 42:1
+HtmlComment constant 43:1
+HtmlDtd constant 44:1
+HtmlOpen constant 45:1
+Shebang constant 46:1
+NumberSign constant 49:1
+Error constant 50:1
+XML class 53:6
+  XmlText constant 55:1
+  XmlClose constant 56:1
+  XmlText2 constant 57:1
+INSIDE class 59:6
+  PHPStartEchoInside constant 61:1
+  PHPStartInside constant 62:1
+  HtmlClose constant 63:1
+  HtmlSlashClose constant 64:1
+  HtmlSlash constant 65:1
+  HtmlEquals constant 66:1
+  HtmlStartQuoteString constant 68:1
+  HtmlStartDoubleQuoteString constant 69:1
+  HtmlHex constant 70:1
+  HtmlDecimal constant 71:1
+  HtmlSpace constant 72:1
+  HtmlName constant 73:1
+  ErrorInside constant 74:1
+HtmlQuoteStringMode class 76:6
+  PHPStartEchoInsideQuoteString constant 78:1
+  PHPStartInsideQuoteString constant 79:1
+  HtmlEndQuoteString constant 80:1
+  HtmlQuoteString constant 81:1
+  ErrorHtmlQuote constant 82:1
+HtmlDoubleQuoteStringMode class 84:6
+  PHPStartEchoDoubleQuoteString constant 86:1
+  PHPStartDoubleQuoteString constant 87:1
+  HtmlEndDoubleQuoteString constant 88:1
+  HtmlDoubleQuoteString constant 89:1
+  ErrorHtmlDoubleQuote constant 90:1
+SCRIPT class 94:6
+  ScriptText constant 96:1
+  HtmlScriptClose constant 100:1
+  PHPStartInsideScriptEcho constant 101:1
+  PHPStartInsideScript constant 102:1
+  ScriptText2 constant 103:1
+STYLE class 105:6
+  StyleBody constant 107:1
+PHP class 109:6
+  PHPEnd constant 111:1
+  Whitespace constant 113:1
+  MultiLineComment constant 114:1
+  SingleLineComment constant 115:1
+  ShellStyleComment constant 116:1
+  AttributeStart constant 118:1
+  Abstract constant 120:1
+  Array constant 121:1
+  As constant 122:1
+  BinaryCast constant 123:1
+  BoolType constant 124:1
+  BooleanConstant constant 125:1
+  Break constant 127:1
+  Callable constant 128:1
+  Case constant 129:1
+  Catch constant 130:1
+  Class constant 131:1
+  Clone constant 132:1
+  Const constant 133:1
+  Continue constant 134:1
+  Declare constant 135:1
+  Default constant 136:1
+  Do constant 137:1
+  DoubleCast constant 138:1
+  DoubleType constant 139:1
+  Echo constant 140:1
+  Else constant 141:1
+  ElseIf constant 142:1
+  Empty constant 143:1
+  EndDeclare constant 145:1
+  EndFor constant 146:1
+  EndForeach constant 147:1
+  EndIf constant 148:1
+  EndSwitch constant 149:1
+  EndWhile constant 150:1
+  Eval constant 152:1
+  Exit constant 153:1
+  Extends constant 154:1
+  Final constant 155:1
+  Finally constant 156:1
+  FloatCast constant 157:1
+  For constant 158:1
+  Foreach constant 159:1
+  Function_ constant 160:1
+  Global constant 161:1
+  Goto constant 162:1
+  If constant 163:1
+  Implements constant 164:1
+  Import constant 165:1
+  Include constant 166:1
+  IncludeOnce constant 167:1
+  InstanceOf constant 168:1
+  InsteadOf constant 169:1
+  Int8Cast constant 170:1
+  Int16Cast constant 171:1
+  Int64Type constant 172:1
+  IntType constant 173:1
+  Interface constant 174:1
+  IsSet constant 175:1
+  List constant 176:1
+  LogicalAnd constant 177:1
+  LogicalOr constant 178:1
+  LogicalXor constant 179:1
+  Match_ constant 180:1
+  Namespace constant 181:1
+  New constant 182:1
+  Null constant 183:1
+  ObjectType constant 184:1
+  Parent_ constant 185:1
+  Partial constant 186:1
+  Print constant 187:1
+  Private constant 188:1
+  Protected constant 189:1
+  Public constant 190:1
+  Require constant 191:1
+  RequireOnce constant 192:1
+  Resource constant 193:1
+  Return constant 194:1
+  Static constant 195:1
+  StringType constant 196:1
+  Switch constant 197:1
+  Throw constant 198:1
+  Trait constant 199:1
+  Try constant 200:1
+  Typeof constant 201:1
+  UintCast constant 202:1
+  UnicodeCast constant 203:1
+  Unset constant 204:1
+  Use constant 205:1
+  Var constant 206:1
+  While constant 207:1
+  Yield constant 208:1
+  From constant 209:1
+  LambdaFn constant 210:1
+  Get constant 212:1
+  Set constant 213:1
+  Call constant 214:1
+  CallStatic constant 215:1
+  Constructor constant 216:1
+  Destruct constant 217:1
+  Wakeup constant 218:1
+  Sleep constant 219:1
+  Autoload constant 220:1
+  IsSet__ constant 221:1
+  Unset__ constant 222:1
+  ToString__ constant 223:1
+  Invoke constant 224:1
+  SetState constant 225:1
+  Clone__ constant 226:1
+  DebugInfo constant 227:1
+  Namespace__ constant 228:1
+  Class__ constant 229:1
+  Traic__ constant 230:1
+  Function__ constant 231:1
+  Method__ constant 232:1
+  Line__ constant 233:1
+  File__ constant 234:1
+  Dir__ constant 235:1
+  Spaceship constant 237:1
+  Lgeneric constant 238:1
+  Rgeneric constant 239:1
+  DoubleArrow constant 240:1
+  Inc constant 241:1
+  Dec constant 242:1
+  IsIdentical constant 243:1
+  IsNoidentical constant 244:1
+  IsEqual constant 245:1
+  IsNotEq constant 246:1
+  IsSmallerOrEqual constant 248:1
+  IsGreaterOrEqual constant 249:1
+  PlusEqual constant 250:1
+  MinusEqual constant 251:1
+  MulEqual constant 252:1
+  Pow constant 253:1
+  PowEqual constant 254:1
+  DivEqual constant 255:1
+  Concaequal constant 256:1
+  ModEqual constant 257:1
+  ShiftLeftEqual constant 258:1
+  ShiftRightEqual constant 259:1
+  AndEqual constant 260:1
+  OrEqual constant 261:1
+  XorEqual constant 262:1
+  BooleanOr constant 263:1
+  BooleanAnd constant 264:1
+  NullCoalescing constant 266:1
+  NullCoalescingEqual constant 267:1
+  ShiftLeft constant 269:1
+  ShiftRight constant 270:1
+  DoubleColon constant 271:1
+  ObjectOperator constant 272:1
+  NamespaceSeparator constant 273:1
+  Ellipsis constant 274:1
+  Less constant 275:1
+  Greater constant 276:1
+  Ampersand constant 277:1
+  Pipe constant 278:1
+  Bang constant 279:1
+  Caret constant 280:1
+  Plus constant 281:1
+  Minus constant 282:1
+  Asterisk constant 283:1
+  Percent constant 284:1
+  Divide constant 285:1
+  Tilde constant 286:1
+  SuppressWarnings constant 287:1
+  Dollar constant 288:1
+  Dot constant 289:1
+  QuestionMark constant 290:1
+  OpenRoundBracket constant 291:1
+  CloseRoundBracket constant 292:1
+  OpenSquareBracket constant 293:1
+  CloseSquareBracket constant 294:1
+  OpenCurlyBracket constant 295:1
+  CloseCurlyBracket constant 296:1
+  Comma constant 298:1
+  Colon constant 299:1
+  SemiColon constant 300:1
+  Eq constant 301:1
+  Quote constant 302:1
+  BackQuote constant 303:1
+  VarName constant 305:1
+  Label constant 306:1
+  Octal constant 307:1
+  Decimal constant 308:1
+  Real constant 309:1
+  Hex constant 311:1
+  Binary constant 312:1
+  BackQuoteString constant 314:1
+  SingleQuoteString constant 315:1
+  DoubleQuote constant 316:1
+  StartNowDoc constant 318:1
+  StartHereDoc constant 321:1
+  ErrorPhp constant 324:1
+InterpolationString class 326:6
+  VarNameInInterpolation constant 328:1
+  DollarString constant 329:1
+  CurlyDollar constant 330:1
+  CurlyString constant 331:1
+  EscapedChar constant 332:1
+  DoubleQuoteInInterpolation constant 333:1
+  UnicodeEscape constant 334:1
+  StringPart constant 335:1
+SingleLineCommentMode class 337:6
+  Comment constant 339:1
+  PHPEndSingleLineComment constant 340:1
+  CommentQuestionMark constant 341:1
+  CommentEnd constant 342:1
+HereDoc class 344:6
+  HereDocText constant 346:1
+  PhpStartEchoFragment constant 351:10
+  PhpStartFragment constant 352:10
+  NameString constant 353:10
+  HtmlNameChar constant 354:10
+  HtmlNameStartChar constant 364:10
+  ExponentPart constant 372:10
+  NonZeroDigit constant 373:10
+  Digit constant 374:10
+  HexDigit constant 375:10

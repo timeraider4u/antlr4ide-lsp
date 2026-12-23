@@ -1,0 +1,2 @@
+grammar Half;
+start : 'unterminated ;

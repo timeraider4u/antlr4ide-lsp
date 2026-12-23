@@ -25,6 +25,8 @@ public final class Highlighting {
                 case NUMBER -> "number";
                 case COMMENT -> "comment";
                 case OPERATOR -> "operator";
+                case FUNCTION -> "function";
+                case TYPE -> "type";
             })
             .toList();
 

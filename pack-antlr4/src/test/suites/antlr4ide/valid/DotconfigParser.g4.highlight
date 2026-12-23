@@ -1,0 +1,52 @@
+1:1 comment // A Linux kernel .config file, ported from kefax's Dotconfig.xtext.
+2:1 keyword parser
+2:8 keyword grammar
+2:16 type DotconfigParser
+4:1 keyword options {
+4:11 function tokenVocab
+4:22 operator =
+4:24 type DotconfigLexer
+6:1 operator @
+6:2 function header
+10:1 comment // Every decision needs one token of lookahead, so a broken line stays local: the parser
+11:1 comment // recovers inside it and goes on with the next line.
+12:1 function file
+12:12 operator :
+12:14 function line
+12:20 type NEWLINE
+12:28 function line
+12:33 operator *
+12:35 type EOF
+13:1 function line
+13:12 operator :
+13:14 function entry
+13:19 operator ?
+14:1 function entry
+14:12 operator :
+14:14 function assignment
+14:25 operator |
+14:27 function notSet
+15:1 function assignment
+15:12 operator :
+15:14 type NAME
+15:19 type EQ
+15:22 function value
+16:1 function notSet
+16:12 operator :
+16:14 type NOT_SET
+17:1 function value
+17:12 operator :
+17:14 function tristate
+17:23 operator |
+17:25 type HEX
+17:29 operator |
+17:31 type INT
+17:35 operator |
+17:37 type STRING
+18:1 function tristate
+18:12 operator :
+18:14 type Y
+18:16 operator |
+18:18 type N
+18:20 operator |
+18:22 type M

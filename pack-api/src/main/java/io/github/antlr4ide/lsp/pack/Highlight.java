@@ -8,4 +8,8 @@ public enum Highlight {
     NUMBER,
     COMMENT,
     OPERATOR,
+    /** Something called, such as a parser rule in a grammar. */
+    FUNCTION,
+    /** A type, such as a token in a grammar. */
+    TYPE,
 }

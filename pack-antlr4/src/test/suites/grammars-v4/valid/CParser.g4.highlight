@@ -1,0 +1,1614 @@
+1:1 comment /*
+2:1 comment  [The "BSD licence"]
+3:1 comment  Copyright (c) 2013 Sam Harwell
+4:1 comment  All rights reserved.
+6:1 comment  Redistribution and use in source and binary forms, with or without
+7:1 comment  modification, are permitted provided that the following conditions
+8:1 comment  are met:
+9:1 comment  1. Redistributions of source code must retain the above copyright
+10:1 comment     notice, this list of conditions and the following disclaimer.
+11:1 comment  2. Redistributions in binary form must reproduce the above copyright
+12:1 comment     notice, this list of conditions and the following disclaimer in the
+13:1 comment     documentation and/or other materials provided with the distribution.
+14:1 comment  3. The name of the author may not be used to endorse or promote products
+15:1 comment     derived from this software without specific prior written permission.
+17:1 comment  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+18:1 comment  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+19:1 comment  OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+20:1 comment  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+21:1 comment  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+22:1 comment  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+23:1 comment  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+24:1 comment  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+25:1 comment  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+26:1 comment  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+27:1 comment */
+29:1 comment /** C 2011 grammar built from the C11 Spec */
+31:1 comment // $antlr-format alignTrailingComments true, columnLimit 150, minEmptyLines 1, maxEmptyLinesToKeep 1, reflowComments false, useTab false
+32:1 comment // $antlr-format allowShortRulesOnASingleLine false, allowShortBlocksOnASingleLine true, alignSemicolons hanging, alignColons hanging
+34:1 keyword parser
+34:8 keyword grammar
+34:16 type CParser
+36:1 keyword options {
+37:5 function superClass
+37:15 operator =
+37:16 type CParserBase
+38:5 function tokenVocab
+38:15 operator =
+38:16 type CLexer
+41:1 comment // Insert here @header for parser.
+43:1 comment // compilationUnit
+44:1 function compilationUnit
+45:5 operator :
+45:7 function translationUnit
+45:22 operator ?
+45:52 type EOF
+48:1 comment // ISO C: token (6.4.1) - No ANTLR4 rule
+49:1 comment // ISO C: preprocessing-token (6.4.1) - No ANTLR4 rule
+50:1 comment // ISO C: keyword (6.4.2) - No ANTLR4 rule
+51:1 comment // ISO C: identifier (6.4.3.1) - Lexer rule: Identifier
+52:1 comment // ISO C: identifier-start (6.4.3.1) - Lexer rule: fragment IdentifierNondigit
+53:1 comment // ISO C: identifier-continue (6.4.3.1) - No ANTLR4 rule
+54:1 comment // ISO C: nondigit (6.4.3.1) - Lexer rule: fragment Nondigit
+55:1 comment // ISO C: digit (6.4.3.1) - Lexer rule: fragment Digit
+56:1 comment // ISO C: universal-character-name (6.4.4) - Lexer rule: fragment UniversalCharacterName
+57:1 comment // ISO C: hex-quad (6.4.4) - Lexer rule: fragment HexQuad
+59:1 comment // ISO C: constant (6.4.5.1)
+60:1 function constant
+61:5 operator :
+61:7 type IntegerConstant
+62:5 operator |
+62:7 type FloatingConstant
+63:5 comment //|   EnumerationConstant
+64:5 operator |
+64:7 type CharacterConstant
+65:5 operator |
+65:7 function predefinedConstant
+68:1 comment // ISO C: integer-constant (6.4.5.2) - Lexer rule: fragment IntegerConstant
+69:1 comment // ISO C: decimal-constant (6.4.5.2) - Lexer rule: fragment DecimalConstant
+70:1 comment // ISO C: octal-constant (6.4.5.2) - Lexer rule: fragment OctalConstant
+71:1 comment // ISO C: hexadecimal-constant (6.4.5.2) - Lexer rule: fragment HexadecimalConstant
+72:1 comment // ISO C: binary-constant (6.4.5.2) - Lexer rule: fragment BinaryConstant
+73:1 comment // ISO C: hexadecimal-prefix (6.4.5.2) - Lexer rule: fragment HexadecimalPrefix
+74:1 comment // ISO C: binary-prefix (6.4.5.2) - No ANTLR4 rule
+75:1 comment // ISO C: nonzero-digit (6.4.5.2) - Lexer rule: fragment NonzeroDigit
+76:1 comment // ISO C: octal-digit (6.4.5.2) - Lexer rule: fragment OctalDigit
+77:1 comment // ISO C: hexadecimal-digit-sequence (6.4.5.2) - No ANTLR4 rule
+78:1 comment // ISO C: hexadecimal-digit (6.4.5.2) - Lexer rule: fragment HexadecimalDigit
+79:1 comment // ISO C: binary-digit (6.4.5.2) - No ANTLR4 rule
+80:1 comment // ISO C: integer-suffix (6.4.5.2) - Lexer rule: fragment IntegerSuffix
+81:1 comment // ISO C: bit-precise-int-suffix (6.4.5.2) - No ANTLR4 rule
+82:1 comment // ISO C: unsigned-suffix (6.4.5.2) - Lexer rule: fragment UnsignedSuffix
+83:1 comment // ISO C: long-suffix (6.4.5.2) - Lexer rule: fragment LongSuffix
+84:1 comment // ISO C: long-long-suffix (6.4.5.2) - Lexer rule: fragment LongLongSuffix
+85:1 comment // ISO C: floating-constant (6.4.5.3) - Lexer rule: FloatingConstant
+86:1 comment // ISO C: decimal-floating-constant (6.4.5.3) - Lexer rule: fragment DecimalFloatingConstant
+87:1 comment // ISO C: hexadecimal-floating-constant (6.4.5.3) - Lexer rule: fragment HexadecimalFloatingConstant
+88:1 comment // ISO C: fractional-constant (6.4.5.3) - Lexer rule: fragment FractionalConstant
+89:1 comment // ISO C: exponent-part (6.4.5.3) - Lexer rule: fragment ExponentPart
+90:1 comment // ISO C: sign (6.4.5.3) - Lexer rule: fragment Sign
+91:1 comment // ISO C: digit-sequence (6.4.5.3) - Lexer rule: DigitSequence
+92:1 comment // ISO C: hexadecimal-fractional-constant (6.4.5.3) - Lexer rule: fragment HexadecimalFractionalConstant
+93:1 comment // ISO C: binary-exponent-part (6.4.5.3) - Lexer rule: fragment BinaryExponentPart
+94:1 comment // ISO C: floating-suffix (6.4.5.3) - Lexer rule: fragment FloatingSuffix
+96:1 comment // ISO C: enumeration-constant (6.4.5.4)
+97:1 function enumerationConstant
+98:5 operator :
+98:7 type Identifier
+101:1 comment // ISO C: character-constant (6.4.5.5) - Lexer rule: CharacterConstant
+102:1 comment // ISO C: encoding-prefix (6.4.5.5) - Lexer rule: fragment EncodingPrefix
+103:1 comment // ISO C: c-char-sequence (6.4.5.5) - Lexer rule: fragment CCharSequence
+104:1 comment // ISO C: c-char (6.4.5.5) - Lexer rule: fragment CChar
+105:1 comment // ISO C: escape-sequence (6.4.5.5) - Lexer rule: fragment EscapeSequence
+106:1 comment // ISO C: simple-escape-sequence (6.4.5.5) - Lexer rule: fragment SimpleEscapeSequence
+107:1 comment // ISO C: octal-escape-sequence (6.4.5.5) - Lexer rule: fragment OctalEscapeSequence
+108:1 comment // ISO C: hexadecimal-escape-sequence (6.4.5.5) - Lexer rule: fragment HexadecimalEscapeSequence
+110:1 comment // ISO C: predefined-constant (6.4.5.6)
+111:1 function predefinedConstant
+112:5 operator :
+112:7 string 'false'
+113:5 operator |
+113:7 string 'true'
+114:5 operator |
+114:7 string 'nullptr'
+117:1 comment // ISO C: string-literal (6.4.6) - Lexer rule: StringLiteral
+118:1 comment // ISO C: s-char-sequence (6.4.6) - Lexer rule: fragment SCharSequence
+119:1 comment // ISO C: s-char (6.4.6) - Lexer rule: fragment SChar
+120:1 comment // ISO C: punctuator (6.4.7) - No ANTLR4 rule
+121:1 comment // ISO C: header-name (6.4.8) - No ANTLR4 rule
+122:1 comment // ISO C: h-char-sequence (6.4.8) - No ANTLR4 rule
+123:1 comment // ISO C: h-char (6.4.8) - No ANTLR4 rule
+124:1 comment // ISO C: q-char-sequence (6.4.8) - No ANTLR4 rule
+125:1 comment // ISO C: q-char (6.4.8) - No ANTLR4 rule
+126:1 comment // ISO C: pp-number (6.4.9) - No ANTLR4 rule
+128:1 comment // ISO C: primary-expression (6.5.2)
+129:1 function primaryExpression
+130:5 operator :
+130:7 type Identifier
+131:5 operator |
+131:7 function constant
+132:5 operator |
+132:7 type StringLiteral
+132:20 operator +
+133:5 operator |
+133:7 string '('
+133:11 function expression
+133:22 string ')'
+134:5 operator |
+134:7 function genericSelection
+136:5 comment // GNU
+137:5 comment // https://github.com/gcc-mirror/gcc/blob/5d69161a7c36a2da8565967eb0cc2df1322a05a3/gcc/c/c-parser.cc#L11715-L11734
+138:5 operator |
+138:7 string '__func__'
+138:18 comment //GNU
+139:5 operator |
+139:7 string '__FUNCTION__'
+139:22 comment //GNU
+140:5 operator |
+140:7 string '__PRETTY_FUNCTION__'
+140:29 comment //GNU
+141:5 operator |
+141:7 string '__extension__'
+141:22 operator ?
+141:24 string '('
+141:28 function compoundStatement
+141:46 string ')'
+141:50 comment //GNU
+142:5 operator |
+142:7 string '__builtin_va_arg'
+142:26 string '('
+142:30 function unaryExpression
+142:46 string ','
+142:50 function typeName
+142:59 string ')'
+142:63 comment //GNU
+143:5 operator |
+143:7 string '__builtin_offsetof'
+143:28 string '('
+143:32 function typeName
+143:41 string ','
+143:45 function unaryExpression
+143:61 string ')'
+143:65 comment //GNU
+144:5 operator |
+144:7 string '__builtin_choose_expr'
+144:31 string '('
+144:35 function unaryExpression
+144:51 string ','
+144:55 function unaryExpression
+144:71 string ','
+144:75 function unaryExpression
+144:91 string ')'
+144:95 comment //GNU
+145:5 operator |
+145:7 string '__builtin_types_compatible_p'
+145:38 string '('
+145:42 function typeName
+145:51 string ','
+145:55 function typeName
+145:64 string ')'
+145:68 comment //GNU
+146:5 operator |
+146:7 string '__builtin_tgmath'
+146:26 string '('
+146:30 function exprList
+146:39 string ')'
+147:5 operator |
+147:7 string '__builtin_complex'
+147:27 string '('
+147:31 function assignmentExpression
+147:52 string ','
+147:56 function assignmentExpression
+147:77 string ')'
+150:1 comment // GNU exprList
+151:1 comment // https://github.com/gcc-mirror/gcc/blob/5d69161a7c36a2da8565967eb0cc2df1322a05a3/gcc/c/c-parser.cc#L14312-L14314
+152:1 function exprList
+153:5 operator :
+153:7 function assignmentExpression
+153:29 string ','
+153:33 function assignmentExpression
+153:54 operator *
+156:1 comment // ISO C: generic-selection (6.5.2.1)
+157:1 function genericSelection
+158:5 operator :
+158:7 string '_Generic'
+158:18 string '('
+158:22 function assignmentExpression
+158:43 string ','
+158:47 function genericAssocList
+158:64 string ')'
+161:1 comment // ISO C: generic-assoc-list (6.5.2.1)
+162:1 function genericAssocList
+163:5 operator :
+163:7 function genericAssociation
+163:27 string ','
+163:31 function genericAssociation
+163:50 operator *
+166:1 comment // ISO C: generic-association (6.5.2.1)
+167:1 function genericAssociation
+168:5 operator :
+168:8 function typeName
+168:17 operator |
+168:19 string 'default'
+168:30 string ':'
+168:34 function assignmentExpression
+171:1 comment // ISO C: postfix-expression (6.5.3.1)
+172:1 function postfixExpression
+173:5 operator :
+173:8 function primaryExpression
+173:26 operator |
+173:28 string '__extension__'
+173:43 operator ?
+173:45 string '('
+173:49 function typeName
+173:58 string ')'
+173:62 string '{'
+173:66 function initializerList
+173:81 operator ?
+173:83 string ','
+173:86 operator ?
+173:88 string '}'
+175:9 string '['
+175:13 function expression
+175:24 string ']'
+176:9 operator |
+176:11 string '('
+176:15 function argumentExpressionList
+176:38 string ')'
+177:9 operator |
+177:12 string '.'
+177:16 operator |
+177:18 string '->'
+177:24 type Identifier
+178:9 operator |
+178:11 string '++'
+179:9 operator |
+179:11 string '--'
+180:6 operator *
+183:1 comment // ISO C: argument-expression-list (6.5.3.1)
+184:1 function argumentExpressionList
+185:5 operator :
+185:7 function assignmentExpression
+185:29 string ','
+185:33 function assignmentExpression
+185:54 operator *
+186:5 operator |
+189:1 comment // ISO C: compound-literal (6.5.3.1) - No ANTLR4 rule
+190:1 comment // ISO C: storage-class-specifiers (6.5.3.6) - No ANTLR4 rule
+192:1 comment // ISO C: unary-expression (6.5.4.1)
+193:1 comment // GNU: https://github.com/gcc-mirror/gcc/blob/5d69161a7c36a2da8565967eb0cc2df1322a05a3/gcc/c/c-parser.cc#L10625-L10658
+194:1 function unaryExpression
+195:5 operator :
+195:7 function postfixExpression
+196:5 operator |
+196:7 string '++'
+196:12 function unaryExpression
+197:5 operator |
+197:7 string '--'
+197:12 function unaryExpression
+198:5 operator |
+198:7 function unaryOperator
+198:20 operator =
+198:22 string '&'
+198:26 operator |
+198:28 string '*'
+198:32 operator |
+198:34 string '+'
+198:38 operator |
+198:40 string '-'
+198:44 operator |
+198:46 string '~'
+198:50 operator |
+198:52 string '!'
+199:2 operator |
+199:4 string '__extension__'
+199:20 comment // GNU
+200:2 operator |
+200:4 string '__real__'
+200:15 comment // GNU
+201:2 operator |
+201:4 string '__imag__'
+201:15 comment // GNU
+202:4 function castExpression
+203:5 operator |
+203:38 operator ?
+203:40 string 'sizeof'
+203:49 function unaryExpression
+204:5 operator |
+204:37 operator ?
+204:39 string 'sizeof'
+204:48 string '('
+204:52 function typeName
+204:61 string ')'
+205:5 operator |
+205:37 operator ?
+205:39 type Alignof
+205:47 string '('
+205:51 function typeName
+205:60 string ')'
+206:5 operator |
+206:38 operator ?
+206:40 type Countof
+206:48 function unaryExpression
+206:64 comment // GCC
+207:5 operator |
+207:37 operator ?
+207:39 type Countof
+207:47 string '('
+207:51 function typeName
+207:60 string ')'
+207:64 comment // GCC
+208:5 operator |
+208:38 operator ?
+208:40 type Alignof
+208:48 function unaryExpression
+208:64 comment // GCC
+209:5 operator |
+209:37 operator ?
+209:39 type Maxof
+209:45 string '('
+209:49 function typeName
+209:58 string ')'
+209:62 comment // GCC
+210:5 operator |
+210:37 operator ?
+210:39 type Minof
+210:45 string '('
+210:49 function typeName
+210:58 string ')'
+210:62 comment // GCC
+211:5 operator |
+211:7 string '&&'
+211:12 type Identifier
+211:23 comment // GCC extension address of label
+214:1 comment // ISO C: unary-operator (6.5.4.1) - No ANTLR4 rule
+216:1 comment // ISO C: cast-expression (6.5.5)
+217:1 function castExpression
+218:5 operator :
+218:22 operator ?
+218:24 string '('
+218:28 function typeName
+218:37 string ')'
+218:41 function castExpression
+219:5 operator |
+219:7 function unaryExpression
+220:5 operator |
+220:7 type DigitSequence
+220:21 comment // for
+223:1 comment // ISO C: multiplicative-expression (6.5.6)
+224:1 function multiplicativeExpression
+225:5 operator :
+225:7 function castExpression
+225:24 string '*'
+225:28 operator |
+225:30 string '/'
+225:34 operator |
+225:36 string '%'
+225:41 function castExpression
+225:56 operator *
+228:1 comment // ISO C: additive-expression (6.5.7)
+229:1 function additiveExpression
+230:5 operator :
+230:7 function multiplicativeExpression
+230:34 string '+'
+230:38 operator |
+230:40 string '-'
+230:45 function multiplicativeExpression
+230:70 operator *
+233:1 comment // ISO C: shift-expression (6.5.8)
+234:1 function shiftExpression
+235:5 operator :
+235:7 function additiveExpression
+235:28 string '<<'
+235:33 operator |
+235:35 string '>>'
+235:41 function additiveExpression
+235:60 operator *
+238:1 comment // ISO C: relational-expression (6.5.9)
+239:1 function relationalExpression
+240:5 operator :
+240:7 function shiftExpression
+240:25 string '<'
+240:29 operator |
+240:31 string '>'
+240:35 operator |
+240:37 string '<='
+240:42 operator |
+240:44 string '>='
+240:50 function shiftExpression
+240:66 operator *
+243:1 comment // ISO C: equality-expression (6.5.10)
+244:1 function equalityExpression
+245:5 operator :
+245:7 function relationalExpression
+245:30 string '=='
+245:35 operator |
+245:37 string '!='
+245:43 function relationalExpression
+245:64 operator *
+248:1 comment // ISO C: AND-expression (6.5.11)
+249:1 function andExpression
+250:5 operator :
+250:7 function equalityExpression
+250:27 string '&'
+250:31 function equalityExpression
+250:50 operator *
+253:1 comment // ISO C: exclusive-OR-expression (6.5.12)
+254:1 function exclusiveOrExpression
+255:5 operator :
+255:7 function andExpression
+255:22 string '^'
+255:26 function andExpression
+255:40 operator *
+258:1 comment // ISO C: inclusive-OR-expression (6.5.13)
+259:1 function inclusiveOrExpression
+260:5 operator :
+260:7 function exclusiveOrExpression
+260:30 string '|'
+260:34 function exclusiveOrExpression
+260:56 operator *
+263:1 comment // ISO C: logical-AND-expression (6.5.14)
+264:1 function logicalAndExpression
+265:5 operator :
+265:7 function inclusiveOrExpression
+265:30 string '&&'
+265:35 function inclusiveOrExpression
+265:57 operator *
+268:1 comment // ISO C: logical-OR-expression (6.5.15)
+269:1 function logicalOrExpression
+270:5 operator :
+270:7 function logicalAndExpression
+270:29 string '||'
+270:34 function logicalAndExpression
+270:55 operator *
+273:1 comment // ISO C: conditional-expression (6.5.16)
+274:1 function conditionalExpression
+275:5 operator :
+275:7 function logicalOrExpression
+275:28 string '?'
+275:32 function expression
+275:43 string ':'
+275:47 function conditionalExpression
+275:69 operator ?
+278:1 comment // ISO C: assignment-expression (6.5.17.1)
+279:1 function assignmentExpression
+280:5 operator :
+280:7 function conditionalExpression
+281:5 operator |
+281:7 function unaryExpression
+281:23 function assignementOperator
+281:42 operator =
+281:44 string '='
+281:48 operator |
+281:50 string '*='
+281:55 operator |
+281:57 string '/='
+281:62 operator |
+281:64 string '%='
+281:69 operator |
+281:71 string '+='
+281:76 operator |
+281:78 string '-='
+281:83 operator |
+281:85 string '<<='
+281:91 operator |
+281:93 string '>>='
+281:99 operator |
+281:101 string '&='
+281:106 operator |
+281:108 string '^='
+281:113 operator |
+281:115 string '|='
+281:121 function assignmentExpression
+282:5 operator |
+282:7 type DigitSequence
+282:21 comment // for
+285:1 comment // ISO C: assignment-operator (6.5.17.1) - No ANTLR4 rule
+287:1 comment // ISO C: expression (6.5.18)
+288:1 function expression
+289:5 operator :
+289:7 function assignmentExpression
+289:29 string ','
+289:33 function assignmentExpression
+289:54 operator *
+292:1 comment // ISO C: constant-expression (6.6)
+293:1 function constantExpression
+294:5 operator :
+294:7 function conditionalExpression
+297:1 comment // ISO C: declaration (6.7.1)
+298:1 function declaration
+299:5 operator :
+300:2 function declarationSpecifiers
+300:55 operator ?
+300:57 function initDeclaratorList
+300:76 operator |
+300:80 string ';'
+301:2 operator |
+301:4 function staticAssertDeclaration
+302:2 operator |
+302:4 function attributeDeclaration
+306:1 comment // ISO C: declaration-specifiers (6.7.1)
+307:1 function declarationSpecifiers
+308:5 operator :
+308:40 operator ?
+308:42 function declarationSpecifier
+308:64 operator +
+311:1 comment // ISO C: declaration-specifier (6.7.1)
+312:1 function declarationSpecifier
+313:5 operator :
+313:7 function storageClassSpecifier
+314:5 operator |
+314:7 function typeSpecifier
+315:5 operator |
+315:7 function typeQualifier
+316:5 operator |
+316:7 function functionSpecifier
+317:5 operator |
+317:7 function alignmentSpecifier
+320:1 comment // ISO C: init-declarator-list (6.7.1)
+321:1 function initDeclaratorList
+322:5 operator :
+322:7 function initDeclarator
+322:23 string ','
+322:27 function initDeclarator
+322:42 operator *
+325:1 comment // ISO C: init-declarator (6.7.1)
+326:1 function initDeclarator
+327:5 operator :
+327:7 function declarator
+327:19 string '='
+327:23 function initializer
+327:35 operator ?
+330:1 comment // ISO C: attribute-declaration (6.7.1)
+331:1 function attributeDeclaration
+332:5 operator :
+332:7 function attributeSpecifierSequence
+332:34 string ';'
+335:1 comment // ISO C: storage-class-specifier (6.7.2)
+336:1 function storageClassSpecifier
+337:5 operator :
+337:7 string 'auto'
+338:5 operator |
+338:7 string 'constexpr'
+339:5 operator |
+339:7 string 'extern'
+340:5 operator |
+340:7 string 'register'
+341:5 operator |
+341:7 string 'static'
+342:5 operator |
+342:7 type ThreadLocal
+343:5 operator |
+343:7 string 'typedef'
+346:1 comment // ISO C: type-specifier (6.7.3.1)
+347:1 function typeSpecifier
+348:5 operator :
+348:7 string 'void'
+349:5 operator |
+349:7 string 'char'
+350:5 operator |
+350:7 string 'short'
+351:5 operator |
+351:7 string 'int'
+352:5 operator |
+352:7 string 'long'
+353:5 operator |
+353:7 string 'float'
+354:5 operator |
+354:7 string 'double'
+355:5 operator |
+355:7 string 'signed'
+356:5 operator |
+356:7 string 'unsigned'
+357:5 operator |
+357:7 type Bool
+358:5 operator |
+358:7 string '_Complex'
+359:5 operator |
+359:7 string '__m128'
+360:5 operator |
+360:7 string '__m128d'
+361:5 operator |
+361:7 string '__m128i'
+362:5 operator |
+362:7 string '__extension__'
+362:23 string '('
+362:28 string '__m128'
+362:37 operator |
+362:39 string '__m128d'
+362:49 operator |
+362:51 string '__m128i'
+362:62 string ')'
+363:5 operator |
+363:7 function atomicTypeSpecifier
+364:5 operator |
+364:7 function structOrUnionSpecifier
+365:5 operator |
+365:7 function enumSpecifier
+366:5 operator |
+366:7 string '__extension__'
+366:22 operator ?
+366:24 function typedefName
+367:5 operator |
+367:7 function typeofSpecifier
+370:1 comment // ISO C: struct-or-union-specifier (6.7.3.2)
+371:1 function structOrUnionSpecifier
+372:5 operator :
+372:7 function structOrUnion
+372:21 function attributeSpecifierSequence
+372:47 operator ?
+372:49 function gnuAttributes
+372:62 operator ?
+373:4 type Identifier
+373:14 operator ?
+373:16 string '{'
+373:67 operator ?
+373:69 operator |
+373:71 function memberDeclarationList
+373:94 string '}'
+374:2 operator |
+374:4 type Identifier
+376:1 comment //\t{this.EnterDeclaration();}
+379:1 comment // ISO C: struct-or-union (6.7.3.2)
+380:1 function structOrUnion
+381:5 operator :
+381:7 string 'struct'
+382:5 operator |
+382:7 string 'union'
+385:1 comment // ISO C: member-declaration-list (6.7.3.2)
+386:1 function memberDeclarationList
+387:5 operator :
+387:7 function memberDeclaration
+387:24 operator +
+390:1 comment // ISO C: member-declaration (6.7.3.2)
+391:1 function memberDeclaration
+392:5 operator :
+392:7 function attributeSpecifierSequence
+392:33 operator ?
+392:35 function specifierQualifierList
+392:58 function memberDeclaratorList
+392:78 operator ?
+392:80 string ';'
+393:5 operator |
+393:7 function staticAssertDeclaration
+394:5 operator |
+394:7 string '__extension__'
+394:23 function memberDeclaration
+394:41 comment // GNU extension.
+397:1 comment // ISO C: specifier-qualifier-list (6.7.3.2)
+398:1 function specifierQualifierList
+399:5 operator :
+399:7 function gnuAttributes
+399:20 operator ?
+399:56 operator ?
+399:59 function typeSpecifierQualifier
+399:82 operator +
+399:84 function attributeSpecifierSequence
+399:110 operator ?
+402:1 comment // ISO C: type-specifier-qualifier (6.7.3.2)
+403:1 function typeSpecifierQualifier
+404:5 operator :
+404:7 function typeSpecifier
+405:5 operator |
+405:7 function typeQualifier
+406:5 operator |
+406:7 function alignmentSpecifier
+409:1 comment // ISO C: member-declarator-list (6.7.3.2)
+410:1 function memberDeclaratorList
+411:5 operator :
+411:7 function memberDeclarator
+411:25 string ','
+411:29 function gnuAttributes
+411:42 operator ?
+411:44 function memberDeclarator
+411:61 operator *
+414:1 comment // ISO C: member-declarator (6.7.3.2) - No ANTLR4 rule
+415:1 function memberDeclarator
+416:5 operator :
+416:7 function declarator
+416:18 function gnuAttributes
+416:31 operator ?
+417:5 operator |
+417:7 function declarator
+417:17 operator ?
+417:19 string ':'
+417:23 function constantExpression
+417:42 function gnuAttributes
+417:55 operator ?
+420:1 comment // ISO C: enum-specifier (6.7.3.3)
+421:1 function enumSpecifier
+422:5 operator :
+422:7 string 'enum'
+422:14 function attributeSpecifierSequence
+422:40 operator ?
+422:42 function gnuAttributes
+422:55 operator ?
+422:57 type Identifier
+422:67 operator ?
+422:69 function enumTypeSpecifier
+422:86 operator ?
+422:88 string '{'
+422:92 function enumeratorList
+422:107 string ','
+422:110 operator ?
+422:112 string '}'
+423:5 operator |
+423:7 string 'enum'
+423:14 type Identifier
+423:25 function enumTypeSpecifier
+423:42 operator ?
+426:1 comment // ISO C: enumerator-list (6.7.3.3)
+427:1 function enumeratorList
+428:5 operator :
+428:7 function enumerator
+428:19 string ','
+428:23 function enumerator
+428:34 operator *
+431:1 comment // ISO C: enumerator (6.7.3.3)
+432:1 function enumerator
+433:5 operator :
+433:7 function enumerationConstant
+433:27 function attributeSpecifierSequence
+433:53 operator ?
+433:55 function gnuAttributes
+433:68 operator ?
+433:71 string '='
+433:75 function constantExpression
+433:94 operator ?
+436:1 comment // ISO C: enum-type-specifier (6.7.3.3)
+437:1 function enumTypeSpecifier
+438:5 operator :
+438:7 function specifierQualifierList
+441:1 comment // ISO C: atomic-type-specifier (6.7.3.5)
+442:1 function atomicTypeSpecifier
+443:5 operator :
+443:7 string '_Atomic'
+443:17 string '('
+443:21 function typeName
+443:30 string ')'
+446:1 comment // ISO C: typeof-specifier (6.7.3.6)
+447:1 function typeofSpecifier
+448:5 operator :
+448:8 type Typeof
+448:15 operator |
+448:17 type Typeof_unqual
+448:32 string '('
+448:36 function typeofSpecifierArgument
+448:60 string ')'
+451:1 comment // ISO C: typeof-specifier-argument (6.7.3.6)
+452:1 function typeofSpecifierArgument
+453:5 operator :
+453:7 function expression
+454:5 operator |
+454:7 function typeName
+457:1 comment // ISO C: type-qualifier (6.7.4.1)
+458:1 function typeQualifier
+459:5 operator :
+459:7 string 'const'
+460:5 operator |
+460:7 type Restrict
+461:5 operator |
+461:7 function volatile_
+462:5 operator |
+462:7 string '_Atomic'
+465:1 comment // ISO C: function-specifier (6.7.5)
+466:1 function functionSpecifier
+467:5 operator :
+467:7 type Inline
+468:5 operator |
+468:7 string '_Noreturn'
+469:5 operator |
+469:7 string '__stdcall'
+470:5 operator |
+470:7 function gnuAttribute
+471:5 operator |
+471:7 string '__declspec'
+471:20 string '('
+471:25 type Identifier
+472:3 operator |
+472:5 type Restrict
+472:14 comment // CLANG
+473:3 operator |
+473:5 string 'deprecated'
+473:18 string '('
+473:22 type StringLiteral
+473:35 operator ?
+473:37 string ')'
+474:5 string ')'
+477:1 comment // ISO C: alignment-specifier (6.7.6)
+478:1 function alignmentSpecifier
+479:5 operator :
+479:7 type Alignas
+479:15 string '('
+479:20 function typeName
+479:29 operator |
+479:31 function constantExpression
+479:51 string ')'
+482:1 comment // ISO C: declarator (6.7.7.1)
+483:1 comment // This rule is basically what was implemented in the GCC compiler.
+484:1 comment // https://github.com/gcc-mirror/gcc/blob/f5cda36f16d447198c1e00b191d720b6f4a02876/gcc/c/c-parser.cc#L4975-L4995
+485:1 function declarator
+486:5 operator :
+486:8 function gnuAttribute
+486:20 operator ?
+486:22 function pointer
+486:30 comment /* declarationSpecifiers? */
+486:59 operator *
+486:62 function gnuAttribute
+486:74 operator *
+486:76 function directDeclarator
+486:93 function gccDeclaratorExtension
+486:115 operator *
+489:1 comment // ISO C: direct-declarator (6.7.7.1)
+490:1 comment // The rules from the spec were refactored. array-declarator and function-declarator
+491:1 comment // were unfolded into direct-declarator. Those rules were deleted.
+492:1 function directDeclarator
+493:5 operator :
+494:2 type Identifier
+494:13 function attributeSpecifierSequence
+494:39 operator ?
+495:2 operator |
+495:4 string '('
+495:8 function declarator
+495:19 string ')'
+496:2 operator |
+496:4 type Identifier
+496:15 string ':'
+496:19 type DigitSequence
+496:41 comment // bit field
+497:2 operator |
+497:4 function vcSpecificModifer
+497:22 type Identifier
+497:41 comment // Visual C Extension
+498:2 operator |
+498:4 string '('
+498:8 function vcSpecificModifer
+498:26 function declarator
+498:37 string ')'
+498:41 comment // Visual C Extension
+499:2 operator |
+499:4 function gnuAttribute
+501:7 string '['
+501:11 function typeQualifierList
+501:28 operator ?
+501:30 function assignmentExpression
+501:50 operator ?
+501:52 string ']'
+501:56 function attributeSpecifierSequence
+501:82 operator ?
+502:7 operator |
+502:9 string '['
+502:13 string 'static'
+502:22 function typeQualifierList
+502:39 operator ?
+502:41 function assignmentExpression
+502:62 string ']'
+502:66 function attributeSpecifierSequence
+502:92 operator ?
+503:7 operator |
+503:9 string '['
+503:13 function typeQualifierList
+503:31 string 'static'
+503:40 function assignmentExpression
+503:61 string ']'
+503:65 function attributeSpecifierSequence
+503:91 operator ?
+504:7 operator |
+504:9 string '['
+504:13 function typeQualifierList
+504:30 operator ?
+504:32 string '*'
+504:36 string ']'
+504:40 function attributeSpecifierSequence
+504:66 operator ?
+505:7 operator |
+505:9 string '('
+505:13 function parameterTypeList
+505:31 string ')'
+505:35 function attributeSpecifierSequence
+505:61 operator ?
+506:6 operator *
+509:1 comment // ISO C: array-declarator (6.7.7.1) - No ANTLR4 rule
+510:1 comment // ISO C: function-declarator (6.7.7.1) - No ANTLR4 rule
+512:1 comment // ISO C: pointer (6.7.7.1)
+513:1 function pointer
+514:5 operator :
+514:9 string '*'
+514:13 operator |
+514:15 string '^'
+514:20 function typeQualifierList
+514:37 operator ?
+514:39 operator +
+514:41 comment // ^ - Blocks language extension
+517:1 comment // ISO C: type-qualifier-list (6.7.7.1)
+518:1 function typeQualifierList
+519:5 operator :
+519:7 function typeQualifier
+519:20 operator +
+522:1 comment // ISO C: parameter-type-list (6.7.7.1)
+523:1 function parameterTypeList
+524:5 operator :
+524:7 function parameterList
+524:22 string ','
+524:26 string '...'
+524:32 operator ?
+525:5 operator |
+525:7 string '...'
+528:1 comment // ISO C: parameter-list (6.7.7.1)
+529:1 function parameterList
+530:5 operator :
+530:7 function parameterDeclaration
+530:29 string ','
+530:33 function parameterDeclaration
+530:54 operator *
+533:1 comment // ISO C: parameter-declaration (6.7.7.1)
+534:1 comment // Slightly refactored from spec.
+535:1 comment // parameter-declaration:
+536:1 comment //   attribute-specifier-sequenceopt declaration-specifiers declarator
+537:1 comment //   attribute-specifier-sequenceopt declaration-specifiers abstract-declaratoropt
+538:1 comment //
+539:1 comment // Includes disambiguating predicate.
+540:1 comment // Note the spec states parameter-declataion cannot be empty. But, we
+541:1 comment // found situations where it must be allowed.
+542:1 function parameterDeclaration
+543:5 operator :
+543:8 function attributeSpecifierSequence
+543:34 operator ?
+543:68 operator ?
+543:70 function declarationSpecifiers
+543:92 operator |
+544:3 function declarator
+544:14 operator |
+544:16 function abstractDeclarator
+544:35 operator |
+547:1 comment // ISO C: type-name (6.7.8)
+548:1 function typeName
+549:5 operator :
+549:7 function specifierQualifierList
+549:30 function abstractDeclarator
+549:48 operator ?
+552:1 comment // ISO C: abstract-declarator (6.7.8)
+553:1 function abstractDeclarator
+554:5 operator :
+554:7 function vcSpecificModifer
+554:24 operator ?
+554:26 function pointer
+555:5 operator |
+555:7 function vcSpecificModifer
+555:24 operator ?
+555:26 function pointer
+555:33 operator ?
+555:35 function directAbstractDeclarator
+555:60 function gccDeclaratorExtension
+555:82 operator *
+558:1 comment // ISO C: direct-abstract-declarator (6.7.8)
+559:1 function directAbstractDeclarator
+560:5 operator :
+560:7 string '('
+560:11 function abstractDeclarator
+560:30 string ')'
+560:34 function gccDeclaratorExtension
+560:56 operator *
+561:5 operator |
+561:7 string '['
+561:11 function typeQualifierList
+561:28 operator ?
+561:30 function assignmentExpression
+561:50 operator ?
+561:52 string ']'
+562:5 operator |
+562:7 string '['
+562:11 string 'static'
+562:20 function typeQualifierList
+562:37 operator ?
+562:39 function assignmentExpression
+562:60 string ']'
+563:5 operator |
+563:7 string '['
+563:11 function typeQualifierList
+563:29 string 'static'
+563:38 function assignmentExpression
+563:59 string ']'
+564:5 operator |
+564:7 string '['
+564:11 string '*'
+564:15 string ']'
+565:5 operator |
+565:7 string '('
+565:11 function parameterTypeList
+565:29 string ')'
+565:33 function gccDeclaratorExtension
+565:55 operator *
+566:5 operator |
+566:7 function directAbstractDeclarator
+566:32 string '['
+566:36 function typeQualifierList
+566:53 operator ?
+566:55 function assignmentExpression
+566:75 operator ?
+566:77 string ']'
+567:5 operator |
+567:7 function directAbstractDeclarator
+567:32 string '['
+567:36 string 'static'
+567:45 function typeQualifierList
+567:62 operator ?
+567:64 function assignmentExpression
+567:85 string ']'
+568:5 operator |
+568:7 function directAbstractDeclarator
+568:32 string '['
+568:36 function typeQualifierList
+568:54 string 'static'
+568:63 function assignmentExpression
+568:84 string ']'
+569:5 operator |
+569:7 function directAbstractDeclarator
+569:32 string '['
+569:36 string '*'
+569:40 string ']'
+570:5 operator |
+570:7 function directAbstractDeclarator
+570:32 string '('
+570:36 function parameterTypeList
+570:54 string ')'
+570:58 function gccDeclaratorExtension
+570:80 operator *
+573:1 comment // ISO C: array-abstract-declarator (6.7.8) - No ANTLR4 rule
+574:1 comment // ISO C: function-abstract-declarator (6.7.8) - No ANTLR4 rule
+576:1 comment // ISO C: typedef-name (6.7.9)
+577:1 function typedefName
+578:5 operator :
+578:29 operator ?
+578:31 type Identifier
+581:1 comment // ISO C: braced-initializer (6.7.11) - No ANTLR4 rule
+583:1 comment // ISO C: initializer (6.7.11)
+584:1 function initializer
+585:5 operator :
+585:7 function assignmentExpression
+586:5 operator |
+586:7 string '{'
+586:11 function initializerList
+586:27 string ','
+586:30 operator ?
+586:32 string '}'
+587:5 operator |
+587:7 string '{'
+587:11 string '}'
+587:15 comment //GNU https://github.com/gcc-mirror/gcc/blob/77ab3b07385f23b39a2445011068c04e0872b481/gcc/c/c-parser.cc#L6542
+590:1 comment // ISO C: initializer-list (6.7.11)
+591:1 function initializerList
+592:5 operator :
+592:7 function designation
+592:18 operator ?
+592:20 function initializer
+592:33 string ','
+592:37 function designation
+592:48 operator ?
+592:50 function initializer
+592:62 operator *
+595:1 comment // ISO C: designation (6.7.11)
+596:1 function designation
+597:5 operator :
+597:7 function designatorList
+597:22 string '='
+598:5 operator |
+598:7 function gnuArrayDesignator
+598:26 comment //GNU https://github.com/gcc-mirror/gcc/blob/77ab3b07385f23b39a2445011068c04e0872b481/gcc/c/c-parser.cc#L6545-L6546
+599:5 operator |
+599:7 function gnuIdentifier
+599:21 string ':'
+599:25 comment //GNU
+602:1 comment // ISO C: designator-list (6.7.11)
+603:1 function designatorList
+604:5 operator :
+604:7 function designator
+604:17 operator +
+607:1 comment // ISO C: designator (6.7.11)
+608:1 function designator
+609:5 operator :
+609:7 function gnuArrayDesignator
+609:26 comment //GNU
+610:5 operator |
+610:7 string '.'
+610:11 type Identifier
+613:1 comment // ISO C: static_assert-declaration (6.7.12)
+614:1 function staticAssertDeclaration
+615:5 operator :
+615:7 string '_Static_assert'
+615:24 string '('
+615:28 function constantExpression
+615:48 string ','
+615:52 type StringLiteral
+615:66 operator ?
+615:68 string ')'
+615:72 string ';'
+618:1 comment // ISO C: attribute-specifier-sequence (6.7.13.2)
+619:1 function attributeSpecifierSequence
+620:5 operator :
+620:7 function attributeSpecifier
+620:25 operator +
+623:1 comment // ISO C: attribute-specifier (6.7.13.2)
+624:1 function attributeSpecifier
+625:5 operator :
+625:7 string '['
+625:11 string '['
+625:15 function attributeList
+625:29 string ']'
+625:33 string ']'
+628:1 comment // ISO C: attribute-list (6.7.13.2)
+629:1 function attributeList
+630:5 operator :
+630:7 function attribute
+630:18 string ','
+630:22 function attribute
+630:32 operator *
+630:34 comment // May not be correct.
+633:1 comment // ISO C: attribute (6.7.13.2)
+634:1 function attribute
+635:5 operator :
+635:7 function attributeToken
+635:22 function attributeArgumentClause
+635:45 operator ?
+638:1 comment // ISO C: attribute-token (6.7.13.2)
+639:1 function attributeToken
+640:5 operator :
+640:7 type Identifier
+641:5 operator |
+641:7 type Identifier
+641:18 string ':'
+641:22 string ':'
+641:26 type Identifier
+644:1 comment // ISO C: standard-attribute (6.7.13.2) - No ANTLR4 rule
+645:1 comment // ISO C: attribute-prefixed-token (6.7.13.2) - No ANTLR4 rule
+646:1 comment // ISO C: attribute-prefix (6.7.13.2) - No ANTLR4 rule
+648:1 comment // ISO C: attribute-argument-clause (6.7.13.2)
+649:1 function attributeArgumentClause
+650:5 operator :
+650:7 string '('
+650:11 function balancedTokenSequence
+650:32 operator ?
+650:34 string ')'
+653:1 comment // ISO C: balanced-token-sequence (6.7.13.2)
+654:1 function balancedTokenSequence
+655:5 operator :
+655:7 function balancedToken
+655:20 operator +
+658:1 comment // ISO C: balanced-token (6.7.13.2)
+659:1 function balancedToken
+660:5 operator :
+660:7 string '('
+660:11 function balancedTokenSequence
+660:32 operator ?
+660:34 string ')'
+661:5 operator |
+661:7 string '['
+661:11 function balancedTokenSequence
+661:32 operator ?
+661:34 string ']'
+662:5 operator |
+662:7 string '{'
+662:11 function balancedTokenSequence
+662:32 operator ?
+662:34 string '}'
+663:5 comment // any token other than a parenthesis, bracket, or brace
+666:1 comment // ISO C: statement (6.8.1)
+667:1 function statement
+668:5 operator :
+668:7 function labeledStatement
+669:5 operator |
+669:7 function compoundStatement
+670:5 operator |
+670:7 function expressionStatement
+671:5 operator |
+671:7 function selectionStatement
+672:5 operator |
+672:7 function iterationStatement
+673:5 operator |
+673:7 function jumpStatement
+674:5 operator |
+674:7 function asmStatement
+677:1 comment // ISO C: unlabeled-statement (6.8.1) - No ANTLR4 rule
+678:1 comment // ISO C: primary-block (6.8.1) - No ANTLR4 rule
+679:1 comment // ISO C: secondary-block (6.8.1) - No ANTLR4 rule
+680:1 comment // ISO C: label (6.8.2) - No ANTLR4 rule
+682:1 comment // ISO C: labeled-statement (6.8.2)
+683:1 function labeledStatement
+684:5 operator :
+684:7 type Identifier
+684:18 string ':'
+684:22 function statement
+684:31 operator ?
+685:5 operator |
+685:7 type Label
+685:13 type Identifier
+685:24 string ';'
+686:5 operator |
+686:7 string 'case'
+686:14 function constantExpression
+686:33 string ':'
+686:37 function statement
+687:5 operator |
+687:7 string 'default'
+687:17 string ':'
+687:21 function statement
+690:1 comment // ISO C: compound-statement (6.8.3)
+691:1 function compoundStatement
+692:5 operator :
+692:7 string '{'
+692:32 function blockItemList
+692:45 operator ?
+692:47 string '}'
+695:1 comment // ISO C: block-item-list (6.8.3)
+696:1 function blockItemList
+697:5 operator :
+697:7 function blockItem
+697:16 operator +
+700:1 comment // ISO C: block-item (6.8.3)
+701:1 function blockItem
+702:5 operator :
+702:27 operator ?
+702:29 function statement
+703:5 operator |
+703:29 operator ?
+703:31 function declaration
+706:1 comment // ISO C: expression-statement (6.8.4)
+707:1 function expressionStatement
+708:5 operator :
+708:7 function expression
+708:17 operator ?
+708:19 string ';'
+711:1 comment // ISO C: selection-statement (6.8.5.1)
+712:1 function selectionStatement
+713:5 operator :
+713:7 string 'if'
+713:12 string '('
+713:16 function expression
+713:27 string ')'
+713:31 function statement
+713:42 string 'else'
+713:49 function statement
+713:59 operator ?
+714:5 operator |
+714:7 string 'switch'
+714:16 string '('
+714:20 function expression
+714:31 string ')'
+714:35 function statement
+717:1 comment // ISO C: iteration-statement (6.8.6.1)
+718:1 function iterationStatement
+719:5 operator :
+719:7 type While
+719:13 string '('
+719:17 function expression
+719:28 string ')'
+719:32 function statement
+720:5 operator |
+720:7 type Do
+720:10 function statement
+720:20 type While
+720:26 string '('
+720:30 function expression
+720:41 string ')'
+720:45 string ';'
+721:5 operator |
+721:7 type For
+721:11 string '('
+721:15 function forCondition
+721:28 string ')'
+721:32 function statement
+724:1 comment // forCondition
+725:1 function forCondition
+726:5 operator :
+726:8 function forDeclaration
+726:23 operator |
+726:25 function expression
+726:35 operator ?
+726:38 string ';'
+726:42 function forExpression
+726:55 operator ?
+726:57 string ';'
+726:61 function forExpression
+726:74 operator ?
+729:1 comment // forDeclaration
+730:1 function forDeclaration
+731:5 operator :
+731:7 function declarationSpecifiers
+731:29 function initDeclaratorList
+731:47 operator ?
+734:1 comment // forExpression
+735:1 function forExpression
+736:5 operator :
+736:7 function assignmentExpression
+736:29 string ','
+736:33 function assignmentExpression
+736:54 operator *
+739:1 comment // ISO C: jump-statement (6.8.7.1)
+740:1 function jumpStatement
+741:5 operator :
+742:9 string 'goto'
+742:16 type Identifier
+743:9 operator |
+743:11 string 'continue'
+744:9 operator |
+744:11 string 'break'
+745:9 operator |
+745:11 string 'return'
+745:20 function expression
+745:30 operator ?
+746:9 operator |
+746:11 string 'goto'
+746:18 function unaryExpression
+746:34 comment // GCC extension
+747:7 string ';'
+750:1 comment // ISO C: translation-unit (6.9.1)
+751:1 function translationUnit
+752:5 operator :
+752:7 function externalDeclaration
+752:26 operator +
+755:1 comment // ISO C: external-declaration (6.9.1)
+756:1 function externalDeclaration
+757:5 operator :
+757:7 string '__extension__'
+757:22 operator ?
+758:2 function functionDefinition
+759:2 operator |
+759:4 function declaration
+760:2 operator |
+760:4 string ';'
+760:8 comment // stray ;
+761:2 operator |
+761:4 function asmDefinition
+761:18 comment // GCC
+765:1 comment // ISO C: function-definition (6.9.2)
+766:1 function functionDefinition
+767:5 operator :
+767:7 function attributeSpecifierSequence
+767:33 operator ?
+767:35 function declarationSpecifiers
+767:56 operator ?
+767:58 function declarator
+767:69 function declarationList
+767:84 operator ?
+767:86 function functionBody
+770:1 comment // declarationList
+771:1 function declarationList
+772:5 operator :
+772:7 function declaration
+772:18 operator +
+775:1 comment // ISO C: function-body (6.9.2)
+776:1 function functionBody
+777:5 operator :
+777:7 function compoundStatement
+780:1 comment // ISO C: preprocessing-file (6.10.1) - No ANTLR4 rule
+781:1 comment // ISO C: group (6.10.1) - No ANTLR4 rule
+782:1 comment // ISO C: group-part (6.10.1) - No ANTLR4 rule
+783:1 comment // ISO C: if-section (6.10.1) - No ANTLR4 rule
+784:1 comment // ISO C: if-group (6.10.1) - No ANTLR4 rule
+785:1 comment // ISO C: elif-groups (6.10.1) - No ANTLR4 rule
+786:1 comment // ISO C: elif-group (6.10.1) - No ANTLR4 rule
+787:1 comment // ISO C: else-group (6.10.1) - No ANTLR4 rule
+788:1 comment // ISO C: endif-line (6.10.1) - No ANTLR4 rule
+789:1 comment // ISO C: control-line (6.10.1) - No ANTLR4 rule
+790:1 comment // ISO C: text-line (6.10.1) - No ANTLR4 rule
+791:1 comment // ISO C: non-directive (6.10.1) - No ANTLR4 rule
+792:1 comment // ISO C: lparen (6.10.1) - No ANTLR4 rule
+793:1 comment // ISO C: replacement-list (6.10.1) - No ANTLR4 rule
+794:1 comment // ISO C: pp-tokens (6.10.1) - No ANTLR4 rule
+795:1 comment // ISO C: new-line (6.10.1) - No ANTLR4 rule
+797:1 comment // ISO C: identifier-list (6.10.1)
+798:1 function identifierList
+799:5 operator :
+799:7 type Identifier
+799:19 string ','
+799:23 type Identifier
+799:34 operator *
+802:1 comment // ISO C: pp-parameter (6.10.1) - No ANTLR4 rule
+803:1 comment // ISO C: pp-parameter-name (6.10.1) - No ANTLR4 rule
+804:1 comment // ISO C: pp-standard-parameter (6.10.1) - No ANTLR4 rule
+805:1 comment // ISO C: pp-prefixed-parameter (6.10.1) - No ANTLR4 rule
+806:1 comment // ISO C: pp-balanced-token-sequence (6.10.1) - No ANTLR4 rule
+807:1 comment // ISO C: pp-balanced-token (6.10.1) - No ANTLR4 rule
+808:1 comment // ISO C: embed-parameter-sequence (6.10.1) - No ANTLR4 rule
+809:1 comment // ISO C: defined-macro-expression (6.10.1) - No ANTLR4 rule
+810:1 comment // ISO C: h-preprocessing-token (6.10.1) - No ANTLR4 rule
+811:1 comment // ISO C: h-pp-tokens (6.10.1) - No ANTLR4 rule
+812:1 comment // ISO C: header-name-tokens (6.10.1) - No ANTLR4 rule
+813:1 comment // ISO C: has-include-expression (6.10.1) - No ANTLR4 rule
+814:1 comment // ISO C: has-embed-expression (6.10.1) - No ANTLR4 rule
+815:1 comment // ISO C: has-c-attribute-express (6.10.1) - No ANTLR4 rule
+816:1 comment // ISO C: va-opt-replacement (6.10.1) - No ANTLR4 rule
+817:1 comment // ISO C: standard-pragma (6.10.8) - No ANTLR4 rule
+818:1 comment // ISO C: on-off-switch (6.10.8) - No ANTLR4 rule
+819:1 comment // ISO C: direction (6.10.8) - No ANTLR4 rule
+820:1 comment // ISO C: dec-direction (6.10.8) - No ANTLR4 rule
+821:1 comment // ISO C: n-char-sequence (7.24.2.6) - No ANTLR4 rule
+822:1 comment // ISO C: n-wchar-sequence (7.31.4.2.2) - No ANTLR4 rule
+823:1 comment // ISO C: d-char-sequence (7.24.2.7) - No ANTLR4 rule
+824:1 comment // ISO C: d-wchar-sequence (7.31.4.2.3) - No ANTLR4 rule
+826:1 comment // GNU: gnuArrayDesignator
+827:1 comment // https://github.com/gcc-mirror/gcc/blob/77ab3b07385f23b39a2445011068c04e0872b481/gcc/c/c-parser.cc#L6548-L6549
+828:1 function gnuArrayDesignator
+829:5 operator :
+829:7 string '['
+829:11 function constantExpression
+829:31 string '...'
+829:37 function constantExpression
+829:56 operator ?
+829:58 string ']'
+832:1 comment // GNU: gnuIdentifier
+833:1 function gnuIdentifier
+834:5 operator :
+834:7 type Identifier
+837:1 comment // GNU: asmArgument
+838:1 function asmArgument
+839:5 operator :
+839:7 function asmStringLiteral
+840:5 operator |
+840:7 function asmStringLiteral
+840:24 string ':'
+840:28 function asmOperands
+840:39 operator ?
+840:43 string ':'
+840:47 function asmOperands
+840:58 operator ?
+840:61 string ':'
+840:65 function asmClobbers
+840:76 operator ?
+840:79 operator *
+840:82 operator ?
+843:1 comment // GNU: asmClobbers
+844:1 function asmClobbers
+845:5 operator :
+845:8 function asmStringLiteral
+845:25 operator |
+845:27 type Identifier
+845:41 string ','
+845:46 function asmStringLiteral
+845:63 operator |
+845:65 type Identifier
+845:78 operator *
+848:1 comment // GNU: asmDefinition
+849:1 function asmDefinition
+850:5 operator :
+850:7 function simpleAsmExpr
+851:5 operator |
+851:7 function asm_
+851:12 string '('
+851:16 function toplevelAsmArgument
+851:36 string ')'
+854:1 function asm_
+855:5 operator :
+855:7 type Asm_1
+855:13 operator |
+855:15 type Asm_2
+855:21 operator |
+855:23 type Asm_3
+858:1 comment // GNU: toplevelAsmArgument
+859:1 function toplevelAsmArgument
+860:5 operator :
+860:7 function asmStringLiteral
+861:5 operator |
+861:7 function asmStringLiteral
+861:24 string ':'
+861:28 function asmOperands
+861:39 operator ?
+862:5 operator |
+862:7 function asmStringLiteral
+862:24 string ':'
+862:28 function asmOperands
+862:39 operator ?
+862:41 string ':'
+862:45 function asmOperands
+862:56 operator ?
+865:1 comment // GNU: asmOperand
+866:1 function asmOperand
+867:5 operator :
+867:7 function asmStringLiteral
+867:24 string '('
+867:28 function expression
+867:39 string ')'
+868:5 operator |
+868:7 string '['
+868:11 type Identifier
+868:22 string ']'
+868:26 function asmStringLiteral
+868:43 string '('
+868:47 function expression
+868:58 string ')'
+871:1 comment // GNU: asmOperands
+872:1 function asmOperands
+873:5 operator :
+873:7 function asmOperand
+873:19 string ','
+873:23 function asmOperand
+873:34 operator *
+876:1 comment // GNU: asmQualifier
+877:1 function asmQualifier
+878:5 operator :
+878:7 function volatile_
+879:5 operator |
+879:7 type Inline
+880:5 operator |
+880:7 string 'goto'
+883:1 function volatile_
+884:5 operator :
+884:7 type Volatile_1
+884:18 operator |
+884:20 type Volatile_2
+887:1 comment // GNU: asmQualifierList
+888:1 function asmQualifierList
+889:5 operator :
+889:7 function asmQualifier
+889:19 operator +
+892:1 comment // GNU: asmStatement
+893:1 function asmStatement
+894:5 operator :
+894:7 function asm_
+894:12 function asmQualifierList
+894:28 operator ?
+894:30 string '('
+894:34 function asmArgument
+894:46 string ')'
+894:50 string ';'
+897:1 comment // GNU: asmStringLiteral
+898:1 function asmStringLiteral
+899:5 operator :
+899:7 type StringLiteral
+902:1 comment // GNU: gccDeclaratorExtension
+903:1 function gccDeclaratorExtension
+904:5 operator :
+904:7 function asmDefinition
+905:5 operator |
+905:7 function gnuAttribute
+908:1 comment // GNU: gnuAttribute
+909:1 function gnuAttribute
+910:5 operator :
+910:7 type Attribute
+910:17 string '('
+910:21 string '('
+910:25 function gnuAttributeList
+910:42 string ')'
+910:46 string ')'
+913:1 comment // GNU: gnuAttributeList
+914:1 function gnuAttributeList
+915:5 operator :
+915:7 function gnuSingleAttribute
+915:25 operator *
+918:1 comment // GNU: gnuAttributes
+919:1 function gnuAttributes
+920:5 operator :
+920:7 function gnuAttribute
+920:19 operator +
+923:1 comment // GNU: gnuSingleAttribute
+924:1 function gnuSingleAttribute
+925:5 operator :
+925:7 operator ~
+925:9 string '('
+925:13 operator |
+925:15 string ')'
+926:5 operator |
+926:7 string '('
+926:11 function gnuAttributeList
+926:28 string ')'
+929:1 comment // GNU: simpleAsmExpr
+930:1 function simpleAsmExpr
+931:5 operator :
+931:7 function asm_
+931:12 string '('
+931:16 function asmStringLiteral
+931:33 string ')'
+934:1 comment // Visual C: vcSpecificModifer
+935:1 function vcSpecificModifer
+936:5 operator :
+936:7 string '__cdecl'
+937:5 operator |
+937:7 string '__clrcall'
+938:5 operator |
+938:7 string '__stdcall'
+939:5 operator |
+939:7 string '__fastcall'
+940:5 operator |
+940:7 string '__thiscall'
+941:5 operator |
+941:7 string '__vectorcall'

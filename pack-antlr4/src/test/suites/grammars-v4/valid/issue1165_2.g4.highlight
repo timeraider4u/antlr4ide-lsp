@@ -1,0 +1,11 @@
+1:1 keyword grammar
+1:9 function issue1165_2
+3:1 keyword options {
+4:2 function foo
+4:6 operator =
+7:1 type WS
+7:3 operator :
+7:5 string [ \t\r\n]
+7:14 operator +
+7:16 operator ->
+7:19 function skip

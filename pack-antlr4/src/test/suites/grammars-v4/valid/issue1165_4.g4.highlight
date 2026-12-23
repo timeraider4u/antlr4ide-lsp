@@ -1,0 +1,12 @@
+1:1 keyword lexer
+1:7 keyword grammar
+1:15 function issue1165_4
+3:1 keyword channels {
+4:2 function foo
+4:7 function bar
+6:1 type WS
+6:3 operator :
+6:5 string [ \t\r\n]
+6:14 operator +
+6:16 operator ->
+6:19 function skip

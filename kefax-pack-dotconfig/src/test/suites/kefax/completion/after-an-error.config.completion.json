@@ -1,0 +1,4 @@
+[
+  { "includes": ["y", "n", "m"] },
+  { "includes": ["n"], "excludes": ["y", "m"] }
+]

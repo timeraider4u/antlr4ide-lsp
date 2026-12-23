@@ -34,6 +34,17 @@
           "config-[0-9]*"
         ],
         "configuration": "./language-configuration/dotconfig.json"
+      },
+      {
+        "id": "antlr4",
+        "aliases": [
+          "ANTLR 4",
+          "antlr4"
+        ],
+        "extensions": [
+          ".g4"
+        ],
+        "configuration": "./language-configuration/antlr4.json"
       }
     ],
     "commands": [

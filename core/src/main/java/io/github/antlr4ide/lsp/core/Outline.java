@@ -4,13 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.tree.ParseTree;
-import org.antlr.v4.runtime.tree.TerminalNode;
 import org.eclipse.lsp4j.DocumentSymbol;
 import org.eclipse.lsp4j.Range;
 import org.eclipse.lsp4j.SymbolKind;
@@ -19,7 +17,10 @@ import io.github.antlr4ide.lsp.pack.Definition;
 import io.github.antlr4ide.lsp.pack.DefinitionKind;
 import io.github.antlr4ide.lsp.pack.LanguagePack;
 
-/** The outline of a document: one symbol per definition, nested as the rules are. */
+/**
+ * The outline of a document: one symbol per definition, nested as the rules are. A definition
+ * with {@link Definition#eachName()} gives one symbol per name, without children.
+ */
 public final class Outline {
 
     private Outline() {}
@@ -42,57 +43,30 @@ public final class Outline {
             }
             List<DocumentSymbol> nested = symbols(child, byRule, positions);
             Definition definition = byRule.get(child.getRuleIndex());
-            DocumentSymbol symbol = definition == null ? null : symbol(child, definition, positions);
-            if (symbol == null) {
+            if (definition == null) {
+                symbols.addAll(nested);
+                continue;
+            }
+            var names = Symbols.names(child, definition.nameTokenTypes(), definition.each(),
+                    definition.namePattern(), positions);
+            if (definition.each()) {
+                for (Symbols.Name name : names) {
+                    symbols.add(new DocumentSymbol(name.text(), kind(definition.kind()), name.range(), name.range()));
+                }
+                symbols.addAll(nested);
+            } else if (names.isEmpty()) {
                 symbols.addAll(nested);
             } else {
+                Symbols.Name name = names.getFirst();
+                Token stop = child.getStop() != null && child.getStop().getTokenIndex() >= name.token().getTokenIndex()
+                        && child.getStop().getType() != Token.EOF ? child.getStop() : name.token();
+                var range = new Range(positions.start(child.getStart()), positions.end(stop));
+                var symbol = new DocumentSymbol(name.text(), kind(definition.kind()), range, name.range());
                 symbol.setChildren(nested);
                 symbols.add(symbol);
             }
         }
         return symbols;
-    }
-
-    private static DocumentSymbol symbol(ParserRuleContext ctx, Definition definition, TextPositions positions) {
-        Token nameToken = findToken(ctx, definition.nameTokenType());
-        if (nameToken == null || nameToken.getTokenIndex() < 0) {
-            // No name, or one the parser made up while recovering from an error.
-            return null;
-        }
-        String name = nameToken.getText();
-        Range selection = positions.range(nameToken);
-        if (definition.namePattern() != null) {
-            Matcher m = definition.namePattern().matcher(name);
-            if (!m.find()) {
-                return null;
-            }
-            int group = m.groupCount() > 0 ? 1 : 0;
-            name = m.group(group);
-            selection = new Range(positions.within(nameToken, m.start(group)), positions.within(nameToken, m.end(group)));
-        }
-        Token stop = ctx.getStop() != null && ctx.getStop().getTokenIndex() >= nameToken.getTokenIndex()
-                && ctx.getStop().getType() != Token.EOF ? ctx.getStop() : nameToken;
-        var range = new Range(positions.start(ctx.getStart()), positions.end(stop));
-        return new DocumentSymbol(name, kind(definition.kind()), range, selection);
-    }
-
-    /**
-     * The first token of a type inside a rule, possibly one the parser made up (token index -1).
-     * The search must not skip a made-up token: the next one of that type belongs to something
-     * else, such as a name used in an expression.
-     */
-    private static Token findToken(ParseTree tree, int type) {
-        if (tree instanceof TerminalNode terminal) {
-            Token token = terminal.getSymbol();
-            return token.getType() == type ? token : null;
-        }
-        for (int i = 0; i < tree.getChildCount(); i++) {
-            Token found = findToken(tree.getChild(i), type);
-            if (found != null) {
-                return found;
-            }
-        }
-        return null;
     }
 
     static SymbolKind kind(DefinitionKind kind) {

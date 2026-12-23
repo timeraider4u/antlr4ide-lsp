@@ -1,0 +1,39 @@
+1:1 comment #
+2:1 comment # Automatically generated file; DO NOT EDIT.
+3:1 comment # Linux/x86 6.8.0 Kernel Configuration
+4:1 comment #
+5:1 variable CONFIG_CC_VERSION_TEXT
+5:23 operator =
+5:24 string "gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0"
+6:1 variable CONFIG_CC_IS_GCC
+6:17 operator =
+6:18 keyword y
+7:1 variable CONFIG_GCC_VERSION
+7:19 operator =
+7:20 number 130300
+8:1 variable CONFIG_CLANG_VERSION
+8:21 operator =
+8:22 number 0
+10:1 comment #
+11:1 comment # General setup
+12:1 comment #
+13:1 variable CONFIG_INIT_ENV_ARG_LIMIT
+13:26 operator =
+13:27 number 32
+14:1 comment # CONFIG_COMPILE_TEST is not set
+15:1 variable CONFIG_LOCALVERSION
+15:20 operator =
+15:21 string ""
+16:1 variable CONFIG_PHYSICAL_START
+16:22 operator =
+16:23 number 0x1000000
+17:1 variable CONFIG_ILLEGAL_POINTER_VALUE
+17:29 operator =
+17:30 number 0xdead000000000000
+18:1 variable CONFIG_PANIC_TIMEOUT
+18:21 operator =
+18:22 number -1
+19:1 variable CONFIG_BTRFS_FS
+19:16 operator =
+19:17 keyword m
+20:1 comment # end of General setup
