@@ -1,6 +1,9 @@
 # antlr4ide-lsp
 
 [![Build](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml?query=branch%3Amain)
+[![Java code style: google-java-format](https://img.shields.io/badge/java%20code%20style-google--java--format-blue)](https://github.com/google/google-java-format)
+[![TypeScript linter: oxlint](https://img.shields.io/badge/typescript%20linter-oxlint-blue)](https://oxc.rs/docs/guide/usage/linter)
+[![TypeScript code style: Prettier](https://img.shields.io/badge/typescript%20code%20style-prettier-blue)](https://prettier.io)
 
 Turns an ANTLR 4 grammar into editor support for any editor that speaks the Language Server Protocol.
 
