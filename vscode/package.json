@@ -1,0 +1,73 @@
+{
+  "name": "antlr4ide-lsp-vscode",
+  "displayName": "antlr4ide-lsp",
+  "description": "Editor support for languages defined by ANTLR 4 grammars",
+  "version": "0.1.0",
+  "publisher": "antlr4ide",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "antlr4ide.restartServer",
+        "title": "Restart Language Server",
+        "category": "antlr4ide"
+      },
+      {
+        "command": "antlr4ide.showOutput",
+        "title": "Show Language Server Output",
+        "category": "antlr4ide"
+      }
+    ],
+    "configuration": {
+      "title": "antlr4ide",
+      "properties": {
+        "antlr4ide.java.home": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "Folder of the Java 25 (or newer) installation that runs the language server. If empty, `JAVA_HOME` is used, then `java` on the `PATH`."
+        },
+        "antlr4ide.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Logs the messages between VS Code and the language server."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "compile": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=dist/extension.js",
+    "test": "esbuild test/java.test.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/test/java.test.js && node --test dist/test/",
+    "vscode:prepublish": "npm run check && npm run compile -- --minify",
+    "package": "cp ../LICENSE LICENSE && vsce package --allow-missing-repository --out dist/antlr4ide-lsp-vscode.vsix",
+    "test:e2e": "npm run compile && esbuild test/e2e/run.ts test/e2e/suite.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --external:@vscode/test-electron --outdir=dist/test/e2e && node dist/test/e2e/run.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/vscode": "1.100.0",
+    "@vscode/test-electron": "4.0.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

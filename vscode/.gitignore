@@ -1,0 +1,6 @@
+node_modules/
+dist/
+server/
+LICENSE
+*.vsix
+.vscode-test/

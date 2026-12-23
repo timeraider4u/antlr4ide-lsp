@@ -1,0 +1,39 @@
+// Shared setup for every Java module: group, published name, Java 25, JUnit 5.
+plugins {
+    `java-library`
+}
+
+val libs = the<org.gradle.accessors.dm.LibrariesForLibs>()
+
+group = "io.github.antlr4ide"
+version = rootProject.version
+
+// Folders keep short names (core/), published artifacts are antlr4ide-lsp-core.
+base.archivesName = "antlr4ide-lsp-${project.name}"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    }
+    withSourcesJar()
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release = libs.versions.java.get().toInt()
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+}
+
+dependencies {
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Testkit suites are read at run time: changing an example file must rerun the tests.
+    inputs.files(fileTree("src/test/suites"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("testSuites")
+}
