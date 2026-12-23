@@ -1,0 +1,70 @@
+// Written once by antlr4ide-lsp-generator. Edit freely: the generator only rewrites this file with
+// --force.
+plugins {
+    `java-library`
+    antlr
+}
+
+repositories {
+    mavenCentral()
+}
+
+val antlr4ideVersion = "{{version}}"
+val antlrVersion = "{{antlrVersion}}"
+
+val antlr4ideGenerator by configurations.creating
+
+dependencies {
+    antlr("org.antlr:antlr4:$antlrVersion")
+    implementation("org.antlr:antlr4-runtime:$antlrVersion")
+    api("io.github.antlr4ide:antlr4ide-lsp-pack-api:$antlr4ideVersion")
+    antlr4ideGenerator("io.github.antlr4ide:antlr4ide-lsp-generator:$antlr4ideVersion")
+    testImplementation("io.github.antlr4ide:antlr4ide-lsp-testkit:$antlr4ideVersion")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+// The antlr plugin puts the whole ANTLR tool on the api classpath. A pack needs the runtime only.
+configurations.api {
+    setExtendsFrom(extendsFrom.filterNot { it.name == "antlr" })
+}
+
+tasks.generateGrammarSource {
+    arguments.addAll(listOf("-visitor", "-no-listener"{{antlrPackageArguments}}))
+}
+
+// {{basePackClass}} is written from the grammars and {{configFile}} on every build.
+val generatePackBase by tasks.registering(JavaExec::class) {
+    description = "Writes {{basePackClass}} from the grammars and {{configFile}}."
+    group = "build"
+    val grammars = layout.projectDirectory.dir("src/main/antlr")
+    val out = layout.buildDirectory.dir("generated-src/antlr4ide/main")
+    classpath = antlr4ideGenerator
+    mainClass = "io.github.antlr4ide.lsp.generator.Main"
+    inputs.dir(grammars)
+    outputs.dir(out)
+    args("generate", "--out", out.get().asFile.path{{generatorPackageArguments}})
+    args(fileTree(grammars) { include("*.g4") }.files.sorted())
+}
+
+sourceSets.main {
+    java.srcDir(generatePackBase)
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // The suites are read at run time: changing an example file must rerun the tests.
+    inputs.files(fileTree("src/test/suites")).withPathSensitivity(PathSensitivity.RELATIVE)
+    // -Dantlr4ide.updateExpected=true writes the expected highlighting and outline.
+    val update = providers.systemProperty("antlr4ide.updateExpected")
+    if (update.isPresent) {
+        systemProperty("antlr4ide.updateExpected", update.get())
+        outputs.upToDateWhen { false }
+    }
+}
+{{bundle}}

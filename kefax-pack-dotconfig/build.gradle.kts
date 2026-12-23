@@ -1,5 +1,5 @@
 plugins {
-    id("antlr4ide.antlr")
+    id("antlr4ide.generated-pack")
 }
 
 description = "Language pack for Linux kernel .config files. Belongs to kefax; not published."

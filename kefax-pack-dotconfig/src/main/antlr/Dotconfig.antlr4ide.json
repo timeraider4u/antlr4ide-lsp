@@ -1,0 +1,13 @@
+{
+  "id": "dotconfig",
+  "filePatterns": [".config", ".config.old", "defconfig", "*_defconfig", "config-[0-9]*"],
+  "startRule": "file",
+  "completionTriggerCharacters": ["="],
+  "highlights": {
+    "NOT_SET": "comment"
+  },
+  "definitions": [
+    { "rule": "assignment", "name": "NAME", "kind": "constant" },
+    { "rule": "notSet", "name": "NOT_SET", "kind": "constant", "namePattern": "#\\s*(\\w+) is not set" }
+  ]
+}
