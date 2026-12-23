@@ -37,6 +37,11 @@ tasks.test {
     // ServerProcessTest starts the real server from these jars.
     dependsOn(serverDist)
     systemProperty("antlr4ide.serverDist", layout.buildDirectory.dir("server").get().asFile.absolutePath)
+    // The server process gets the JaCoCo agent too, so the code it runs counts as covered.
+    val coverage = extensions.getByType<JacocoTaskExtension>()
+    jvmArgumentProviders.add(CommandLineArgumentProvider {
+        if (coverage.isEnabled) listOf("-Dantlr4ide.serverJvmArgs=${coverage.asJvmArg}") else listOf()
+    })
 }
 
 // The test grammars come from antlr4-c3 and grammars-v4 unchanged, without @header.
