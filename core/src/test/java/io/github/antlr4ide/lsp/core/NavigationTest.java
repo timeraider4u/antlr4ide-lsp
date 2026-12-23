@@ -159,4 +159,21 @@ class NavigationTest {
     assertEquals("name", definition.name());
     assertEquals(range(11, 15), definition.range());
   }
+
+  @Test
+  void renamingANameDefinedElsewhereChangesEveryUseOfIt() {
+    // "b" has no definition in this file, for example because another file defines it.
+    String text = "var a = b + b";
+    var undefined = Symbols.of(pack, DocumentParser.parse(pack, text), text);
+    var edit = Navigation.rename(pack, undefined, URI, new Position(0, 8), "c").orElseThrow();
+    assertEquals(
+        List.of(range(8, 9), range(12, 13)),
+        edit.getChanges().get(URI).stream().map(e -> e.getRange()).toList());
+  }
+
+  @Test
+  void occurrencesByName() {
+    assertEquals(3, symbols.named("a").size());
+    assertEquals(List.of(), symbols.named("b"));
+  }
 }

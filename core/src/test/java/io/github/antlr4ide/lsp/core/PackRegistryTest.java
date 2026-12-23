@@ -47,6 +47,9 @@ class PackRegistryTest {
     assertTrue(registry.forUri("file:///src/linux/old.config").isEmpty());
     assertTrue(registry.forUri("file:///g4/").isEmpty());
     assertTrue(registry.forUri("not a uri").isEmpty());
+    // No path at all, and an empty one.
+    assertTrue(registry.forUri("untitled:Untitled-1").isEmpty());
+    assertTrue(registry.forUri("https://example.org").isEmpty());
   }
 
   @Test

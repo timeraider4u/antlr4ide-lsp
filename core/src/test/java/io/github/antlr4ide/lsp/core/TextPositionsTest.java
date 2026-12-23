@@ -42,4 +42,28 @@ class TextPositionsTest {
     assertEquals(new Position(0, 4), p.start(token));
     assertEquals(new Position(1, 3), p.end(token));
   }
+
+  @Test
+  void linesOutsideTheTextAreEmpty() {
+    var p = new TextPositions("ab\ncd");
+    assertEquals("", p.line(-1));
+    assertEquals("", p.line(2));
+  }
+
+  @Test
+  void loneCarriageReturnAtTheEndStartsAnEmptyLine() {
+    var p = new TextPositions("ab\r");
+    assertEquals("ab", p.line(0));
+    assertEquals("", p.line(1));
+    assertEquals(3, p.offset(new Position(1, 0)));
+  }
+
+  @Test
+  void endOfATokenThatSpansALoneCarriageReturn() {
+    var p = new TextPositions("x = \"a\rbc\" y");
+    var token = new CommonToken(1, "\"a\rbc\"");
+    token.setLine(1);
+    token.setCharPositionInLine(4);
+    assertEquals(new Position(1, 3), p.end(token));
+  }
 }
