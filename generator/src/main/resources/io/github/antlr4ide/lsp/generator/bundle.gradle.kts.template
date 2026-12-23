@@ -1,0 +1,20 @@
+
+// A server that runs on its own: java -jar build/libs/{{id}}-server.jar
+val antlr4ideServer by configurations.creating
+
+dependencies {
+    antlr4ideServer("io.github.antlr4ide:antlr4ide-lsp-core:$antlr4ideVersion")
+}
+
+val serverJar by tasks.registering(Jar::class) {
+    description = "Builds a runnable language server of the core and this pack."
+    group = "build"
+    archiveFileName = "{{id}}-server.jar"
+    manifest {
+        attributes("Main-Class" to "io.github.antlr4ide.lsp.core.ServerLauncher")
+    }
+    from(sourceSets.main.get().output)
+    from({ (configurations.runtimeClasspath.get() + antlr4ideServer).map { zipTree(it) } })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "module-info.class")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

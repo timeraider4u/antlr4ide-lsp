@@ -30,7 +30,8 @@ final class SuiteFiles {
 
   static boolean isExample(Path p) {
     String name = p.getFileName().toString();
-    return EXPECTATION_SUFFIXES.stream().noneMatch(name::endsWith);
+    // Dot-files such as .gitkeep only keep a folder in git.
+    return !name.startsWith(".") && EXPECTATION_SUFFIXES.stream().noneMatch(name::endsWith);
   }
 
   /** The file next to an example that holds one of its expectations. */

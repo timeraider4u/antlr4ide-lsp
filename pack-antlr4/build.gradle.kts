@@ -1,5 +1,5 @@
 plugins {
-    id("antlr4ide.antlr")
+    id("antlr4ide.generated-pack")
 }
 
 description = "Language pack for ANTLR 4 grammar files (.g4)"

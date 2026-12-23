@@ -14,6 +14,7 @@ dependencies {
     jacocoAggregation(project(":pack-api"))
     jacocoAggregation(project(":core"))
     jacocoAggregation(project(":testkit"))
+    jacocoAggregation(project(":generator"))
     jacocoAggregation(project(":pack-antlr4"))
     jacocoAggregation(project(":kefax-pack-dotconfig"))
 }
