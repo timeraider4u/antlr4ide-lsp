@@ -141,8 +141,9 @@ class FeaturesTest {
     }
 
     @Test
-    void completionOffersOperatorsAfterAName() {
-        assertEquals(List.of("(", "*", "+", "-", "/"), labels(Completion.at(pack, "var c = a ", new Position(0, 10))));
+    void completionOffersNoPunctuation() {
+        // Operators and '(' may follow, but punctuation is typed, not picked from a list.
+        assertEquals(List.of(), labels(Completion.at(pack, "var c = a ", new Position(0, 10))));
     }
 
     @Test

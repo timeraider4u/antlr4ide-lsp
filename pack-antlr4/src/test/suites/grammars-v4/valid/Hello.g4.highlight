@@ -1,0 +1,17 @@
+1:1 comment // define a grammar called Hello
+2:1 keyword grammar
+2:9 type Hello
+3:1 function r
+3:5 operator :
+3:7 string 'hello'
+3:15 type ID
+4:1 type ID
+4:5 operator :
+4:7 string [a-z]
+4:12 operator +
+5:1 type WS
+5:5 operator :
+5:7 string [ \t\r\n]
+5:16 operator +
+5:18 operator ->
+5:21 function skip

@@ -19,6 +19,7 @@ dependencies {
     // The server and every pack this extension supports, with their runtime dependencies.
     server(project(":core"))
     server(project(":kefax-pack-dotconfig"))
+    server(project(":pack-antlr4"))
 }
 
 tasks.register<Sync>("copyServer") {

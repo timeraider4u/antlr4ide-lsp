@@ -1,0 +1,577 @@
+1:1 comment /*
+2:1 comment  * [The "BSD license"]
+3:1 comment  *  Copyright (c) 2012-2014 Terence Parr
+4:1 comment  *  Copyright (c) 2012-2014 Sam Harwell
+5:1 comment  *  Copyright (c) 2015 Gerald Rosenberg
+6:1 comment  *  All rights reserved.
+7:1 comment  *
+8:1 comment  *  Redistribution and use in source and binary forms, with or without
+9:1 comment  *  modification, are permitted provided that the following conditions
+10:1 comment  *  are met:
+11:1 comment  *
+12:1 comment  *  1. Redistributions of source code must retain the above copyright
+13:1 comment  *     notice, this list of conditions and the following disclaimer.
+14:1 comment  *  2. Redistributions in binary form must reproduce the above copyright
+15:1 comment  *     notice, this list of conditions and the following disclaimer in the
+16:1 comment  *     documentation and/or other materials provided with the distribution.
+17:1 comment  *  3. The name of the author may not be used to endorse or promote products
+18:1 comment  *     derived from this software without specific prior written permission.
+19:1 comment  *
+20:1 comment  *  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+21:1 comment  *  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+22:1 comment  *  OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+23:1 comment  *  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+24:1 comment  *  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+25:1 comment  *  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+26:1 comment  *  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+27:1 comment  *  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+28:1 comment  *  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+29:1 comment  *  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+30:1 comment  */
+32:1 comment /*\tA grammar for ANTLR v4 written in ANTLR v4.
+33:1 comment  *
+34:1 comment  *\tModified 2015.06.16 gbr
+35:1 comment  *\t-- update for compatibility with Antlr v4.5
+36:1 comment  *\t-- add mode for channels
+37:1 comment  *\t-- moved members to LexerAdaptor
+38:1 comment  * \t-- move fragments to imports
+39:1 comment  */
+41:1 comment // $antlr-format alignTrailingComments on, columnLimit 130, minEmptyLines 1, maxEmptyLinesToKeep 1, reflowComments off
+42:1 comment // $antlr-format useTab off, allowShortRulesOnASingleLine off, allowShortBlocksOnASingleLine on, alignSemicolons hanging
+43:1 comment // $antlr-format alignColons hanging
+45:1 keyword parser
+45:8 keyword grammar
+45:16 type ANTLRv4Parser
+47:1 keyword options {
+48:5 function tokenVocab
+48:16 operator =
+48:18 type ANTLRv4Lexer
+51:1 comment // The main entry point for parsing a v4 grammar.
+52:1 function grammarSpec
+53:5 operator :
+53:7 function grammarDecl
+53:19 function prequelConstruct
+53:35 operator *
+53:37 function rules
+53:43 function modeSpec
+53:51 operator *
+53:53 type EOF
+56:1 function grammarDecl
+57:5 operator :
+57:7 function grammarType
+57:19 function identifier
+57:30 type SEMI
+60:1 function grammarType
+61:5 operator :
+61:7 type LEXER
+61:13 type GRAMMAR
+62:5 operator |
+62:7 type PARSER
+62:14 type GRAMMAR
+63:5 operator |
+63:7 type GRAMMAR
+66:1 comment // This is the list of all constructs that can be declared before
+67:1 comment // the set of rules that compose the grammar, and is invoked 0..n
+68:1 comment // times by the grammarPrequel rule.
+70:1 function prequelConstruct
+71:5 operator :
+71:7 function optionsSpec
+72:5 operator |
+72:7 function delegateGrammars
+73:5 operator |
+73:7 function tokensSpec
+74:5 operator |
+74:7 function channelsSpec
+75:5 operator |
+75:7 function action_
+78:1 comment // ------------
+79:1 comment // Options - things that affect analysis and/or code generation
+81:1 function optionsSpec
+82:5 operator :
+82:7 type OPTIONS
+82:16 function option
+82:23 type SEMI
+82:28 operator *
+82:30 type RBRACE
+85:1 function option
+86:5 operator :
+86:7 function identifier
+86:18 type ASSIGN
+86:25 function optionValue
+89:1 function optionValue
+90:5 operator :
+90:7 function identifier
+90:19 type DOT
+90:23 function identifier
+90:34 operator *
+91:5 operator |
+91:7 type STRING_LITERAL
+92:5 operator |
+92:7 function actionBlock
+93:5 operator |
+93:7 type INT
+96:1 comment // ------------
+97:1 comment // Delegates
+99:1 function delegateGrammars
+100:5 operator :
+100:7 type IMPORT
+100:14 function delegateGrammar
+100:31 type COMMA
+100:37 function delegateGrammar
+100:53 operator *
+100:55 type SEMI
+103:1 function delegateGrammar
+104:5 operator :
+104:7 function identifier
+104:18 type ASSIGN
+104:25 function identifier
+105:5 operator |
+105:7 function identifier
+108:1 comment // ------------
+109:1 comment // Tokens & Channels
+111:1 function tokensSpec
+112:5 operator :
+112:7 type TOKENS
+112:14 function idList
+112:20 operator ?
+112:22 type RBRACE
+115:1 function channelsSpec
+116:5 operator :
+116:7 type CHANNELS
+116:16 function idList
+116:22 operator ?
+116:24 type RBRACE
+119:1 function idList
+120:5 operator :
+120:7 function identifier
+120:19 type COMMA
+120:25 function identifier
+120:36 operator *
+120:38 type COMMA
+120:43 operator ?
+123:1 comment // Match stuff like @parser::members {int i;}
+125:1 function action_
+126:5 operator :
+126:7 type AT
+126:11 function actionScopeName
+126:27 type COLONCOLON
+126:38 operator ?
+126:40 function identifier
+126:51 function actionBlock
+129:1 comment // Scope names could collide with keywords; allow them as ids for action scopes
+131:1 function actionScopeName
+132:5 operator :
+132:7 function identifier
+133:5 operator |
+133:7 type LEXER
+134:5 operator |
+134:7 type PARSER
+137:1 function actionBlock
+138:5 operator :
+138:7 type ACTION
+141:1 function argActionBlock
+142:5 operator :
+142:7 type BEGIN_ARGUMENT
+142:22 type ARGUMENT_CONTENT
+142:38 operator *
+142:39 operator ?
+142:41 type END_ARGUMENT
+145:1 function modeSpec
+146:5 operator :
+146:7 type MODE
+146:12 function identifier
+146:23 type SEMI
+146:28 function lexerRuleSpec
+146:41 operator *
+149:1 function rules
+150:5 operator :
+150:7 function ruleSpec
+150:15 operator *
+153:1 function ruleSpec
+154:5 operator :
+154:7 function parserRuleSpec
+155:5 operator |
+155:7 function lexerRuleSpec
+158:1 function parserRuleSpec
+159:5 operator :
+159:7 function ruleModifiers
+159:20 operator ?
+159:22 type RULE_REF
+159:31 function argActionBlock
+159:45 operator ?
+159:47 function ruleReturns
+159:58 operator ?
+159:60 function throwsSpec
+159:70 operator ?
+159:72 function localsSpec
+159:82 operator ?
+159:84 function rulePrequel
+159:95 operator *
+159:97 type COLON
+159:103 function ruleBlock
+159:113 type SEMI
+160:9 function exceptionGroup
+163:1 function exceptionGroup
+164:5 operator :
+164:7 function exceptionHandler
+164:23 operator *
+164:25 function finallyClause
+164:38 operator ?
+167:1 function exceptionHandler
+168:5 operator :
+168:7 type CATCH
+168:13 function argActionBlock
+168:28 function actionBlock
+171:1 function finallyClause
+172:5 operator :
+172:7 type FINALLY
+172:15 function actionBlock
+175:1 function rulePrequel
+176:5 operator :
+176:7 function optionsSpec
+177:5 operator |
+177:7 function ruleAction
+180:1 function ruleReturns
+181:5 operator :
+181:7 type RETURNS
+181:15 function argActionBlock
+184:1 comment // --------------
+185:1 comment // Exception spec
+186:1 function throwsSpec
+187:5 operator :
+187:7 type THROWS
+187:14 function qualifiedIdentifier
+187:35 type COMMA
+187:41 function qualifiedIdentifier
+187:61 operator *
+190:1 function localsSpec
+191:5 operator :
+191:7 type LOCALS
+191:14 function argActionBlock
+194:1 comment /** Match stuff like @init {int i;} */
+195:1 function ruleAction
+196:5 operator :
+196:7 type AT
+196:10 function identifier
+196:21 function actionBlock
+199:1 function ruleModifiers
+200:5 operator :
+200:7 function ruleModifier
+200:19 operator +
+203:1 comment // An individual access modifier for a rule. The 'fragment' modifier
+204:1 comment // is an internal indication for lexer rules that they do not match
+205:1 comment // from the input but are like subroutines for other lexer rules to
+206:1 comment // reuse for certain lexical patterns. The other modifiers are passed
+207:1 comment // to the code generation templates and may be ignored by the template
+208:1 comment // if they are of no use in that language.
+210:1 function ruleModifier
+211:5 operator :
+211:7 type PUBLIC
+212:5 operator |
+212:7 type PRIVATE
+213:5 operator |
+213:7 type PROTECTED
+214:5 operator |
+214:7 type FRAGMENT
+217:1 function ruleBlock
+218:5 operator :
+218:7 function ruleAltList
+221:1 function ruleAltList
+222:5 operator :
+222:7 function labeledAlt
+222:19 type OR
+222:22 function labeledAlt
+222:33 operator *
+225:1 function labeledAlt
+226:5 operator :
+226:7 function alternative
+226:20 type POUND
+226:26 function identifier
+226:37 operator ?
+229:1 comment // --------------------
+230:1 comment // Lexer rules
+232:1 function lexerRuleSpec
+233:5 operator :
+233:7 type FRAGMENT
+233:15 operator ?
+233:17 type TOKEN_REF
+233:27 function optionsSpec
+233:38 operator ?
+233:40 type COLON
+233:46 function lexerRuleBlock
+233:61 type SEMI
+236:1 function lexerRuleBlock
+237:5 operator :
+237:7 function lexerAltList
+240:1 function lexerAltList
+241:5 operator :
+241:7 function lexerAlt
+241:17 type OR
+241:20 function lexerAlt
+241:29 operator *
+244:1 function lexerAlt
+245:5 operator :
+245:7 function lexerElements
+245:21 function lexerCommands
+245:34 operator ?
+246:5 operator |
+247:5 comment // explicitly allow empty alts
+250:1 function lexerElements
+251:5 operator :
+251:7 function lexerElement
+251:19 operator +
+252:5 operator |
+255:1 function lexerElement
+256:5 operator :
+256:7 function lexerAtom
+256:17 function ebnfSuffix
+256:27 operator ?
+257:5 operator |
+257:7 function lexerBlock
+257:18 function ebnfSuffix
+257:28 operator ?
+258:5 operator |
+258:7 function actionBlock
+258:19 type QUESTION
+258:27 operator ?
+261:1 comment // but preds can be anywhere
+263:1 function lexerBlock
+264:5 operator :
+264:7 type LPAREN
+264:14 function lexerAltList
+264:27 type RPAREN
+267:1 comment // E.g., channel(HIDDEN), skip, more, mode(INSIDE), push(INSIDE), pop
+269:1 function lexerCommands
+270:5 operator :
+270:7 type RARROW
+270:14 function lexerCommand
+270:28 type COMMA
+270:34 function lexerCommand
+270:47 operator *
+273:1 function lexerCommand
+274:5 operator :
+274:7 function lexerCommandName
+274:24 type LPAREN
+274:31 function lexerCommandExpr
+274:48 type RPAREN
+275:5 operator |
+275:7 function lexerCommandName
+278:1 function lexerCommandName
+279:5 operator :
+279:7 function identifier
+280:5 operator |
+280:7 type MODE
+283:1 function lexerCommandExpr
+284:5 operator :
+284:7 function identifier
+285:5 operator |
+285:7 type INT
+288:1 comment // --------------------
+289:1 comment // Rule Alts
+291:1 function altList
+292:5 operator :
+292:7 function alternative
+292:20 type OR
+292:23 function alternative
+292:35 operator *
+295:1 function alternative
+296:5 operator :
+296:7 function elementOptions
+296:21 operator ?
+296:23 function element
+296:30 operator +
+297:5 operator |
+298:5 comment // explicitly allow empty alts
+301:1 function element
+302:5 operator :
+302:7 function labeledElement
+302:23 function ebnfSuffix
+302:34 operator |
+303:5 operator |
+303:7 function atom
+303:13 function ebnfSuffix
+303:24 operator |
+304:5 operator |
+304:7 function ebnf
+305:5 operator |
+305:7 function actionBlock
+305:19 type QUESTION
+305:27 operator ?
+305:29 function predicateOptions
+305:45 operator ?
+308:1 function predicateOptions
+309:5 operator :
+309:7 type LT
+309:10 function predicateOption
+309:27 type COMMA
+309:33 function predicateOption
+309:49 operator *
+309:51 type GT
+312:1 function predicateOption
+313:5 operator :
+313:7 function elementOption
+314:5 operator |
+314:7 function identifier
+314:18 type ASSIGN
+314:26 function actionBlock
+314:38 operator |
+314:40 type INT
+314:44 operator |
+314:46 type STRING_LITERAL
+317:1 function labeledElement
+318:5 operator :
+318:7 function identifier
+318:19 type ASSIGN
+318:26 operator |
+318:28 type PLUS_ASSIGN
+318:42 function atom
+318:47 operator |
+318:49 function block
+321:1 comment // --------------------
+322:1 comment // EBNF and blocks
+324:1 function ebnf
+325:5 operator :
+325:7 function block
+325:13 function blockSuffix
+325:24 operator ?
+328:1 function blockSuffix
+329:5 operator :
+329:7 function ebnfSuffix
+332:1 function ebnfSuffix
+333:5 operator :
+333:7 type QUESTION
+333:16 type QUESTION
+333:24 operator ?
+334:5 operator |
+334:7 type STAR
+334:12 type QUESTION
+334:20 operator ?
+335:5 operator |
+335:7 type PLUS
+335:12 type QUESTION
+335:20 operator ?
+338:1 function lexerAtom
+339:5 operator :
+339:7 function characterRange
+340:5 operator |
+340:7 function terminalDef
+341:5 operator |
+341:7 function notSet
+342:5 operator |
+342:7 type LEXER_CHAR_SET
+343:5 operator |
+343:7 function wildcard
+346:1 function atom
+347:5 operator :
+347:7 function terminalDef
+348:5 operator |
+348:7 function ruleref
+349:5 operator |
+349:7 function notSet
+350:5 operator |
+350:7 function wildcard
+353:1 function wildcard
+354:5 operator :
+354:7 type DOT
+354:11 function elementOptions
+354:25 operator ?
+357:1 comment // --------------------
+358:1 comment // Inverted element set
+359:1 function notSet
+360:5 operator :
+360:7 type NOT
+360:11 function setElement
+361:5 operator |
+361:7 type NOT
+361:11 function blockSet
+364:1 function blockSet
+365:5 operator :
+365:7 type LPAREN
+365:14 function setElement
+365:26 type OR
+365:29 function setElement
+365:40 operator *
+365:42 type RPAREN
+368:1 function setElement
+369:5 operator :
+369:7 type TOKEN_REF
+369:17 function elementOptions
+369:31 operator ?
+370:5 operator |
+370:7 type STRING_LITERAL
+370:22 function elementOptions
+370:36 operator ?
+371:5 operator |
+371:7 function characterRange
+372:5 operator |
+372:7 type LEXER_CHAR_SET
+375:1 comment // -------------
+376:1 comment // Grammar Block
+377:1 function block
+378:5 operator :
+378:7 type LPAREN
+378:15 function optionsSpec
+378:26 operator ?
+378:28 function ruleAction
+378:38 operator *
+378:40 type COLON
+378:46 operator ?
+378:48 function altList
+378:56 type RPAREN
+381:1 comment // ----------------
+382:1 comment // Parser rule ref
+383:1 function ruleref
+384:5 operator :
+384:7 type RULE_REF
+384:16 function argActionBlock
+384:30 operator ?
+384:32 function elementOptions
+384:46 operator ?
+387:1 comment // ---------------
+388:1 comment // Character Range
+389:1 function characterRange
+390:5 operator :
+390:7 type STRING_LITERAL
+390:22 type RANGE
+390:28 type STRING_LITERAL
+393:1 function terminalDef
+394:5 operator :
+394:7 type TOKEN_REF
+394:17 function elementOptions
+394:31 operator ?
+395:5 operator |
+395:7 type STRING_LITERAL
+395:22 function elementOptions
+395:36 operator ?
+398:1 comment // Terminals may be adorned with certain options when
+399:1 comment // reference in the grammar: TOK<,,,>
+400:1 function elementOptions
+401:5 operator :
+401:7 type LT
+401:10 function elementOption
+401:25 type COMMA
+401:31 function elementOption
+401:45 operator *
+401:47 type GT
+404:1 function elementOption
+405:5 operator :
+405:7 function qualifiedIdentifier
+406:5 operator |
+406:7 function identifier
+406:18 type ASSIGN
+406:26 function qualifiedIdentifier
+406:46 operator |
+406:48 type STRING_LITERAL
+406:63 operator |
+406:65 type INT
+409:1 function identifier
+410:5 operator :
+410:7 type RULE_REF
+411:5 operator |
+411:7 type TOKEN_REF
+414:1 function qualifiedIdentifier
+415:5 operator :
+415:7 function identifier
+415:19 type DOT
+415:23 function identifier
+415:34 operator *

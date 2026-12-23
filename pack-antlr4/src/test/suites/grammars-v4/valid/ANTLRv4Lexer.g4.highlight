@@ -1,0 +1,576 @@
+1:1 comment /*
+2:1 comment  * [The "BSD license"]
+3:1 comment  *  Copyright (c) 2012-2015 Terence Parr
+4:1 comment  *  Copyright (c) 2012-2015 Sam Harwell
+5:1 comment  *  Copyright (c) 2015 Gerald Rosenberg
+6:1 comment  *  All rights reserved.
+7:1 comment  *
+8:1 comment  *  Redistribution and use in source and binary forms, with or without
+9:1 comment  *  modification, are permitted provided that the following conditions
+10:1 comment  *  are met:
+11:1 comment  *
+12:1 comment  *  1. Redistributions of source code must retain the above copyright
+13:1 comment  *     notice, this list of conditions and the following disclaimer.
+14:1 comment  *  2. Redistributions in binary form must reproduce the above copyright
+15:1 comment  *     notice, this list of conditions and the following disclaimer in the
+16:1 comment  *     documentation and/or other materials provided with the distribution.
+17:1 comment  *  3. The name of the author may not be used to endorse or promote products
+18:1 comment  *     derived from this software without specific prior written permission.
+19:1 comment  *
+20:1 comment  *  THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+21:1 comment  *  IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+22:1 comment  *  OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+23:1 comment  *  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+24:1 comment  *  INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+25:1 comment  *  NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+26:1 comment  *  DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+27:1 comment  *  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+28:1 comment  *  (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+29:1 comment  *  THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+30:1 comment  */
+31:1 comment /**
+32:1 comment  *\tA grammar for ANTLR v4 implemented using v4 syntax
+33:1 comment  *
+34:1 comment  *\tModified 2015.06.16 gbr
+35:1 comment  *\t-- update for compatibility with Antlr v4.5
+36:1 comment  */
+38:1 comment // $antlr-format alignTrailingComments on, columnLimit 130, minEmptyLines 1, maxEmptyLinesToKeep 1, reflowComments off
+39:1 comment // $antlr-format useTab off, allowShortRulesOnASingleLine off, allowShortBlocksOnASingleLine on, alignSemicolons hanging
+40:1 comment // $antlr-format alignColons hanging
+42:1 comment // ======================================================
+43:1 comment // Lexer specification
+44:1 comment // ======================================================
+46:1 keyword lexer
+46:7 keyword grammar
+46:15 type ANTLRv4Lexer
+48:1 keyword options {
+49:5 function superClass
+49:16 operator =
+49:18 type LexerAdaptor
+51:5 comment // Using a predefined list of tokens here to ensure the same order of the tokens as they were defined
+52:5 comment // in the old ANTLR3 tree parsers (to avoid having to change the tree parsers code).
+53:5 comment // The actual values of the tokens doesn't matter, but the order does.
+54:5 comment // tokenVocab = predefined;
+55:5 comment //
+56:5 comment // Instead of declaring predefined.tokens, which messes up the Maven tester for grammars-v4,
+57:5 comment // we define the total order of token type values. This should work because it was stated
+58:5 comment // that the "actual values of the tokens doesn't matter, but the order does." Declaring them
+59:5 comment // in the tokensSpec section preserves the total order.
+62:1 comment // Insert here @header for lexer.
+64:1 comment // Standard set of fragments
+65:1 keyword tokens {
+66:5 type ACTION
+67:5 type ARG_ACTION
+68:5 type ARG_OR_CHARSET
+69:5 type ASSIGN
+70:5 type LEXER_CHAR_SET
+71:5 type RULE_REF
+72:5 type SEMPRED
+73:5 type STRING_LITERAL
+74:5 type TOKEN_REF
+75:5 type UNICODE_ESC
+76:5 type UNICODE_EXTENDED_ESC
+77:5 type WS
+78:5 type ALT
+79:5 type BLOCK
+80:5 type CLOSURE
+81:5 type ELEMENT_OPTIONS
+82:5 type EPSILON
+83:5 type LEXER_ACTION_CALL
+84:5 type LEXER_ALT_ACTION
+85:5 type OPTIONAL
+86:5 type POSITIVE_CLOSURE
+87:5 type RULE
+88:5 type RULEMODIFIERS
+89:5 type RULES
+90:5 type SET
+91:5 type WILDCARD
+94:1 keyword channels {
+95:5 type OFF_CHANNEL
+96:5 type COMMENT
+99:1 comment // -------------------------
+100:1 comment // Comments
+102:1 type DOC_COMMENT
+103:5 operator :
+103:7 string '/**'
+103:14 operator *
+103:15 operator ?
+103:18 string '*/'
+103:23 operator |
+103:25 type EOF
+103:30 operator ->
+103:33 function channel
+103:42 type COMMENT
+106:1 type BLOCK_COMMENT
+107:5 operator :
+107:7 string '/*'
+107:13 operator *
+107:14 operator ?
+107:17 string '*/'
+107:22 operator |
+107:24 type EOF
+107:29 operator ->
+107:32 function channel
+107:41 type COMMENT
+110:1 type LINE_COMMENT
+111:5 operator :
+111:7 string '//'
+111:12 operator ~
+111:14 string [\r\n]
+111:20 operator *
+111:22 operator ->
+111:25 function channel
+111:34 type COMMENT
+114:1 comment // -------------------------
+115:1 comment // Integer
+117:1 type INT
+118:5 operator :
+118:7 string '0'
+119:5 operator |
+119:7 string [1-9]
+119:13 string [0-9]
+119:18 operator *
+122:1 comment // -------------------------
+123:1 comment // Literal string
+124:1 comment //
+125:1 comment // ANTLR makes no distinction between a single character literal and a
+126:1 comment // multi-character string. All literals are single quote delimited and
+127:1 comment // may contain unicode escape sequences of the form \uxxxx, where x
+128:1 comment // is a valid hexadecimal number (per Unicode standard).
+129:1 type STRING_LITERAL
+130:5 operator :
+130:7 string '\''
+130:13 type ESC_SEQUENCE
+130:26 operator |
+130:28 operator ~
+130:30 string ['\r\n\\]
+130:40 operator *
+130:42 string '\''
+133:1 type UNTERMINATED_STRING_LITERAL
+134:5 operator :
+134:7 string '\''
+134:13 type ESC_SEQUENCE
+134:26 operator |
+134:28 operator ~
+134:30 string ['\r\n\\]
+134:40 operator *
+137:1 comment // -------------------------
+138:1 comment // Arguments
+139:1 comment //
+140:1 comment // Certain argument lists, such as those specifying call parameters
+141:1 comment // to a rule invocation, or input parameters to a rule specification
+142:1 comment // are contained within square brackets.
+143:1 type BEGIN_ARGUMENT
+144:5 operator :
+144:7 string '['
+147:1 comment // Many language targets use {} as block delimiters and so we
+148:1 comment // must recursively match {} delimited blocks to balance the
+149:1 comment // braces. Additionally, we must make some assumptions about
+150:1 comment // literal string representation in the target language. We assume
+151:1 comment // that they are delimited by ' or " and so consume these
+152:1 comment // in their own alts so as not to inadvertently match {}.
+153:1 type ACTION
+154:5 operator :
+154:7 type NESTED_ACTION
+157:1 keyword fragment
+157:10 type NESTED_ACTION
+158:5 operator :
+158:7 comment // Action and other blocks start with opening {
+159:5 string '{'
+160:9 type NESTED_ACTION
+160:32 comment // embedded {} block
+161:9 operator |
+161:11 type STRING_LITERAL
+161:32 comment // single quoted string
+162:9 operator |
+162:11 type DoubleQuoteLiteral
+162:32 comment // double quoted string
+163:9 operator |
+163:11 type TripleQuoteLiteral
+163:32 comment // string literal with triple quotes
+164:9 operator |
+164:11 type BacktickQuoteLiteral
+164:32 comment // backtick quoted string
+165:9 operator |
+165:11 string '/*'
+165:17 operator *
+165:18 operator ?
+165:20 string '*/'
+165:32 comment // block comment
+166:9 operator |
+166:11 string '//'
+166:16 operator ~
+166:17 string [\r\n]
+166:23 operator *
+166:32 comment // line comment
+167:9 operator |
+167:11 string '\\'
+167:32 comment // Escape sequence
+168:9 operator |
+168:11 operator ~
+169:13 string '\\'
+170:13 operator |
+170:15 string '"'
+171:13 operator |
+171:15 string '\''
+172:13 operator |
+172:15 string '`'
+173:13 operator |
+173:15 string '{'
+174:11 comment // Some other single character that is not handled above
+175:6 operator *
+175:7 operator ?
+175:9 string '}'
+178:1 comment // -------------------------
+179:1 comment // Keywords
+180:1 comment //
+181:1 comment // 'options', 'tokens', and 'channels' are considered keywords
+182:1 comment // but only when followed by '{', and considered as a single token.
+183:1 comment // Otherwise, the symbols are tokenized as RULE_REF and allowed as
+184:1 comment // an identifier in a labeledElement.
+185:1 type OPTIONS
+186:5 operator :
+186:7 string 'options'
+186:17 type WS
+186:19 operator *
+186:21 string '{'
+189:1 type TOKENS
+190:5 operator :
+190:7 string 'tokens'
+190:16 type WS
+190:18 operator *
+190:20 string '{'
+193:1 type CHANNELS
+194:5 operator :
+194:7 string 'channels'
+194:18 type WS
+194:20 operator *
+194:22 string '{'
+197:1 type IMPORT
+198:5 operator :
+198:7 string 'import'
+201:1 type FRAGMENT
+202:5 operator :
+202:7 string 'fragment'
+205:1 type LEXER
+206:5 operator :
+206:7 string 'lexer'
+209:1 type PARSER
+210:5 operator :
+210:7 string 'parser'
+213:1 type GRAMMAR
+214:5 operator :
+214:7 string 'grammar'
+217:1 type PROTECTED
+218:5 operator :
+218:7 string 'protected'
+221:1 type PUBLIC
+222:5 operator :
+222:7 string 'public'
+225:1 type PRIVATE
+226:5 operator :
+226:7 string 'private'
+229:1 type RETURNS
+230:5 operator :
+230:7 string 'returns'
+233:1 type LOCALS
+234:5 operator :
+234:7 string 'locals'
+237:1 type THROWS
+238:5 operator :
+238:7 string 'throws'
+241:1 type CATCH
+242:5 operator :
+242:7 string 'catch'
+245:1 type FINALLY
+246:5 operator :
+246:7 string 'finally'
+249:1 type MODE
+250:5 operator :
+250:7 string 'mode'
+253:1 comment // -------------------------
+254:1 comment // Punctuation
+256:1 type COLON
+257:5 operator :
+257:7 string ':'
+260:1 type COLONCOLON
+261:5 operator :
+261:7 string '::'
+264:1 type COMMA
+265:5 operator :
+265:7 string ','
+268:1 type SEMI
+269:5 operator :
+269:7 string ';'
+272:1 type LPAREN
+273:5 operator :
+273:7 string '('
+276:1 type RPAREN
+277:5 operator :
+277:7 string ')'
+280:1 type RBRACE
+281:5 operator :
+281:7 string '}'
+284:1 type RARROW
+285:5 operator :
+285:7 string '->'
+288:1 type LT
+289:5 operator :
+289:7 string '<'
+292:1 type GT
+293:5 operator :
+293:7 string '>'
+296:1 type ASSIGN
+297:5 operator :
+297:7 string '='
+300:1 type QUESTION
+301:5 operator :
+301:7 string '?'
+304:1 type STAR
+305:5 operator :
+305:7 string '*'
+308:1 type PLUS_ASSIGN
+309:5 operator :
+309:7 string '+='
+312:1 type PLUS
+313:5 operator :
+313:7 string '+'
+316:1 type OR
+317:5 operator :
+317:7 string '|'
+320:1 type DOLLAR
+321:5 operator :
+321:7 string '$'
+324:1 type RANGE
+325:5 operator :
+325:7 string '..'
+328:1 type DOT
+329:5 operator :
+329:7 string '.'
+332:1 type AT
+333:5 operator :
+333:7 string '@'
+336:1 type POUND
+337:5 operator :
+337:7 string '#'
+340:1 type NOT
+341:5 operator :
+341:7 string '~'
+344:1 comment // -------------------------
+345:1 comment // Identifiers - allows unicode rule/token names
+347:1 type ID
+348:5 operator :
+348:7 type NameStartChar
+348:21 type NameChar
+348:29 operator *
+351:1 comment // -------------------------
+352:1 comment // Whitespace
+354:1 type WS
+355:5 operator :
+355:7 string [ \t\r\n\f]
+355:18 operator +
+355:20 operator ->
+355:23 function channel
+355:32 type OFF_CHANNEL
+358:1 comment // ======================================================
+359:1 comment // Lexer modes
+360:1 comment // -------------------------
+361:1 comment // Arguments
+362:1 keyword mode
+362:6 type Argument
+364:1 comment // E.g., [int x, List<String> a[]]
+365:1 type NESTED_ARGUMENT
+366:5 operator :
+366:7 string '['
+366:11 operator ->
+366:14 function type
+366:20 type ARGUMENT_CONTENT
+366:39 function pushMode
+366:49 type Argument
+369:1 type ARGUMENT_ESCAPE
+370:5 operator :
+370:7 string '\\'
+370:14 operator ->
+370:17 function type
+370:23 type ARGUMENT_CONTENT
+373:1 type ARGUMENT_STRING_LITERAL
+374:5 operator :
+374:7 type DoubleQuoteLiteral
+374:26 operator ->
+374:29 function type
+374:35 type ARGUMENT_CONTENT
+377:1 type ARGUMENT_CHAR_LITERAL
+378:5 operator :
+378:7 type STRING_LITERAL
+378:22 operator ->
+378:25 function type
+378:31 type ARGUMENT_CONTENT
+381:1 type END_ARGUMENT
+382:5 operator :
+382:7 string ']'
+385:1 comment // added this to return non-EOF token type here. EOF does something weird
+386:1 type UNTERMINATED_ARGUMENT
+387:5 operator :
+387:7 type EOF
+387:11 operator ->
+387:14 function popMode
+390:1 type ARGUMENT_CONTENT
+391:5 operator :
+394:1 comment // -------------------------
+395:1 keyword mode
+395:6 type LexerCharSet
+397:1 type LEXER_CHAR_SET_BODY
+398:5 operator :
+398:8 operator ~
+398:10 string [\]\\]
+398:17 operator |
+398:19 string '\\'
+398:26 operator +
+398:28 operator ->
+398:31 function more
+401:1 type LEXER_CHAR_SET
+402:5 operator :
+402:7 string ']'
+402:11 operator ->
+402:14 function popMode
+405:1 type UNTERMINATED_CHAR_SET
+406:5 operator :
+406:7 type EOF
+406:11 operator ->
+406:14 function popMode
+409:1 comment // ------------------------------------------------------------------------------
+410:1 comment // Grammar specific Keywords, Punctuation, etc.
+412:1 keyword fragment
+412:10 type ESC_SEQUENCE
+413:5 operator :
+413:7 string '\\'
+413:13 string [btnfr"'\\]
+413:25 operator |
+413:27 type UnicodeESC
+413:38 operator |
+413:42 operator |
+413:44 type EOF
+416:1 keyword fragment
+416:10 type HexDigit
+417:5 operator :
+417:7 string [0-9a-fA-F]
+420:1 keyword fragment
+420:10 type UnicodeESC
+421:5 operator :
+421:7 string 'u'
+421:12 type HexDigit
+421:22 type HexDigit
+421:32 type HexDigit
+421:41 type HexDigit
+421:49 operator ?
+421:51 operator ?
+421:53 operator ?
+421:55 operator ?
+424:1 keyword fragment
+424:10 type DoubleQuoteLiteral
+425:5 operator :
+425:7 string '"'
+425:12 type ESC_SEQUENCE
+425:25 operator |
+425:27 operator ~
+425:28 string ["\r\n\\]
+425:38 operator *
+425:39 operator ?
+425:41 string '"'
+428:1 keyword fragment
+428:10 type TripleQuoteLiteral
+429:5 operator :
+429:7 string '"""'
+429:14 type ESC_SEQUENCE
+429:27 operator |
+429:31 operator *
+429:32 operator ?
+429:34 string '"""'
+432:1 keyword fragment
+432:10 type BacktickQuoteLiteral
+433:5 operator :
+433:7 string '`'
+433:12 type ESC_SEQUENCE
+433:25 operator |
+433:27 operator ~
+433:28 string ["\r\n\\]
+433:38 operator *
+433:39 operator ?
+433:41 string '`'
+436:1 comment // -----------------------------------
+437:1 comment // Character ranges
+439:1 keyword fragment
+439:10 type NameChar
+440:5 operator :
+440:7 type NameStartChar
+441:5 operator |
+441:7 string '0'
+441:11 operator ..
+441:14 string '9'
+442:5 operator |
+442:7 string '_'
+443:5 operator |
+443:7 string '\u00B7'
+444:5 operator |
+444:7 string '\u0300'
+444:16 operator ..
+444:19 string '\u036F'
+445:5 operator |
+445:7 string '\u203F'
+445:16 operator ..
+445:19 string '\u2040'
+448:1 keyword fragment
+448:10 type NameStartChar
+449:5 operator :
+449:7 string 'A'
+449:11 operator ..
+449:14 string 'Z'
+450:5 operator |
+450:7 string 'a'
+450:11 operator ..
+450:14 string 'z'
+451:5 operator |
+451:7 string '\u00C0'
+451:16 operator ..
+451:19 string '\u00D6'
+452:5 operator |
+452:7 string '\u00D8'
+452:16 operator ..
+452:19 string '\u00F6'
+453:5 operator |
+453:7 string '\u00F8'
+453:16 operator ..
+453:19 string '\u02FF'
+454:5 operator |
+454:7 string '\u0370'
+454:16 operator ..
+454:19 string '\u037D'
+455:5 operator |
+455:7 string '\u037F'
+455:16 operator ..
+455:19 string '\u1FFF'
+456:5 operator |
+456:7 string '\u200C'
+456:16 operator ..
+456:19 string '\u200D'
+457:5 operator |
+457:7 string '\u2070'
+457:16 operator ..
+457:19 string '\u218F'
+458:5 operator |
+458:7 string '\u2C00'
+458:16 operator ..
+458:19 string '\u2FEF'
+459:5 operator |
+459:7 string '\u3001'
+459:16 operator ..
+459:19 string '\uD7FF'
+460:5 operator |
+460:7 string '\uF900'
+460:16 operator ..
+460:19 string '\uFDCF'
+461:5 operator |
+461:7 string '\uFDF0'
+461:16 operator ..
+461:19 string '\uFFFD'
+462:5 comment // ignores | ['\u10000-'\uEFFFF]

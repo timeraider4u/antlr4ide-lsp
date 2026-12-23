@@ -1,5 +1,6 @@
 // Runs inside VS Code. Phase 1 is done when VS Code shows a syntax error and completes a value
-// in a kernel .config file.
+// in a kernel .config file; phase 2 when VS Code jumps from a rule reference to its definition
+// in the official C grammar.
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as vscode from "vscode";
@@ -65,4 +66,36 @@ export async function run(): Promise<void> {
     "vscode.provideDocumentSemanticTokens", uri);
   assert.ok(tokens && tokens.data.length > 0, "no semantic tokens");
   console.log(`Outline: ${symbols.length} symbols, highlighting: ${tokens.data.length / 5} tokens`);
+
+  await checkGrammar(folder);
+}
+
+async function checkGrammar(folder: string): Promise<void> {
+  const uri = vscode.Uri.file(path.join(folder, "grammars", "CParser.g4"));
+  const document = await vscode.workspace.openTextDocument(uri);
+  await vscode.window.showTextDocument(document);
+  assert.equal(document.languageId, "antlr4");
+
+  // compilationUnit : translationUnit? EOF ;  ->  translationUnit : externalDeclaration+ ;
+  const text = document.getText();
+  const use = document.positionAt(text.search(/compilationUnit\s*:\s*translationUnit/) +
+    text.slice(text.search(/compilationUnit\s*:\s*translationUnit/)).indexOf("translationUnit") + 2);
+  const definitionLine = document.positionAt(text.search(/^translationUnit\b/m)).line;
+  const found = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+    "vscode.executeDefinitionProvider", uri, use);
+  assert.ok(found.length > 0, "no definition found");
+  const target = "targetRange" in found[0] ? found[0].targetRange : found[0].range;
+  assert.equal(target.start.line, definitionLine);
+  console.log(`Definition of translationUnit (line ${use.line + 1}): line ${target.start.line + 1}`);
+
+  const references = await vscode.commands.executeCommand<vscode.Location[]>(
+    "vscode.executeReferenceProvider", uri, use);
+  assert.ok(references.length >= 2, `too few references: ${references.length}`);
+  const rename = await vscode.commands.executeCommand<vscode.WorkspaceEdit>(
+    "vscode.executeDocumentRenameProvider", uri, use, "unit");
+  assert.equal(rename.get(uri).length, references.length);
+  console.log(`References: ${references.length}, rename edits: ${rename.get(uri).length}`);
+
+  const diagnostics = vscode.languages.getDiagnostics(uri);
+  assert.equal(diagnostics.length, 0, `CParser.g4 has errors: ${JSON.stringify(diagnostics.map((d) => d.message))}`);
 }

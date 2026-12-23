@@ -14,9 +14,10 @@ import io.github.antlr4ide.lsp.pack.Definition;
 import io.github.antlr4ide.lsp.pack.DefinitionKind;
 import io.github.antlr4ide.lsp.pack.Highlight;
 import io.github.antlr4ide.lsp.pack.LanguagePack;
+import io.github.antlr4ide.lsp.pack.Reference;
 
 /** A pack over antlr4-c3's Expr test grammar, to test core features without a real pack. */
-final class ExprPack implements LanguagePack {
+class ExprPack implements LanguagePack {
 
     @Override
     public String id() {
@@ -52,5 +53,11 @@ final class ExprPack implements LanguagePack {
     @Override
     public List<Definition> definitions() {
         return List.of(new Definition(ExprParser.RULE_assignment, ExprLexer.ID, DefinitionKind.VARIABLE));
+    }
+
+    @Override
+    public List<Reference> references() {
+        return List.of(Reference.of(ExprParser.RULE_variableRef, ExprLexer.ID),
+                Reference.of(ExprParser.RULE_functionRef, ExprLexer.ID));
     }
 }

@@ -16,7 +16,7 @@ import org.antlr.v4.runtime.TokenStream;
  * pack on its class path at startup.
  *
  * <p>This interface is still being shaped by the first two hand-written packs (phases 1 and
- * 2). Name uses, for go to definition and find references, come in phase 2.
+ * 2). It becomes stable with the generator in phase 3.
  */
 public interface LanguagePack {
 
@@ -49,6 +49,14 @@ public interface LanguagePack {
 
     /** The rules that define names. Without them the outline stays empty. */
     default List<Definition> definitions() {
+        return List.of();
+    }
+
+    /**
+     * The rules that use names. With them, go to definition, find references and rename work,
+     * and completion offers defined names where a use may come next.
+     */
+    default List<Reference> references() {
         return List.of();
     }
 

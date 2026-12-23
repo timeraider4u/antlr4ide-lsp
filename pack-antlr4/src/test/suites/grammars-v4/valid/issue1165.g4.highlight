@@ -1,0 +1,12 @@
+1:1 keyword grammar
+1:9 function issue1165
+3:1 operator @
+3:2 keyword parser
+3:8 operator ::
+3:10 function members
+7:1 type WS
+7:5 operator :
+7:7 string [ \t]
+7:12 operator +
+7:14 operator ->
+7:17 function skip

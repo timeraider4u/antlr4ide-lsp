@@ -1,0 +1,16 @@
+1:1 variable CONFIG_CMDLINE
+1:15 operator =
+1:16 string "console=ttyS0 root=/dev/sda1"
+2:1 variable CONFIG_ESCAPED
+2:15 operator =
+2:16 string "say \"hi\" \\ bye"
+3:1 variable CONFIG_SINGLE
+3:14 operator =
+3:15 string 'single quotes, as kefax allowed'
+4:1 variable CONFIG_SPACES
+4:16 operator =
+4:19 keyword y
+5:1 variable CONFIG_TRAILING_COMMENT
+5:24 operator =
+5:25 keyword n
+5:27 comment # comments after a value are not part of it

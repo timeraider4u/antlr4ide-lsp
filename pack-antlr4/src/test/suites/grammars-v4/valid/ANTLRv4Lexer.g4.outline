@@ -1,0 +1,99 @@
+ANTLRv4Lexer module 46:15
+ACTION constant 66:5
+ARG_ACTION constant 67:5
+ARG_OR_CHARSET constant 68:5
+ASSIGN constant 69:5
+LEXER_CHAR_SET constant 70:5
+RULE_REF constant 71:5
+SEMPRED constant 72:5
+STRING_LITERAL constant 73:5
+TOKEN_REF constant 74:5
+UNICODE_ESC constant 75:5
+UNICODE_EXTENDED_ESC constant 76:5
+WS constant 77:5
+ALT constant 78:5
+BLOCK constant 79:5
+CLOSURE constant 80:5
+ELEMENT_OPTIONS constant 81:5
+EPSILON constant 82:5
+LEXER_ACTION_CALL constant 83:5
+LEXER_ALT_ACTION constant 84:5
+OPTIONAL constant 85:5
+POSITIVE_CLOSURE constant 86:5
+RULE constant 87:5
+RULEMODIFIERS constant 88:5
+RULES constant 89:5
+SET constant 90:5
+WILDCARD constant 91:5
+OFF_CHANNEL enummember 95:5
+COMMENT enummember 96:5
+DOC_COMMENT constant 102:1
+BLOCK_COMMENT constant 106:1
+LINE_COMMENT constant 110:1
+INT constant 117:1
+STRING_LITERAL constant 129:1
+UNTERMINATED_STRING_LITERAL constant 133:1
+BEGIN_ARGUMENT constant 143:1
+ACTION constant 153:1
+NESTED_ACTION constant 157:10
+OPTIONS constant 185:1
+TOKENS constant 189:1
+CHANNELS constant 193:1
+IMPORT constant 197:1
+FRAGMENT constant 201:1
+LEXER constant 205:1
+PARSER constant 209:1
+GRAMMAR constant 213:1
+PROTECTED constant 217:1
+PUBLIC constant 221:1
+PRIVATE constant 225:1
+RETURNS constant 229:1
+LOCALS constant 233:1
+THROWS constant 237:1
+CATCH constant 241:1
+FINALLY constant 245:1
+MODE constant 249:1
+COLON constant 256:1
+COLONCOLON constant 260:1
+COMMA constant 264:1
+SEMI constant 268:1
+LPAREN constant 272:1
+RPAREN constant 276:1
+RBRACE constant 280:1
+RARROW constant 284:1
+LT constant 288:1
+GT constant 292:1
+ASSIGN constant 296:1
+QUESTION constant 300:1
+STAR constant 304:1
+PLUS_ASSIGN constant 308:1
+PLUS constant 312:1
+OR constant 316:1
+DOLLAR constant 320:1
+RANGE constant 324:1
+DOT constant 328:1
+AT constant 332:1
+POUND constant 336:1
+NOT constant 340:1
+ID constant 347:1
+WS constant 354:1
+Argument class 362:6
+  NESTED_ARGUMENT constant 365:1
+  ARGUMENT_ESCAPE constant 369:1
+  ARGUMENT_STRING_LITERAL constant 373:1
+  ARGUMENT_CHAR_LITERAL constant 377:1
+  END_ARGUMENT constant 381:1
+  UNTERMINATED_ARGUMENT constant 386:1
+  ARGUMENT_CONTENT constant 390:1
+LexerCharSet class 395:6
+  LEXER_CHAR_SET_BODY constant 397:1
+  LEXER_CHAR_SET constant 401:1
+  UNTERMINATED_CHAR_SET constant 405:1
+  ESC_SEQUENCE constant 412:10
+  HexDigit constant 416:10
+  UnicodeESC constant 420:10
+  DoubleQuoteLiteral constant 424:10
+  TripleQuoteLiteral constant 428:10
+  BacktickQuoteLiteral constant 432:10
+  NameChar constant 439:10
+  NameStartChar constant 448:10

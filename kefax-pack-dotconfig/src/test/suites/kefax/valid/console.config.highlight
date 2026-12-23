@@ -1,0 +1,22 @@
+1:1 comment #
+2:1 comment # Console display driver support
+3:1 comment #
+4:1 variable CONFIG_VGA_CONSOLE
+4:19 operator =
+4:20 keyword y
+5:1 variable CONFIG_VGACON_SOFT_SCROLLBACK
+5:30 operator =
+5:31 keyword y
+6:1 variable CONFIG_VGACON_SOFT_SCROLLBACK_SIZE
+6:35 operator =
+6:36 number 64
+7:1 variable CONFIG_DUMMY_CONSOLE
+7:21 operator =
+7:22 keyword y
+8:1 variable CONFIG_FRAMEBUFFER_CONSOLE
+8:27 operator =
+8:28 keyword m
+9:1 variable CONFIG_FRAMEBUFFER_CONSOLE_DETECT_PRIMARY
+9:42 operator =
+9:43 keyword y
+10:1 comment # CONFIG_FRAMEBUFFER_CONSOLE_ROTATION is not set

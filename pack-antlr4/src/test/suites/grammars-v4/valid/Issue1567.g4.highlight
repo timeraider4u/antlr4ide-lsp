@@ -1,0 +1,7 @@
+1:1 keyword grammar
+1:9 type Sample
+3:1 keyword options {
+4:2 function foo
+4:6 operator =
+7:1 operator @
+7:2 function members

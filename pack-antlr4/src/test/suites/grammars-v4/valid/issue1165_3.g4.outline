@@ -1,0 +1,4 @@
+issue1165_3 module 1:9
+foo constant 4:2
+bar constant 4:7
+WS constant 7:1

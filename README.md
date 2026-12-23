@@ -10,9 +10,10 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension that starts the server |
+| `pack-antlr4/` | `antlr4ide-lsp-pack-antlr4` | Pack for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
 | `kefax-pack-dotconfig/` | not published | Pack for Linux kernel `.config` files. It belongs to kefax and moves there later |
 
-The server offers syntax errors, highlighting, outline and completion for every pack.
+The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
 
 ## Build
 
@@ -24,8 +25,8 @@ Any Java 17 or newer starts the build. Gradle downloads Java 25 if it is missing
 cd vscode && npm ci && npm test && npm run package
 ```
 
-`npm run test:e2e` starts VS Code with the extension and checks that it connects to the server. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
+`npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, and go to definition, references and rename in the C grammar. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
 
 ## Licence
 
-MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, see THIRD-PARTY-NOTICES.
+MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, and the `.g4` pack builds on the ANTLR 4 grammar from grammars-v4, under a BSD licence; see THIRD-PARTY-NOTICES.

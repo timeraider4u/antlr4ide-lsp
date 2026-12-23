@@ -1,7 +1,10 @@
 package io.github.antlr4ide.lsp.core;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.antlr.v4.runtime.BaseErrorListener;
 import org.antlr.v4.runtime.CharStreams;
@@ -20,11 +23,14 @@ import org.eclipse.lsp4j.TextEdit;
 import org.eclipse.lsp4j.jsonrpc.messages.Either;
 
 import io.github.antlr4ide.lsp.core.completion.CodeCompletionCore;
+import io.github.antlr4ide.lsp.pack.DefinitionKind;
 import io.github.antlr4ide.lsp.pack.LanguagePack;
+import io.github.antlr4ide.lsp.pack.Reference;
 
 /**
- * Completion at the caret: the grammar's fixed tokens, such as keywords, that may come next.
- * Tokens without fixed text, such as names or numbers, are not offered yet.
+ * Completion at the caret: the grammar's fixed words, such as keywords, that may come next,
+ * and the names defined in the document where a {@link Reference} rule may come next. Other
+ * tokens without fixed text, such as numbers, are not offered.
  *
  * <p>The candidates come from {@link CodeCompletionCore}, which walks the grammar from the start
  * of the file up to the caret. After a syntax error it walks from the nearest rule around the
@@ -96,7 +102,14 @@ public final class Completion {
         });
         ParserRuleContext tree = DocumentParser.invokeStartRule(pack, parser);
 
+        // Two walks: one for tokens, and one where the reference rules are preferred, so the engine
+        // reports where a use of a name may start. A single walk would let a reference rule swallow
+        // tokens: after "a " in "x = a ", "a" may still become "a()", and the '(' would be lost.
         var core = new CodeCompletionCore(parser);
+        Map<Integer, Reference> references = pack.references().stream()
+                .collect(Collectors.toMap(Reference::ruleIndex, r -> r, (x, y) -> x));
+        var namesCore = new CodeCompletionCore(parser);
+        namesCore.setPreferredRules(references.keySet());
         // Errors in the word being typed do not count: it is half-typed by nature.
         int typedFrom = Math.min(caretToken.getStartIndex(), caretIndex - prefix.codePointCount(0, prefix.length()));
         int lastError = errorIndexes.stream()
@@ -104,8 +117,12 @@ public final class Completion {
                 .max(Integer::compare)
                 .orElse(-1);
         CodeCompletionCore.CandidatesCollection candidates;
+        CodeCompletionCore.CandidatesCollection nameCandidates = new CodeCompletionCore.CandidatesCollection();
         if (lastError < 0) {
             candidates = core.collectCandidatesFromRule(caretToken.getTokenIndex(), tree.getRuleIndex());
+            if (!references.isEmpty()) {
+                nameCandidates = namesCore.collectCandidatesFromRule(caretToken.getTokenIndex(), tree.getRuleIndex());
+            }
         } else {
             // The walk cannot get past a syntax error. Start it at the outermost rule around the
             // caret that begins after the last error before the caret, such as the current line.
@@ -115,13 +132,40 @@ public final class Completion {
                 return List.of();
             }
             candidates = core.collectCandidates(caretToken.getTokenIndex(), context);
+            if (!references.isEmpty()) {
+                nameCandidates = namesCore.collectCandidates(caretToken.getTokenIndex(), context);
+            }
         }
 
         Vocabulary vocabulary = parser.getVocabulary();
         var items = new ArrayList<CompletionItem>();
+        // Names only where a reference starts at the caret, not inside one that began earlier.
+        var startingHere = nameCandidates.rules.entrySet().stream()
+                .filter(e -> e.getValue().startTokenIndex() == caretToken.getTokenIndex())
+                .map(Map.Entry::getKey)
+                .toList();
+        if (!startingHere.isEmpty()) {
+            var offered = new HashSet<String>();
+            Symbols symbols = Symbols.of(pack, new ParseResult(tree, List.of()), text);
+            for (int rule : startingHere) {
+                Reference reference = references.get(rule);
+                for (Symbols.Occurrence definition : symbols.definitions()) {
+                    String name = definition.name();
+                    if (reference.nameTokenTypes().contains(definition.token().getType())
+                            && reference.accepts(definition.definition().kind())
+                            && name.startsWith(prefix) && offered.add(name)) {
+                        var item = new CompletionItem(name);
+                        item.setKind(itemKind(definition.definition().kind()));
+                        item.setTextEdit(Either.forLeft(new TextEdit(new Range(replaceStart, caret), name)));
+                        items.add(item);
+                    }
+                }
+            }
+        }
         for (int type : candidates.tokens.keySet()) {
             String label = fixedText(vocabulary, type);
-            if (label == null || !label.startsWith(prefix)) {
+            // Words only: punctuation such as ':' or ';' is typed, not picked from a list.
+            if (label == null || !Character.isLetterOrDigit(label.codePointAt(0)) || !label.startsWith(prefix)) {
                 continue;
             }
             var item = new CompletionItem(label);
@@ -130,6 +174,19 @@ public final class Completion {
             items.add(item);
         }
         return items;
+    }
+
+    static CompletionItemKind itemKind(DefinitionKind kind) {
+        return switch (kind) {
+            case VARIABLE -> CompletionItemKind.Variable;
+            case CONSTANT -> CompletionItemKind.Constant;
+            case FUNCTION -> CompletionItemKind.Function;
+            case CLASS -> CompletionItemKind.Class;
+            case MODULE -> CompletionItemKind.Module;
+            case PROPERTY -> CompletionItemKind.Property;
+            case FIELD -> CompletionItemKind.Field;
+            case ENUM_MEMBER -> CompletionItemKind.EnumMember;
+        };
     }
 
     /**

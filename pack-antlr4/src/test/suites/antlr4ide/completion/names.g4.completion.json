@@ -1,0 +1,7 @@
+[
+  { "includes": ["grammar", "lexer", "parser"], "excludes": ["start"] },
+  { "includes": ["start", "expression", "term", "ID", "WS"], "excludes": ["Names", "INSIDE", "grammar"] },
+  { "includes": ["expression"], "excludes": ["term", "start", "ID"] },
+  { "excludes": ["grammar"] },
+  { "includes": ["INSIDE"] }
+]
