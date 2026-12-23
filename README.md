@@ -1,5 +1,7 @@
 # antlr4ide-lsp
 
+[![Build](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/timeraider4u/antlr4ide-lsp/actions/workflows/build.yml?query=branch%3Amain)
+
 Turns an ANTLR 4 grammar into editor support for any editor that speaks the Language Server Protocol.
 
 ## Modules
