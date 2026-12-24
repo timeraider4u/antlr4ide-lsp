@@ -65,8 +65,8 @@ class GuessesTest {
     var model =
         model(
             List.of(
-                new ParserRule("a", List.of("b"), List.of(), List.of()),
-                new ParserRule("b", List.of("a"), List.of(), List.of())));
+                new ParserRule("a", List.of("b"), List.of(), List.of(), false),
+                new ParserRule("b", List.of("a"), List.of(), List.of(), false)));
     assertEquals(Optional.of("a"), Guesses.startRule(model));
   }
 

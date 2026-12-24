@@ -33,7 +33,30 @@ final class GrammarRules {
       tokenRefs.add(node.getText());
     }
     return new ParserRule(
-        rule.name, List.copyOf(ruleRefs), List.copyOf(tokenRefs), singleTokenAlts(rule));
+        rule.name,
+        List.copyOf(ruleRefs),
+        List.copyOf(tokenRefs),
+        singleTokenAlts(rule),
+        oneTokenPerAlt(rule));
+  }
+
+  private static boolean oneTokenPerAlt(Rule rule) {
+    for (int i = 1; i <= rule.numberOfAlts; i++) {
+      GrammarAST alt = rule.alt[i].ast;
+      int tokens = 0;
+      for (int c = 0; c < alt.getChildCount(); c++) {
+        int type = alt.getChild(c).getType();
+        if (type == ANTLRParser.TOKEN_REF || type == ANTLRParser.STRING_LITERAL) {
+          tokens++;
+        } else if (type != ANTLRParser.OPTIONAL && type != ANTLRParser.CLOSURE) {
+          return false;
+        }
+      }
+      if (tokens != 1) {
+        return false;
+      }
+    }
+    return true;
   }
 
   private static List<String> singleTokenAlts(Rule rule) {

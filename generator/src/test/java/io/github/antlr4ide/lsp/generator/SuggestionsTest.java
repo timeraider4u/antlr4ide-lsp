@@ -1,6 +1,7 @@
 package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.antlr4ide.lsp.generator.ResolvedPack.DefinitionSpec;
@@ -14,14 +15,20 @@ class SuggestionsTest {
 
   private static final List<ParserRule> RULES =
       List.of(
-          new ParserRule("file", List.of("ruleSpec", "constDecl"), List.of("EOF"), List.of()),
-          new ParserRule("ruleSpec", List.of("identifier"), List.of("COLON"), List.of()),
-          new ParserRule("identifier", List.of(), List.of("RULE_REF", "TOKEN_REF"), List.of()),
-          new ParserRule("constDecl", List.of(), List.of("CONST", "Identifier"), List.of()),
-          new ParserRule("classDef", List.of(), List.of("CLASS", "LBRACE"), List.of()),
-          new ParserRule("typeRef", List.of(), List.of("TYPE_NAME"), List.of()),
           new ParserRule(
-              "expr", List.of("expr"), List.of("Identifier", "INT"), List.of("Identifier", "INT")));
+              "file", List.of("ruleSpec", "constDecl"), List.of("EOF"), List.of(), false),
+          new ParserRule("ruleSpec", List.of("identifier"), List.of("COLON"), List.of(), false),
+          new ParserRule(
+              "identifier", List.of(), List.of("RULE_REF", "TOKEN_REF"), List.of(), false),
+          new ParserRule("constDecl", List.of(), List.of("CONST", "Identifier"), List.of(), false),
+          new ParserRule("classDef", List.of(), List.of("CLASS", "LBRACE"), List.of(), false),
+          new ParserRule("typeRef", List.of(), List.of("TYPE_NAME"), List.of(), false),
+          new ParserRule(
+              "expr",
+              List.of("expr"),
+              List.of("Identifier", "INT"),
+              List.of("Identifier", "INT"),
+              false));
 
   private static GrammarModel model() {
     return new GrammarModel(
@@ -68,7 +75,7 @@ class SuggestionsTest {
             "XParser",
             "XLexer",
             null,
-            List.of(new ParserRule("file", List.of(), List.of("NUMBER"), List.of("NUMBER"))),
+            List.of(new ParserRule("file", List.of(), List.of("NUMBER"), List.of("NUMBER"), false)),
             List.of(),
             List.of());
     assertTrue(Suggestions.text(model, "X.antlr4ide.json").startsWith("No candidates"));
@@ -85,14 +92,30 @@ class SuggestionsTest {
                 "L",
                 null,
                 List.of(
-                    new ParserRule("functionDef", List.of(), List.of("ID"), List.of()),
-                    new ParserRule("moduleDecl", List.of(), List.of("ID"), List.of()),
-                    new ParserRule("varDecl", List.of(), List.of("ID"), List.of())),
+                    new ParserRule("functionDef", List.of(), List.of("ID"), List.of(), false),
+                    new ParserRule("moduleDecl", List.of(), List.of("ID"), List.of(), false),
+                    new ParserRule("varDecl", List.of(), List.of("ID"), List.of(), false)),
                 List.of(),
                 List.of()),
             "X.antlr4ide.json");
     assertTrue(text.contains("\"kind\": \"function\""), text);
     assertTrue(text.contains("\"kind\": \"module\""), text);
     assertTrue(text.contains("\"kind\": \"variable\""), text);
+  }
+
+  @Test
+  void ruleNamedLikeADefinitionThatIsOnlyAToken() {
+    GrammarModel model =
+        new GrammarReader().read(List.of(TestGrammars.resource("suggest/Mini.g4")));
+    assertTrue(model.rule("nameDef").orElseThrow().oneTokenPerAlt());
+    assertFalse(model.rule("ruleDef").orElseThrow().oneTokenPerAlt());
+    // Name and shape disagree for nameDef, as for terminalDef in ANTLR's own grammar: no guess.
+    assertEquals(
+        List.of(
+            new DefinitionSpec("ruleDef", List.of("NAME"), DefinitionKind.FUNCTION, null, false)),
+        Suggestions.definitions(model));
+    assertTrue(
+        Suggestions.references(model).stream().noneMatch(r -> r.rule().equals("nameDef")),
+        Suggestions.references(model).toString());
   }
 }
