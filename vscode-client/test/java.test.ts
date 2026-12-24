@@ -28,38 +28,59 @@ const java26 = fakeJava("jdk26", "26");
 const platform = "linux" as const;
 
 test("the setting comes first", { skip: process.platform === "win32" }, async () => {
-  const java = await findJava({ setting: java26, env: { JAVA_HOME: java25 }, platform });
+  const java = await findJava({
+    settingName: "antlr4ide.java.home",
+    setting: java26,
+    env: { JAVA_HOME: java25 },
+    platform,
+  });
   assert.equal(java.source, "antlr4ide.java.home");
   assert.equal(java.version, 26);
 });
 
 test("an old Java in the setting is an error, not skipped", { skip: process.platform === "win32" }, async () => {
-  await assert.rejects(findJava({ setting: java21, env: { JAVA_HOME: java25 }, platform }), JavaNotFoundError);
+  await assert.rejects(
+    findJava({ settingName: "antlr4ide.java.home", setting: java21, env: { JAVA_HOME: java25 }, platform }),
+    JavaNotFoundError,
+  );
 });
 
 test("a missing folder in the setting is an error", { skip: process.platform === "win32" }, async () => {
   await assert.rejects(
-    findJava({ setting: path.join(root, "nope"), env: { JAVA_HOME: java25 }, platform }),
+    findJava({
+      settingName: "antlr4ide.java.home",
+      setting: path.join(root, "nope"),
+      env: { JAVA_HOME: java25 },
+      platform,
+    }),
     /does not exist/,
   );
 });
 
 test("JAVA_HOME comes before PATH", { skip: process.platform === "win32" }, async () => {
-  const java = await findJava({ env: { JAVA_HOME: java25, PATH: path.join(java26, "bin") }, platform });
+  const java = await findJava({
+    settingName: "antlr4ide.java.home",
+    env: { JAVA_HOME: java25, PATH: path.join(java26, "bin") },
+    platform,
+  });
   assert.equal(java.source, "JAVA_HOME");
 });
 
 test("an old JAVA_HOME falls back to PATH", { skip: process.platform === "win32" }, async () => {
-  const java = await findJava({ env: { JAVA_HOME: java21, PATH: path.join(java25, "bin") }, platform });
+  const java = await findJava({
+    settingName: "antlr4ide.java.home",
+    env: { JAVA_HOME: java21, PATH: path.join(java25, "bin") },
+    platform,
+  });
   assert.equal(java.source, "PATH");
   assert.equal(java.version, 25);
 });
 
 test("nothing suitable gives a clear error", { skip: process.platform === "win32" }, async () => {
   await assert.rejects(
-    findJava({ env: { JAVA_HOME: java21, PATH: "" }, platform }),
+    findJava({ settingName: "antlr4ide.java.home", env: { JAVA_HOME: java21, PATH: "" }, platform }),
     (e: Error) =>
       e instanceof JavaNotFoundError && e.message.includes("Java 25 or newer") && e.message.includes("Java 21"),
   );
-  await assert.rejects(findJava({ env: {}, platform }), /None was found/);
+  await assert.rejects(findJava({ settingName: "antlr4ide.java.home", env: {}, platform }), /None was found/);
 });

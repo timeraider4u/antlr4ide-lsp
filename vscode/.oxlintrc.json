@@ -17,15 +17,8 @@
     "eslint/max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
     "eslint/max-lines-per-function": ["error", { "max": 60, "skipBlankLines": true, "skipComments": true }],
     "eslint/complexity": ["error", 15],
-    // Java installs are tried one after another, and the end-to-end test polls: both on purpose.
+    // The end-to-end test polls, on purpose.
     "eslint/no-await-in-loop": "off"
   },
-  "overrides": [
-    {
-      // node:test runs the promises that test() returns; they are not awaited by design.
-      "files": ["test/*.test.ts"],
-      "rules": { "typescript/no-floating-promises": "off" }
-    }
-  ],
   "ignorePatterns": ["dist/**", "server/**", ".vscode-test/**"]
 }

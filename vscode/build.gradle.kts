@@ -15,11 +15,14 @@ val serverJars = configurations.resolvable("serverJars") {
     }
 }
 
+// Every pack this extension supports. package.json names their languages: checkLanguages
+// below fails the build when the two drift apart.
+val packs = listOf(":kefax-pack-dotconfig", ":pack-antlr4", ":kefax-pack-kbuild", ":kefax-pack-cmdargs")
+
 dependencies {
-    // The server and every pack this extension supports, with their runtime dependencies.
+    // The server and the packs, with their runtime dependencies.
     server(project(":core"))
-    server(project(":kefax-pack-dotconfig"))
-    server(project(":pack-antlr4"))
+    packs.forEach { server(project(it)) }
 }
 
 tasks.register<Sync>("copyServer") {
@@ -27,4 +30,66 @@ tasks.register<Sync>("copyServer") {
     group = "build"
     from(serverJars)
     into(layout.projectDirectory.dir("server"))
+}
+
+// The packs' config files say which files they serve; package.json says it again in VS Code's
+// terms (extensions, file names, patterns). Scaffolded once from the configs by
+// "antlr4ide-lsp-generator client vscode", then edited by hand; this check keeps the two equal.
+val packageJson = layout.projectDirectory.file("package.json")
+val packConfigs = packs.map { path ->
+    val dir = rootProject.layout.projectDirectory.dir(path.removePrefix(":") + "/src/main/antlr")
+    dir.asFileTree.matching { include("*.antlr4ide.json") }
+}
+
+val checkLanguages = tasks.register("checkLanguages") {
+    description = "Checks that package.json contributes one language per pack, with the pack's file patterns."
+    group = "verification"
+    val manifest = packageJson.asFile
+    val configs = files(packConfigs)
+    inputs.file(manifest)
+    inputs.files(configs)
+    doLast {
+        @Suppress("UNCHECKED_CAST")
+        fun json(file: File) = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+
+        @Suppress("UNCHECKED_CAST")
+        val languages = ((json(manifest)["contributes"] as Map<String, Any?>)["languages"] as List<Map<String, Any?>>)
+            .associateBy { it["id"] as String }
+        fun strings(value: Any?): Set<String> = (value as List<*>? ?: emptyList<Any>()).map { it as String }.toSet()
+        val extension = Regex("""\*(\.[^*?\[\]{}/]+)""")
+        val glob = Regex("""[*?\[\]{}]""")
+        val problems = mutableListOf<String>()
+        val ids = mutableSetOf<String>()
+        for (config in configs.files.sorted()) {
+            val pack = json(config)
+            val id = pack["id"] as String
+            ids += id
+            val language = languages[id]
+            if (language == null) {
+                problems += "${config.name}: package.json has no language $id"
+                continue
+            }
+            // The generator's rule: *.ext is an extension, a plain name a file name, the rest a pattern.
+            val patterns = strings(pack["filePatterns"])
+            val expected = mapOf(
+                "extensions" to patterns.mapNotNull { extension.matchEntire(it)?.groupValues?.get(1) }.toSet(),
+                "filenames" to patterns.filter { !glob.containsMatchIn(it) }.toSet(),
+                "filenamePatterns" to patterns.filter { glob.containsMatchIn(it) && extension.matchEntire(it) == null }.toSet(),
+            )
+            for ((key, values) in expected) {
+                val actual = strings(language[key])
+                if (actual != values) {
+                    problems += "language $id: $key is ${actual.sorted()}, but ${config.name} gives ${values.sorted()}"
+                }
+            }
+        }
+        (languages.keys - ids).forEach { problems += "package.json has a language $it that no pack serves" }
+        if (problems.isNotEmpty()) {
+            throw GradleException(problems.joinToString("\n", "package.json and the packs disagree:\n"))
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(checkLanguages)
 }

@@ -16,6 +16,7 @@ import java.util.Optional;
  * @param rules the parser rules, in grammar order
  * @param tokens the token types, in type order, without {@code EOF}
  * @param warnings what ANTLR warned about
+ * @param editorHints comment markers, brackets and quotes for editor clients
  */
 public record GrammarModel(
     String name,
@@ -25,7 +26,8 @@ public record GrammarModel(
     String headerPackage,
     List<ParserRule> rules,
     List<TokenInfo> tokens,
-    List<String> warnings) {
+    List<String> warnings,
+    EditorHints editorHints) {
 
   public GrammarModel {
     rules = List.copyOf(rules);

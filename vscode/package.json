@@ -45,6 +45,31 @@
           ".g4"
         ],
         "configuration": "./language-configuration/antlr4.json"
+      },
+      {
+        "id": "kbuild",
+        "aliases": [
+          "Kbuild",
+          "kbuild"
+        ],
+        "extensions": [
+          ".kbuild"
+        ],
+        "filenames": [
+          "Kbuild"
+        ],
+        "configuration": "./language-configuration/kbuild.json"
+      },
+      {
+        "id": "cmdargs",
+        "aliases": [
+          "Kernel Command File",
+          "cmdargs"
+        ],
+        "extensions": [
+          ".cmd"
+        ],
+        "configuration": "./language-configuration/cmdargs.json"
       }
     ],
     "commands": [
@@ -87,13 +112,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "compile": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --sourcemap --outfile=dist/extension.js",
-    "test": "esbuild test/java.test.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/test/java.test.js && node --test dist/test/",
     "vscode:prepublish": "npm run check && npm run compile -- --minify",
-    "package": "cp ../LICENSE LICENSE && vsce package --allow-missing-repository --out dist/antlr4ide-lsp-vscode.vsix",
+    "package": "cp ../LICENSE LICENSE && vsce package --no-dependencies --allow-missing-repository --out dist/antlr4ide-lsp-vscode.vsix",
     "test:e2e": "npm run compile && esbuild test/e2e/run.ts test/e2e/suite.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --external:@vscode/test-electron --outdir=dist/test/e2e && node dist/test/e2e/run.js"
   },
   "dependencies": {
-    "vscode-languageclient": "12.0.0"
+    "antlr4ide-lsp-vscode-client": "file:../vscode-client"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

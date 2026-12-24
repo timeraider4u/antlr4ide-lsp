@@ -13,6 +13,7 @@ import java.util.List;
  *     package
  * @param bundle whether the build file gets a task for a runnable server jar
  * @param force whether files written before are overwritten
+ * @param clients editor clients to write too, such as {@code vscode}, each in a folder of that name
  */
 public record ScaffoldRequest(
     List<Path> grammars,
@@ -20,10 +21,23 @@ public record ScaffoldRequest(
     String packageName,
     List<Path> libs,
     boolean bundle,
-    boolean force) {
+    boolean force,
+    List<String> clients) {
 
   public ScaffoldRequest {
     grammars = List.copyOf(grammars);
     libs = List.copyOf(libs);
+    clients = List.copyOf(clients);
+  }
+
+  /** A request without editor clients. */
+  public ScaffoldRequest(
+      List<Path> grammars,
+      Path projectDir,
+      String packageName,
+      List<Path> libs,
+      boolean bundle,
+      boolean force) {
+    this(grammars, projectDir, packageName, libs, bundle, force, List.of());
   }
 }

@@ -5,7 +5,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 
 /**
- * The command line: {@code antlr4ide-lsp-generator generate|scaffold [options] <grammar.g4>...}.
+ * The command line: {@code antlr4ide-lsp-generator generate|scaffold [options] <grammar.g4>...} and
+ * {@code antlr4ide-lsp-generator client vscode [options] <config.antlr4ide.json>...}.
  */
 public final class Main {
 
@@ -36,10 +37,10 @@ public final class Main {
       return USAGE;
     }
     try {
-      if (line.command().equals("generate")) {
-        generate(line, out, err);
-      } else {
-        scaffold(line, out);
+      switch (line.command()) {
+        case "generate" -> generate(line, out, err);
+        case "scaffold" -> scaffold(line, out);
+        default -> client(line, out);
       }
       return 0;
     } catch (GeneratorException e) {
@@ -53,15 +54,14 @@ public final class Main {
 
   private static void generate(CommandLine line, PrintStream out, PrintStream err) {
     var generator = new Generator();
-    var request =
-        new GenerateRequest(line.grammars(), line.config(), line.packageName(), line.out());
+    var request = new GenerateRequest(line.files(), line.config(), line.packageName(), line.out());
     Generator.GenerateResult result = generator.generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
     out.println("wrote " + result.baseClass());
     out.println("wrote " + result.resolvedConfig());
     if (line.has("--explain")) {
       out.println();
-      out.print(generator.explain(line.grammars(), line.config()));
+      out.print(generator.explain(line.files(), line.config()));
     }
   }
 
@@ -69,15 +69,29 @@ public final class Main {
     Path dir = line.dir() != null ? line.dir() : Path.of("");
     var request =
         new ScaffoldRequest(
-            line.grammars(),
+            line.files(),
             dir.toAbsolutePath(),
             line.packageName(),
             line.libs(),
             line.has("--bundle"),
-            line.has("--force"));
+            line.has("--force"),
+            line.clients());
     Generator.ScaffoldResult result = new Generator().scaffold(request);
     result.report().forEach(out::println);
     out.println();
     out.print(result.suggestions());
+  }
+
+  private static void client(CommandLine line, PrintStream out) {
+    Path dir = line.dir() != null ? line.dir() : Path.of("");
+    var request =
+        new ClientRequest(
+            line.editor(),
+            line.files(),
+            dir.toAbsolutePath(),
+            line.name(),
+            line.prefix(),
+            line.has("--force"));
+    new Generator().client(request).forEach(out::println);
   }
 }
