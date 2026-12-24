@@ -49,3 +49,42 @@ tasks.named<JacocoReport>("testCodeCoverageReport") {
         }
     )
 }
+
+// The 400-line convention for every code file. Checkstyle (Java) and oxlint (TypeScript) check it
+// too, with their own counting; this task covers the rest (Gradle scripts, grammars, templates)
+// and lists every file over the limit in one run. Exceptions: config/file-length-exceptions.txt.
+val maxFileLines = 400
+val exceptionsFile = layout.projectDirectory.file("config/file-length-exceptions.txt")
+val codeFiles = fileTree(layout.projectDirectory) {
+    include("**/*.java", "**/*.kt", "**/*.kts", "**/*.ts", "**/*.g4", "**/*.stg")
+    // Build output, installed packages, and test data that is not code of this project.
+    exclude("**/build/**", "**/.gradle/**", "**/node_modules/**", "**/dist/**", "**/.vscode-test/**")
+    exclude("**/src/test/suites/**", "**/test/e2e/workspace/**")
+}
+
+val checkFileLength = tasks.register("checkFileLength") {
+    description = "Checks that every code file has at most $maxFileLines lines, apart from the listed exceptions."
+    group = "verification"
+    val root = layout.projectDirectory.asFile
+    val files = codeFiles
+    val exceptions = exceptionsFile.asFile
+    inputs.files(files)
+    inputs.file(exceptions)
+    doLast {
+        val allowed = exceptions.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+        val lengths = files.files.associate { it.relativeTo(root).invariantSeparatorsPath to it.readLines().size }
+        val tooLong = lengths.filter { (path, lines) -> lines > maxFileLines && path !in allowed }
+        val stale = allowed.filter { (lengths[it] ?: 0) <= maxFileLines }
+        val problems = tooLong.toSortedMap().map { (path, lines) -> "$path has $lines lines" } +
+            stale.sorted().map { "$it is listed in ${exceptions.name} but is not over the limit (or is gone)" }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                problems.joinToString("\n", "Files over $maxFileLines lines (split them, or list a reason in ${exceptions.name}):\n")
+            )
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(checkFileLength)
+}
