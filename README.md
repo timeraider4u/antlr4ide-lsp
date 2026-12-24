@@ -17,10 +17,15 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `pack-api/` | `antlr4ide-lsp-pack-api` | The interface a language pack implements |
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
+| `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and editor clients for packs |
 | `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension for every pack in this repository, on `vscode-client` |
 | `pack-antlr4/` | `antlr4ide-lsp-pack-antlr4` | Pack for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
-| `kefax-pack-dotconfig/` | not published | Pack for Linux kernel `.config` files. It belongs to kefax and moves there later |
+| `kefax-pack-dotconfig/` | not published | Pack for Linux kernel `.config` files |
+| `kefax-pack-kbuild/` | not published | Pack for Linux kernel `Kbuild` files |
+| `kefax-pack-cmdargs/` | not published | Pack for Linux kernel `.cmd` files (the saved compiler command lines) |
+
+The three `kefax-pack-*` packs belong to [kefax](https://github.com/timeraider4u/kefax) and move there later.
 
 The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
 
@@ -49,6 +54,25 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
 
 `npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, go to definition, references and rename in the C grammar, go to definition in a `Kbuild` file, and the outline of a kernel `.cmd` file. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
 
+## Make a language pack
+
+A pack is a `.g4` grammar plus a small config file, `<Name>.antlr4ide.json`. The generator writes the rest:
+
+```sh
+./gradlew :generator:installDist
+gen=generator/build/install/antlr4ide-lsp-generator/bin/antlr4ide-lsp-generator
+
+$gen scaffold --dir my-pack MyLexer.g4 MyParser.g4   # once: config file, pack class, build file, test class
+$gen generate --explain --out build/gen my-pack/src/main/antlr/*.g4   # what the pack does, guesses included
+$gen client vscode --dir my-vscode my-pack/src/main/antlr/My.antlr4ide.json   # a VS Code extension for it
+```
+
+The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
+literals; the file lists only exceptions. Definitions and references are always written by hand: `scaffold` and
+`--explain` print candidates to paste. The scaffolded build runs `generate` on every build, so a change to the grammar
+is picked up without editing anything. Files written by `scaffold` and `client` are skipped when they exist, unless
+`--force` is given.
+
 ## Licence
 
-MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, and the `.g4` pack builds on the ANTLR 4 grammar from grammars-v4, under a BSD licence; see THIRD-PARTY-NOTICES.
+MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, and the `.g4` pack builds on the ANTLR 4 grammar from grammars-v4, under a BSD licence. The `kefax-pack-*` grammars and test files come from kefax, by the same author, and are MIT here as well. See THIRD-PARTY-NOTICES.
