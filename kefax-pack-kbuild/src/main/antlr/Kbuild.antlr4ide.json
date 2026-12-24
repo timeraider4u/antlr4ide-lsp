@@ -1,0 +1,19 @@
+{
+  "id": "kbuild",
+  "filePatterns": ["Kbuild", "*.kbuild"],
+  "startRule": "file",
+  "highlights": {
+    "OBJ_Y": "keyword",
+    "OBJ_M": "keyword",
+    "OBJ": "keyword",
+    "INCLUDE": "keyword",
+    "SHELL_CHAR": "operator"
+  },
+  "definitions": [
+    { "rule": "assignment", "name": "SYMBOL", "kind": "variable" },
+    { "rule": "append", "name": "SYMBOL", "kind": "variable" }
+  ],
+  "references": [
+    { "rule": "variable", "name": "SYMBOL", "to": ["variable"] }
+  ]
+}

@@ -1,0 +1,4 @@
+ccflags-y := -I$(src) -DDEBUG
+hostprogs-y += conmakehash
+CFLAGS = -O2
+clean-files := consolemap_deftbl.c defkeymap.c

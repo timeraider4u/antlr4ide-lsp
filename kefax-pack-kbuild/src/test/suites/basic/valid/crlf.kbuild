@@ -1,0 +1,2 @@
+obj-y += a.o
+obj-m += b.o

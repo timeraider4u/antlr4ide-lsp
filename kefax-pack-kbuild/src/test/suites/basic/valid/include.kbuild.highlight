@@ -1,0 +1,4 @@
+1:1 keyword include $(srctree)/arch/$(SRCARCH)/Kbuild.platforms
+2:1 keyword obj-y
+2:7 operator +
+2:8 operator =

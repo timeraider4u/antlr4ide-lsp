@@ -1,0 +1,2 @@
+include $(srctree)/arch/$(SRCARCH)/Kbuild.platforms
+obj-y += a.o

@@ -1,0 +1,17 @@
+1:1 comment #foobar.o := -DFOO(X)=BAR(X)
+2:1 comment #foobar.o := -D"BAR(x)=#x" -D_BAR2=5
+3:1 comment #foobar.o := -D"STR(s)=#s"
+4:1 comment #foobar.o := -D"FOOBAR(X,Y)=FOO(X)##Y"
+5:10 operator :
+5:11 operator =
+5:13 keyword -D
+5:18 operator =
+5:22 comment # set foo to bar
+6:10 operator :
+6:11 operator =
+6:13 keyword -D
+7:10 operator :
+7:11 operator =
+7:13 keyword -D
+7:18 operator =
+7:22 comment # set foo to bar

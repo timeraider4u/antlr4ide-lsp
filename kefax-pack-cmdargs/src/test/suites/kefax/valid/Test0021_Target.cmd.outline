@@ -1,0 +1,5 @@
+foo.o variable 1:1
+foo2.o function 3:1
+bar.o function 5:1
+foobar.o function 7:1
+baz.o function 11:1

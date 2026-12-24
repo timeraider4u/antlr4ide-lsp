@@ -1,0 +1,4 @@
+$(obj)/consolemap_deftbl.c: $(src)/$(FONTMAPFILE) $(obj)/conmakehash
+	$(call cmd,conmk)
+
+foo.o: ;

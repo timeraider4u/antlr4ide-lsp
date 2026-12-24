@@ -1,0 +1,5 @@
+foobar1.o variable 1:1
+foobar2.o variable 2:1
+$(my) variable 3:1
+$(x) variable 4:1
+$(x) variable 5:1

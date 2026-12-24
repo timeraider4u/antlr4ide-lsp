@@ -1,0 +1,4 @@
+ccflags-y variable 1:1
+hostprogs-y variable 2:1
+CFLAGS variable 3:1
+clean-files variable 4:1
