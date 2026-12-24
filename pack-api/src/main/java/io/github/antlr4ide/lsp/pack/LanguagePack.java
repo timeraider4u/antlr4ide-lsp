@@ -14,8 +14,9 @@ import org.antlr.v4.runtime.TokenStream;
  * META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack}. The core finds every pack on its
  * class path at startup.
  *
- * <p>This interface is still being shaped by the first two hand-written packs (phases 1 and 2). It
- * becomes stable with the generator in phase 3.
+ * <p>This interface is stable: four packs use it, two converted from hand-written code and two
+ * created with the generator, and the generator's packs needed no change to it. New methods come
+ * only as default methods, so a pack written against it keeps compiling and working.
  */
 public interface LanguagePack {
 

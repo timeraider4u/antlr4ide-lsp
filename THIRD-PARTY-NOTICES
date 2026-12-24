@@ -76,3 +76,13 @@ Test data only, not shipped: the test suites of pack-antlr4 and the VS Code
 end-to-end test hold grammars from grammars-v4 (MIT, and BSD for the C grammar
 by Sam Harwell). Each file keeps its own licence header; see
 pack-antlr4/src/test/suites/README.md.
+
+--------------------------------------------------------------------------------
+kefax (kefax-pack-dotconfig, kefax-pack-kbuild, kefax-pack-cmdargs)
+https://github.com/timeraider4u/kefax
+
+The grammars of the three kefax packs are ports of kefax's Xtext grammars
+Dotconfig.xtext, Kbuild.xtext and CmdArgs.xtext. The suites named kefax in
+their src/test/suites folders hold kefax's test files. kefax has the same
+author as antlr4ide-lsp; this material is included under antlr4ide-lsp's MIT
+licence (see LICENSE).
