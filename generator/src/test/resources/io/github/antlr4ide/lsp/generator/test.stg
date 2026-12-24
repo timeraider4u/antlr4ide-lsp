@@ -1,0 +1,7 @@
+// Templates for TemplatesTest.
+
+entry(e) ::= "%e.name%=%e.size%"
+
+unknownProperty(e) ::= "%e.colour%"
+
+undefinedAttribute() ::= "%nothing%"

@@ -1,7 +1,0 @@
-package {{package}};
-
-/**
- * The {{name}} language. The generated {@link {{basePackClass}}} holds the values of {{configFile}};
- * override its methods here for anything the config file cannot say.
- */
-public final class {{packClass}} extends {{basePackClass}} {}
