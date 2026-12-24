@@ -1,0 +1,3 @@
+CFLAGS = -O2
+ccflags-y += $(CFLAGS) -DDEBUG
+obj-$(CONFIG_FOO) += foo.o

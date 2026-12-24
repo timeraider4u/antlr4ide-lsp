@@ -108,6 +108,39 @@ class MainTest {
   }
 
   @Test
+  void scaffoldWithClient(@TempDir Path dir) {
+    Run run =
+        run(
+            "scaffold",
+            "--dir",
+            dir.toString(),
+            "--package",
+            "com.example.let",
+            "--client",
+            "vscode",
+            let());
+    assertEquals(0, run.status(), run.err());
+    assertTrue(run.out().contains("wrote " + dir.resolve("vscode/package.json")), run.out());
+    assertTrue(run.out().contains("add include(\"vscode\")"), run.out());
+    Run unknown =
+        run("scaffold", "--dir", dir.toString(), "--package", "p", "--client", "emacs", let());
+    assertEquals(Main.FAILED, unknown.status());
+    assertEquals(
+        "error: no client template for emacs; there is one for [vscode]", unknown.err().strip());
+  }
+
+  @Test
+  void client(@TempDir Path dir) throws IOException {
+    Path config = ClientTest.letPack(dir, "let", "[\"*.let\"]");
+    Path client = dir.resolve("client");
+    Run run =
+        run("client", "vscode", "--dir", client.toString(), "--prefix", "lets", config.toString());
+    assertEquals(0, run.status(), run.err());
+    assertTrue(run.out().startsWith("wrote " + client.resolve("package.json") + "\n"), run.out());
+    assertTrue(Files.readString(client.resolve("src/extension.ts")).contains("prefix: \"lets\""));
+  }
+
+  @Test
   void missingGrammarFile(@TempDir Path dir) {
     Path missing = dir.resolve("Missing.g4");
     Run run = run("generate", "--out", dir.toString(), missing.toString());
@@ -123,10 +156,18 @@ class MainTest {
         "build x.g4                           | unknown command build",
         "generate --out o                     | no grammar files given",
         "generate x.g4                        | generate needs --out",
-        "generate --out o --force x.g4        | --force does not apply to generate",
-        "generate --out o --dir d x.g4        | --dir and --lib only apply to scaffold",
-        "scaffold --explain x.g4              | --explain does not apply to scaffold",
+        "generate --out o --force x.g4        | --dir and --force do not apply to generate",
+        "generate --out o --dir d x.g4        | --dir and --force do not apply to generate",
+        "generate --out o --lib l x.g4        | --lib only applies to scaffold",
+        "scaffold --explain x.g4              | --explain only applies to generate",
         "scaffold --out o x.g4                | --out only applies to generate",
+        "scaffold --name n x.g4               | --name only applies to client",
+        "client --dir d vscode c.json         | client needs an editor, such as: client vscode",
+        "client vscode --prefix p --bundle c  | --bundle only applies to scaffold",
+        "client vscode --client vscode c.json | --client only applies to scaffold",
+        "client vscode --package p c.json     | --config and --package do not apply to client",
+        "client vscode                        | no config files given",
+        "client                               | client needs an editor, such as: client vscode",
         "scaffold --verbose x.g4              | unknown option --verbose",
         "scaffold x.g4 --package              | --package needs a value",
       })

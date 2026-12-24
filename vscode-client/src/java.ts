@@ -1,5 +1,5 @@
 // Finds the Java runtime that starts the language server (decision 11):
-// the setting antlr4ide.java.home, then JAVA_HOME, then java on the PATH.
+// the extension's java.home setting, then JAVA_HOME, then java on the PATH.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import * as path from "node:path";
@@ -13,7 +13,9 @@ export interface JavaRuntime {
 }
 
 export interface JavaSearch {
-  /** The value of antlr4ide.java.home, possibly empty. */
+  /** The full name of the java.home setting, such as antlr4ide.java.home, for messages. */
+  settingName: string;
+  /** Its value, possibly empty. */
   setting?: string;
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
@@ -30,15 +32,17 @@ export async function findJava(search: JavaSearch): Promise<JavaRuntime> {
   if (setting) {
     const executable = path.join(setting, "bin", exe);
     if (!existsSync(executable)) {
-      throw new JavaNotFoundError(`The setting antlr4ide.java.home is "${setting}", but ${executable} does not exist.`);
+      throw new JavaNotFoundError(
+        `The setting ${search.settingName} is "${setting}", but ${executable} does not exist.`,
+      );
     }
     const version = await javaVersion(executable);
     if (version < REQUIRED_JAVA) {
       throw new JavaNotFoundError(
-        `The setting antlr4ide.java.home points to Java ${version}, but the language server needs Java ${REQUIRED_JAVA} or newer.`,
+        `The setting ${search.settingName} points to Java ${version}, but the language server needs Java ${REQUIRED_JAVA} or newer.`,
       );
     }
-    return { executable, version, source: "antlr4ide.java.home" };
+    return { executable, version, source: search.settingName };
   }
 
   const candidates: { executable: string; source: string }[] = [];
@@ -72,7 +76,7 @@ export async function findJava(search: JavaSearch): Promise<JavaRuntime> {
   const found = rejected.length > 0 ? ` Found: ${rejected.join("; ")}.` : " None was found.";
   throw new JavaNotFoundError(
     `The language server needs Java ${REQUIRED_JAVA} or newer.${found} ` +
-      `Install it, then set antlr4ide.java.home or JAVA_HOME to its folder.`,
+      `Install it, then set ${search.settingName} or JAVA_HOME to its folder.`,
   );
 }
 

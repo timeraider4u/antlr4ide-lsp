@@ -1,10 +1,10 @@
 // Runs inside VS Code. Phase 1 is done when VS Code shows a syntax error and completes a value
 // in a kernel .config file; phase 2 when VS Code jumps from a rule reference to its definition
-// in the official C grammar.
+// in the official C grammar. Phase 3 adds one check per new pack: Kbuild and kernel .cmd files.
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import type { Antlr4ideApi } from "../../src/extension";
+import type { ClientApi } from "antlr4ide-lsp-vscode-client";
 
 const EXTENSION_ID = "antlr4ide.antlr4ide-lsp-vscode";
 
@@ -21,7 +21,7 @@ async function waitFor<T>(what: string, poll: () => T | undefined, timeoutMs = 2
 }
 
 export async function run(): Promise<void> {
-  const extension = vscode.extensions.getExtension<Antlr4ideApi>(EXTENSION_ID);
+  const extension = vscode.extensions.getExtension<ClientApi>(EXTENSION_ID);
   assert.ok(extension, `${EXTENSION_ID} is not installed`);
   const api = await extension.activate();
   const info = api.serverInfo();
@@ -77,6 +77,8 @@ export async function run(): Promise<void> {
   console.log(`Outline: ${symbols.length} symbols, highlighting: ${tokens.data.length / 5} tokens`);
 
   await checkGrammar(folder);
+  await checkKbuild(folder);
+  await checkCmdargs(folder);
 }
 
 async function checkGrammar(folder: string): Promise<void> {
@@ -120,4 +122,52 @@ async function checkGrammar(folder: string): Promise<void> {
 
   const diagnostics = vscode.languages.getDiagnostics(uri);
   assert.equal(diagnostics.length, 0, `CParser.g4 has errors: ${JSON.stringify(diagnostics.map((d) => d.message))}`);
+}
+
+/** Opens a file in the workspace and checks which language VS Code gave it. */
+async function open(folder: string, file: string, languageId: string): Promise<vscode.TextDocument> {
+  const uri = vscode.Uri.file(path.join(folder, file));
+  const document = await vscode.workspace.openTextDocument(uri);
+  await vscode.window.showTextDocument(document);
+  assert.equal(document.languageId, languageId);
+  return document;
+}
+
+/** The outline's names, once the server has parsed the file. */
+async function outline(uri: vscode.Uri, timeoutMs = 20_000): Promise<string[]> {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[] | undefined>(
+      "vscode.executeDocumentSymbolProvider",
+      uri,
+    );
+    if (symbols && symbols.length > 0) {
+      return symbols.map((s) => s.name);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(`Timed out waiting for the outline of ${uri.fsPath}`);
+}
+
+async function checkKbuild(folder: string): Promise<void> {
+  const document = await open(folder, "linux/Kbuild", "kbuild");
+  assert.deepEqual(await outline(document.uri), ["CFLAGS", "ccflags-y"]);
+  // ccflags-y += $(CFLAGS) -DDEBUG  ->  CFLAGS = -O2
+  const found = await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+    "vscode.executeDefinitionProvider",
+    document.uri,
+    new vscode.Position(1, 16),
+  );
+  assert.ok(found.length > 0, "no definition of CFLAGS found");
+  const target = "targetRange" in found[0] ? found[0].targetRange : found[0].range;
+  assert.equal(target.start.line, 0);
+  assert.deepEqual(vscode.languages.getDiagnostics(document.uri), []);
+  console.log("Kbuild: definition of CFLAGS on line 1, outline of 2 variables");
+}
+
+async function checkCmdargs(folder: string): Promise<void> {
+  const document = await open(folder, "linux/.foo.o.cmd", "cmdargs");
+  assert.deepEqual(await outline(document.uri), ["foo.o", "foo2.o", "bar.o", "foobar.o", "baz.o"]);
+  assert.deepEqual(vscode.languages.getDiagnostics(document.uri), []);
+  console.log("Kernel .cmd file: outline of 5 targets and variables");
 }

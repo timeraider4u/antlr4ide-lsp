@@ -1,0 +1,41 @@
+{
+  "name": "antlr4ide-lsp-vscode-client",
+  "version": "0.1.0",
+  "description": "Shared VS Code client for antlr4ide-lsp language servers: finds Java, starts the server, restart and output commands",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/java.js",
+    "dist/java.d.ts"
+  ],
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "lint": "oxlint --type-aware src test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "esbuild test/java.test.ts --bundle --platform=node --format=cjs --target=node22 --outfile=dist/test/java.test.js && node --test dist/test/",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "peerDependencies": {
+    "@types/vscode": "^1.100.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/vscode": "1.100.0",
+    "esbuild": "0.28.2",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}

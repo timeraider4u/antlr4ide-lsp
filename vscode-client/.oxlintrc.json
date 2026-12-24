@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Decision 19: correctness, suspicious and performance rules, type-aware promise checks
+  // through oxlint-tsgolint (typescript-eslint does not run on TypeScript 7), and the same size
+  // limits as Checkstyle on the Java side.
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/prefer-includes": "error",
+    "typescript/no-explicit-any": "error",
+    "eslint/max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
+    "eslint/max-lines-per-function": ["error", { "max": 60, "skipBlankLines": true, "skipComments": true }],
+    "eslint/complexity": ["error", 15],
+    // Java installs are tried one after another, on purpose.
+    "eslint/no-await-in-loop": "off"
+  },
+  "overrides": [
+    {
+      // node:test runs the promises that test() returns; they are not awaited by design.
+      "files": ["test/*.test.ts"],
+      "rules": { "typescript/no-floating-promises": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist/**"]
+}

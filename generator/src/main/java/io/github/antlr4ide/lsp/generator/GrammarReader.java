@@ -103,15 +103,30 @@ public final class GrammarReader {
     Grammar parser = parsers.get(0);
     List<Grammar> lexers = grammars.stream().filter(Grammar::isLexer).toList();
     String name = languageName(parser.name);
+    String lexerClass = lexerClass(parser, lexers);
+    List<TokenInfo> tokens = tokens(parser);
     return new GrammarModel(
         name,
         Path.of(parser.fileName),
         parser.getRecognizerName(),
-        lexerClass(parser, lexers),
+        lexerClass,
         headerPackage(grammars),
         GrammarRules.of(parser),
-        tokens(parser),
-        warnings);
+        tokens,
+        warnings,
+        editorHints(parser, lexers, lexerClass, tokens));
+  }
+
+  private static EditorHints editorHints(
+      Grammar parser, List<Grammar> lexers, String lexerClass, List<TokenInfo> tokens) {
+    if (parser.implicitLexer != null) {
+      return EditorHints.of(parser.implicitLexer, tokens);
+    }
+    return lexers.stream()
+        .filter(lexer -> lexer.name.equals(lexerClass))
+        .findFirst()
+        .map(lexer -> EditorHints.of(lexer, tokens))
+        .orElse(EditorHints.NONE);
   }
 
   /**

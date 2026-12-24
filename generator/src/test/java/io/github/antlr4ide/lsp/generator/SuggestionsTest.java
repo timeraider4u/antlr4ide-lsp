@@ -32,7 +32,15 @@ class SuggestionsTest {
 
   private static GrammarModel model() {
     return new GrammarModel(
-        "X", Path.of("X.g4"), "XParser", "XLexer", null, RULES, List.of(), List.of());
+        "X",
+        Path.of("X.g4"),
+        "XParser",
+        "XLexer",
+        null,
+        RULES,
+        List.of(),
+        List.of(),
+        EditorHints.NONE);
   }
 
   @Test
@@ -77,7 +85,8 @@ class SuggestionsTest {
             null,
             List.of(new ParserRule("file", List.of(), List.of("NUMBER"), List.of("NUMBER"), false)),
             List.of(),
-            List.of());
+            List.of(),
+            EditorHints.NONE);
     assertTrue(Suggestions.text(model, "X.antlr4ide.json").startsWith("No candidates"));
   }
 
@@ -96,7 +105,8 @@ class SuggestionsTest {
                     new ParserRule("moduleDecl", List.of(), List.of("ID"), List.of(), false),
                     new ParserRule("varDecl", List.of(), List.of("ID"), List.of(), false)),
                 List.of(),
-                List.of()),
+                List.of(),
+                EditorHints.NONE),
             "X.antlr4ide.json");
     assertTrue(text.contains("\"kind\": \"function\""), text);
     assertTrue(text.contains("\"kind\": \"module\""), text);

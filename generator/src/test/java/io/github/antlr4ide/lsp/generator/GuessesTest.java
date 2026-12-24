@@ -81,10 +81,19 @@ class GuessesTest {
 
   private static GrammarModel named(String name) {
     return new GrammarModel(
-        name, Path.of(name + ".g4"), "P", "L", null, List.of(), List.of(), List.of());
+        name,
+        Path.of(name + ".g4"),
+        "P",
+        "L",
+        null,
+        List.of(),
+        List.of(),
+        List.of(),
+        EditorHints.NONE);
   }
 
   private static GrammarModel model(List<ParserRule> rules) {
-    return new GrammarModel("X", Path.of("X.g4"), "P", "L", null, rules, List.of(), List.of());
+    return new GrammarModel(
+        "X", Path.of("X.g4"), "P", "L", null, rules, List.of(), List.of(), EditorHints.NONE);
   }
 }

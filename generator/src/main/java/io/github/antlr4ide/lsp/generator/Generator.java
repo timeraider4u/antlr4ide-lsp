@@ -16,6 +16,7 @@ import java.util.List;
  *       edits.
  *   <li>{@link #scaffold} runs once and writes the files people edit: the config file, the pack
  *       class, the build file and the test class.
+ *   <li>{@link #client} runs once and writes an editor client project for one or more packs.
  * </ul>
  */
 public final class Generator {
@@ -69,10 +70,93 @@ public final class Generator {
    * @throws GeneratorException if the grammars have errors or no package is known
    */
   public ScaffoldResult scaffold(ScaffoldRequest request) {
+    for (String editor : request.clients()) {
+      checkEditor(editor);
+    }
     GrammarModel model = grammarReader.read(request.grammars());
     String packageName = packageName(model, request.packageName());
-    List<String> report = Scaffolder.scaffold(request, model, packageName);
+    var report = new ArrayList<>(Scaffolder.scaffold(request, model, packageName));
+    if (request.clients().contains("vscode")) {
+      // The pack is the root project of the build the client folder lies in.
+      String id = Guesses.id(model);
+      var pack =
+          new VscodeClient.Pack(
+              id, model.name(), Guesses.filePatterns(model), model.editorHints(), ":");
+      var client =
+          new ClientRequest(
+              "vscode",
+              List.of(),
+              request.projectDir().resolve("vscode"),
+              null,
+              null,
+              request.force());
+      report.addAll(VscodeClient.write(client.withDefaults(id), List.of(pack)));
+      report.add("add include(\"vscode\") to settings.gradle.kts to build the client's copyServer");
+    }
     return new ScaffoldResult(report, Suggestions.text(model, model.name() + ".antlr4ide.json"));
+  }
+
+  /**
+   * Writes an editor client project for the packs whose config files the request names. Files that
+   * exist are kept unless the request says {@code force}.
+   *
+   * @return one line per file written or skipped
+   * @throws GeneratorException if a pack's grammars or config file have errors
+   */
+  public List<String> client(ClientRequest request) {
+    checkEditor(request.editor());
+    if (request.configs().isEmpty()) {
+      throw new GeneratorException("no config files given");
+    }
+    var packs = new ArrayList<VscodeClient.Pack>();
+    for (Path config : request.configs()) {
+      GrammarModel model = grammarReader.read(grammarsNextTo(config));
+      ResolvedPack pack = resolve(model, config);
+      if (packs.stream().anyMatch(p -> p.id().equals(pack.id()))) {
+        throw new GeneratorException(config + ": a second pack with the id " + pack.id());
+      }
+      packs.add(
+          new VscodeClient.Pack(
+              pack.id(),
+              model.name(),
+              pack.filePatterns(),
+              model.editorHints(),
+              gradleProject(config)));
+    }
+    return VscodeClient.write(request.withDefaults(packs.get(0).id()), packs);
+  }
+
+  private static void checkEditor(String editor) {
+    if (!ClientRequest.EDITORS.contains(editor)) {
+      throw new GeneratorException(
+          "no client template for " + editor + "; there is one for " + ClientRequest.EDITORS);
+    }
+  }
+
+  /** The {@code .g4} files in the config file's folder, as the build passes them. */
+  private static List<Path> grammarsNextTo(Path config) {
+    Path folder = config.toAbsolutePath().getParent();
+    try (var files = Files.list(folder)) {
+      List<Path> grammars =
+          files.filter(f -> f.getFileName().toString().endsWith(".g4")).sorted().toList();
+      if (grammars.isEmpty()) {
+        throw new GeneratorException(config + ": no .g4 grammar next to it");
+      }
+      return grammars;
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  /**
+   * {@code :kefax-pack-kbuild} for {@code kefax-pack-kbuild/src/main/antlr/Kbuild.antlr4ide.json}.
+   */
+  static String gradleProject(Path config) {
+    Path antlr = config.toAbsolutePath().getParent();
+    Path project = antlr.getParent().getParent().getParent();
+    boolean conventional =
+        antlr.endsWith(Path.of("src", "main", "antlr")) && project.getFileName() != null;
+    return conventional ? ":" + project.getFileName() : ":";
   }
 
   /**

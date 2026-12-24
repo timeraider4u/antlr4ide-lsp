@@ -1,0 +1,115 @@
+// A VS Code client project, written once by the client command for people to edit.
+// StringTemplate group with %name% placeholders: VscodeClient quotes every string.
+
+extension(prefix, name, languages) ::= <<
+// Written once by antlr4ide-lsp-generator. Edit freely: the generator only rewrites this file with
+// --force. The shared client library finds Java, starts the server and adds the commands.
+import type * as vscode from "vscode";
+import * as client from "antlr4ide-lsp-vscode-client";
+
+export function activate(context: vscode.ExtensionContext): Promise<client.ClientApi> {
+  return client.activate(context, {
+    prefix: %prefix%,
+    name: %name%,
+    languages: [%languages; separator=", "%],
+  });
+}
+
+export function deactivate(): Promise<void> {
+  return client.deactivate();
+}
+
+>>
+
+buildGradle(version, projects) ::= <<
+// Written once by antlr4ide-lsp-generator. Edit freely: the generator only rewrites this file with
+// --force. The VS Code client is an npm project; Gradle only supplies the server jars:
+//   gradle copyServer   then, in this folder: npm install && npm run package
+plugins {
+    base
+}
+
+val server = configurations.dependencyScope("server")
+val serverJars = configurations.resolvable("serverJars") {
+    extendsFrom(server.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling.EXTERNAL))
+    }
+}
+
+dependencies {
+    // The server and every pack this extension supports, with their runtime dependencies.
+    server("io.github.antlr4ide:antlr4ide-lsp-core:%version%")
+    %projects:{p | server(project("%p%"))}; separator="\n"%
+}
+
+tasks.register<Sync>("copyServer") {
+    description = "Copies the server and pack jars into server/, where the extension starts them from."
+    group = "build"
+    from(serverJars)
+    into(layout.projectDirectory.dir("server"))
+}
+
+>>
+
+tsconfig() ::= <<
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["ES2023"],
+    "types": ["node", "vscode"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+
+>>
+
+vscodeignore() ::= <<
+**
+!dist/extension.js
+!server/**
+!package.json
+!language-configuration/**
+!LICENSE
+!README.md
+
+>>
+
+gitignore() ::= <<
+node_modules/
+dist/
+server/
+*.vsix
+
+>>
+
+readme(name, prefix, languages) ::= <<
+# %name%
+
+Editor support for %languages; separator=", "%, from an antlr4ide-lsp language server.
+
+## Requirements
+
+Java 25 or newer. The extension looks for it in this order:
+
+1. the setting `%prefix%.java.home`
+2. the environment variable `JAVA_HOME`
+3. `java` on the `PATH`
+
+## Build
+
+```sh
+gradle copyServer   # copies the server and pack jars into server/
+npm install
+npm run package     # writes dist/%name%.vsix
+```
+
+>>
