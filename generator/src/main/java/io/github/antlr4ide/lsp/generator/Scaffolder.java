@@ -48,37 +48,52 @@ final class Scaffolder {
     for (Path lib : request.libs()) {
       copy(lib, javaDir.resolve(lib.getFileName().toString()));
     }
-    Map<String, String> values = values(model, id, packageName, packClass, configFile);
-    write(javaDir.resolve(packClass + ".java"), Templates.fill("Pack.java.template", values));
+    String basePackClass = packClass + "Base";
+    write(
+        javaDir.resolve(packClass + ".java"),
+        scaffold(
+            "pack",
+            Map.of(
+                "packageName", packageName,
+                "name", model.name(),
+                "basePackClass", basePackClass,
+                "configFile", configFile,
+                "packClass", packClass)));
     write(dir.resolve(SERVICE_FILE), packageName + "." + packClass + "\n");
-    write(dir.resolve("build.gradle.kts"), Templates.fill("build.gradle.kts.template", values));
+    Properties versions = Templates.versions();
+    // A package the grammar does not set in its @header is passed to ANTLR and the generator.
+    boolean passPackage = !packageName.equals(model.headerPackage());
+    write(
+        dir.resolve("build.gradle.kts"),
+        scaffold(
+            "buildGradle",
+            Map.of(
+                "version",
+                versions.getProperty("version"),
+                "antlrVersion",
+                versions.getProperty("antlrVersion"),
+                "passPackage",
+                passPackage,
+                "quotedPackage",
+                JavaNames.quote(packageName),
+                "basePackClass",
+                basePackClass,
+                "configFile",
+                configFile,
+                "bundle",
+                request.bundle(),
+                "id",
+                id)));
     Path testDir = dir.resolve("src/test/java").resolve(JavaNames.packagePath(packageName));
     write(
-        testDir.resolve(packClass + "Test.java"), Templates.fill("PackTest.java.template", values));
+        testDir.resolve(packClass + "Test.java"),
+        scaffold("packTest", Map.of("packageName", packageName, "packClass", packClass)));
     write(dir.resolve("src/test/suites/" + id + "/valid/.gitkeep"), "");
     return List.copyOf(report);
   }
 
-  private Map<String, String> values(
-      GrammarModel model, String id, String packageName, String packClass, String configFile) {
-    Properties versions = Templates.versions();
-    // A package the grammar does not set in its @header is passed to ANTLR and the generator.
-    boolean passPackage = !packageName.equals(model.headerPackage());
-    String quoted = JavaNames.quote(packageName);
-    String bundle =
-        request.bundle() ? Templates.fill("bundle.gradle.kts.template", Map.of("id", id)) : "";
-    return Map.ofEntries(
-        Map.entry("version", versions.getProperty("version")),
-        Map.entry("antlrVersion", versions.getProperty("antlrVersion")),
-        Map.entry("package", packageName),
-        Map.entry("name", model.name()),
-        Map.entry("id", id),
-        Map.entry("packClass", packClass),
-        Map.entry("basePackClass", packClass + "Base"),
-        Map.entry("configFile", configFile),
-        Map.entry("antlrPackageArguments", passPackage ? ", \"-package\", " + quoted : ""),
-        Map.entry("generatorPackageArguments", passPackage ? ", \"--package\", " + quoted : ""),
-        Map.entry("bundle", bundle));
+  private static String scaffold(String template, Map<String, ?> attributes) {
+    return Templates.render("scaffold.stg", template, attributes);
   }
 
   private void copy(Path from, Path to) {

@@ -1,0 +1,3 @@
+// An unclosed %if%, for TemplatesTest.
+
+broken() ::= "%if(x)%"

@@ -8,6 +8,7 @@ description = "Writes a language pack from ANTLR 4 grammars and a config file"
 dependencies {
     implementation(project(":pack-api"))
     implementation(libs.antlr.tool)
+    implementation(libs.stringtemplate)
     implementation(libs.gson)
 }
 

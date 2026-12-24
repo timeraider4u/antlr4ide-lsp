@@ -2,9 +2,11 @@ package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -117,5 +119,13 @@ class ScaffoldTest {
 
   private static String read(Path dir, String file) throws IOException {
     return Files.readString(dir.resolve(file));
+  }
+
+  @Test
+  void projectFolderThatIsAFileFails(@TempDir Path dir) throws IOException {
+    Path file = Files.writeString(dir.resolve("not-a-folder"), "");
+    assertThrows(
+        UncheckedIOException.class,
+        () -> scaffold(TestGrammars.let(), file, "com.example.let", List.of(), false, false));
   }
 }
