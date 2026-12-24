@@ -1,5 +1,7 @@
 package io.github.antlr4ide.lsp.core.completion;
 
+import io.github.antlr4ide.lsp.core.completion.FollowSets.FollowSetWithPath;
+import io.github.antlr4ide.lsp.core.completion.FollowSets.FollowSetsHolder;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -7,7 +9,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import org.antlr.v4.runtime.BufferedTokenStream;
 import org.antlr.v4.runtime.Parser;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -40,6 +41,9 @@ import org.antlr.v4.runtime.misc.IntervalSet;
  *   <li>Two follow lists for the same token are compared by content, not by object identity.
  * </ul>
  *
+ * <p>The follow-set computation lies in {@link FollowSets}, split out only to keep files short; the
+ * method bodies there are those of the original class.
+ *
  * <p>An instance is not thread-safe. Create one per request; the expensive part, the follow sets,
  * is shared between instances.
  */
@@ -59,25 +63,7 @@ public final class CodeCompletionCore {
 
   private record RuleWithStartToken(int startTokenIndex, int ruleIndex) {}
 
-  /** A follow set and the rule path at which it was found. */
-  private static final class FollowSetWithPath {
-    IntervalSet intervals;
-    List<Integer> path = List.of();
-    List<Integer> following = List.of();
-  }
-
-  private record FollowSetsHolder(
-      List<FollowSetWithPath> sets, IntervalSet combined, boolean isExhaustive) {}
-
   private record PipelineEntry(ATNState state, int tokenListIndex) {}
-
-  /**
-   * Follow sets depend on the ATN, which is static per generated parser, and the ignored tokens.
-   */
-  private record FollowSetsKey(ATN atn, Set<Integer> ignoredTokens) {}
-
-  private static final Map<FollowSetsKey, Map<Integer, FollowSetsHolder>> FOLLOW_SETS =
-      new ConcurrentHashMap<>();
 
   private final Parser parser;
   private final ATN atn;
@@ -94,6 +80,9 @@ public final class CodeCompletionCore {
   private final Map<Integer, Map<Integer, Set<Integer>>> shortcutMap = new HashMap<>();
 
   private CandidatesCollection candidates = new CandidatesCollection();
+
+  /** The follow-set computations, for the ignored tokens of the current call. */
+  private FollowSets follow;
 
   public CodeCompletionCore(Parser parser) {
     this.parser = parser;
@@ -146,6 +135,7 @@ public final class CodeCompletionCore {
       int caretTokenIndex, ParserRuleContext context, int startRule) {
     shortcutMap.clear();
     candidates = new CandidatesCollection();
+    follow = new FollowSets(parser, ignoredTokens);
     precedenceStack = new ArrayList<>();
 
     tokenStartIndex = context != null && context.start != null ? context.start.getTokenIndex() : 0;
@@ -175,10 +165,6 @@ public final class CodeCompletionCore {
 
     processRule(atn.ruleToStartState[startRule], 0, new ArrayList<>(), 0);
     return candidates;
-  }
-
-  private boolean checkPredicate(PredicateTransition transition) {
-    return transition.getPredicate().eval(parser, ParserRuleContext.EMPTY);
   }
 
   /** Looks for a preferred rule in the call stack and collects it. True if one was found. */
@@ -221,117 +207,6 @@ public final class CodeCompletionCore {
     return true;
   }
 
-  /** The tokens that directly follow a transition in the same rule, one token per transition. */
-  private List<Integer> getFollowingTokens(Transition transition) {
-    var result = new ArrayList<Integer>();
-    var pipeline = new ArrayList<ATNState>();
-    pipeline.add(transition.target);
-    while (!pipeline.isEmpty()) {
-      ATNState state = pipeline.removeLast();
-      for (Transition outgoing : state.getTransitions()) {
-        if (outgoing.getSerializationType() == Transition.ATOM) {
-          if (!outgoing.isEpsilon()) {
-            List<Integer> list = outgoing.label().toList();
-            if (list.size() == 1 && !ignoredTokens.contains(list.getFirst())) {
-              result.add(list.getFirst());
-              pipeline.add(outgoing.target);
-            }
-          } else {
-            pipeline.add(outgoing.target);
-          }
-        }
-      }
-    }
-    return result;
-  }
-
-  private FollowSetsHolder determineFollowSets(ATNState start, ATNState stop) {
-    var sets = new ArrayList<FollowSetWithPath>();
-    boolean isExhaustive =
-        collectFollowSets(start, stop, sets, new ArrayList<>(), new ArrayList<>());
-    var combined = new IntervalSet();
-    for (FollowSetWithPath set : sets) {
-      combined.addAll(set.intervals);
-    }
-    return new FollowSetsHolder(sets, combined, isExhaustive);
-  }
-
-  /**
-   * Collects the tokens that can follow a state, like ANTLR's LL1Analyzer but honouring predicates
-   * and without a rule context.
-   *
-   * @return true if the follow set is exhaustive: the rule end was not reached, so later rules
-   *     cannot add tokens
-   */
-  // ATN states of one ATN are compared by identity, as upstream does (===).
-  @SuppressWarnings("ReferenceEquality")
-  private boolean collectFollowSets(
-      ATNState s,
-      ATNState stopState,
-      List<FollowSetWithPath> followSets,
-      List<ATNState> stateStack,
-      List<Integer> ruleStack) {
-    for (ATNState seen : stateStack) {
-      if (seen == s) {
-        return true;
-      }
-    }
-    stateStack.add(s);
-
-    if (s == stopState || s.getStateType() == ATNState.RULE_STOP) {
-      stateStack.removeLast();
-      return false;
-    }
-
-    boolean isExhaustive = true;
-    for (Transition transition : s.getTransitions()) {
-      if (transition.getSerializationType() == Transition.RULE) {
-        var ruleTransition = (RuleTransition) transition;
-        if (ruleStack.contains(ruleTransition.target.ruleIndex)) {
-          continue;
-        }
-        ruleStack.add(ruleTransition.target.ruleIndex);
-        boolean ruleExhaustive =
-            collectFollowSets(transition.target, stopState, followSets, stateStack, ruleStack);
-        ruleStack.removeLast();
-        // The called rule could end without consuming: continue after it.
-        if (!ruleExhaustive) {
-          boolean nextExhaustive =
-              collectFollowSets(
-                  ruleTransition.followState, stopState, followSets, stateStack, ruleStack);
-          isExhaustive &= nextExhaustive;
-        }
-      } else if (transition.getSerializationType() == Transition.PREDICATE) {
-        if (checkPredicate((PredicateTransition) transition)) {
-          isExhaustive &=
-              collectFollowSets(transition.target, stopState, followSets, stateStack, ruleStack);
-        }
-      } else if (transition.isEpsilon()) {
-        isExhaustive &=
-            collectFollowSets(transition.target, stopState, followSets, stateStack, ruleStack);
-      } else if (transition.getSerializationType() == Transition.WILDCARD) {
-        var set = new FollowSetWithPath();
-        set.intervals = IntervalSet.of(Token.MIN_USER_TOKEN_TYPE, atn.maxTokenType);
-        set.path = List.copyOf(ruleStack);
-        followSets.add(set);
-      } else {
-        IntervalSet label = transition.label();
-        if (label != null && !label.isNil()) {
-          if (transition.getSerializationType() == Transition.NOT_SET) {
-            label = label.complement(IntervalSet.of(Token.MIN_USER_TOKEN_TYPE, atn.maxTokenType));
-          }
-          var set = new FollowSetWithPath();
-          set.intervals = label != null ? label : new IntervalSet();
-          set.path = List.copyOf(ruleStack);
-          set.following = getFollowingTokens(transition);
-          followSets.add(set);
-        }
-      }
-    }
-    stateStack.removeLast();
-    return isExhaustive;
-  }
-
   /**
    * Walks the ATN of one rule. Returns the token list positions at which the rule can end; empty if
    * no path matched the input or the caret was reached.
@@ -350,14 +225,7 @@ public final class CodeCompletionCore {
 
     Set<Integer> result = new LinkedHashSet<>();
 
-    Map<Integer, FollowSetsHolder> setsPerState =
-        FOLLOW_SETS.computeIfAbsent(
-            new FollowSetsKey(atn, ignoredTokens), k -> new ConcurrentHashMap<>());
-    FollowSetsHolder followSets = setsPerState.get(startState.stateNumber);
-    if (followSets == null) {
-      followSets = determineFollowSets(startState, atn.ruleToStopState[startState.ruleIndex]);
-      setsPerState.put(startState.stateNumber, followSets);
-    }
+    FollowSetsHolder followSets = follow.of(startState);
 
     int startTokenIndex = tokens.get(tokenListIndex).getTokenIndex();
     callStack.add(new RuleWithStartToken(startTokenIndex, startState.ruleIndex));
@@ -433,7 +301,7 @@ public final class CodeCompletionCore {
             }
           }
           case Transition.PREDICATE -> {
-            if (checkPredicate((PredicateTransition) transition)) {
+            if (follow.checkPredicate((PredicateTransition) transition)) {
               statePipeline.add(new PipelineEntry(transition.target, current.tokenListIndex()));
             }
           }
@@ -479,7 +347,7 @@ public final class CodeCompletionCore {
                     continue;
                   }
                   List<Integer> following =
-                      hasTokenSequence ? getFollowingTokens(transition) : List.of();
+                      hasTokenSequence ? follow.getFollowingTokens(transition) : List.of();
                   List<Integer> existing = candidates.tokens.get(candidate);
                   candidates.tokens.put(
                       candidate,

@@ -52,6 +52,21 @@ class TransitionsGrammarTest {
   }
 
   @Test
+  void falsePredicateAtRuleStartLeavesItsAlternativeOut() {
+    var parser = parser("");
+    parser.allowBeta = false;
+    // Follow sets are cached per parser and ignored tokens, with the predicates as they were when
+    // first computed; ignoring DELTA gives this test a cache entry of its own.
+    var core = new CodeCompletionCore(parser);
+    core.setIgnoredTokens(Set.of(TransitionsLexer.DELTA));
+    assertEquals(
+        Set.of(TransitionsLexer.GAMMA),
+        core.collectCandidatesFromRule(0, TransitionsParser.RULE_startsWithPredicate)
+            .tokens
+            .keySet());
+  }
+
+  @Test
   void wildcardAtCaretOffersEveryToken() {
     assertEquals(ALL, candidates(parser("alpha "), 1, TransitionsParser.RULE_wildcard));
   }

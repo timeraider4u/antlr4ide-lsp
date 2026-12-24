@@ -22,9 +22,10 @@
   },
   "overrides": [
     {
-      // node:test runs the promises that test() returns; they are not awaited by design.
+      // node:test runs the promises that test() returns; they are not awaited by design. The
+      // tests hand fakes to the library in place of VS Code's objects, which takes a cast.
       "files": ["test/*.test.ts"],
-      "rules": { "typescript/no-floating-promises": "off" }
+      "rules": { "typescript/no-floating-promises": "off", "typescript/no-unsafe-type-assertion": "off" }
     }
   ],
   "ignorePatterns": ["dist/**"]

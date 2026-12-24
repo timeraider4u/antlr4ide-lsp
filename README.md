@@ -54,6 +54,16 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
 
 `npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, go to definition, references and rename in the C grammar, go to definition in a `Kbuild` file, and the outline of a kernel `.cmd` file. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
 
+## Conventions
+
+- **At most 400 lines per code file.** It is a target to split files by, not a count to squeeze into: a file that
+  grows past it is split along its parts. `./gradlew build` checks it for every code file (Java, Kotlin, Gradle
+  scripts, TypeScript, grammars, templates), and Checkstyle and oxlint check it again for Java and TypeScript. The few
+  exceptions, such as grammars copied unchanged from elsewhere, are listed with their reason in
+  `config/file-length-exceptions.txt`.
+- Methods of at most 60 lines and a cyclomatic complexity of at most 15, in Java and TypeScript alike (Checkstyle and
+  oxlint); in Java also at most 7 parameters.
+
 ## Make a language pack
 
 A pack is a `.g4` grammar plus a small config file, `<Name>.antlr4ide.json`. The generator writes the rest:

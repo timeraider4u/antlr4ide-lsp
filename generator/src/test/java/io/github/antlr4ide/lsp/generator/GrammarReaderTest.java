@@ -120,4 +120,43 @@ class GrammarReaderTest {
     assertEquals("Main", model.name());
     assertTrue(model.rule("item").isPresent());
   }
+
+  @Test
+  void importWithALabel(@TempDir Path dir) throws IOException {
+    // import S = Shared; names the grammar Shared, like import Shared;.
+    Path main =
+        Files.writeString(
+            dir.resolve("Labelled.g4"),
+            "grammar Labelled;\nimport S = Shared;\nprog : item* EOF ;\nID : [a-z]+ ;\n");
+    Path shared =
+        Files.writeString(dir.resolve("Shared.g4"), "parser grammar Shared;\nitem : ID ;\n");
+    GrammarModel model = new GrammarReader().read(List.of(main, shared));
+    assertEquals("Labelled", model.name());
+  }
+
+  @Test
+  void parserGrammarWithOneLexerAndNoTokenVocab(@TempDir Path dir) throws IOException {
+    Path lexer =
+        Files.writeString(dir.resolve("WordsLexer.g4"), "lexer grammar WordsLexer;\nW : 'w' ;\n");
+    Path parser =
+        Files.writeString(
+            dir.resolve("WordsParser.g4"), "parser grammar WordsParser;\nstart : ;\n");
+    assertEquals("WordsLexer", new GrammarReader().read(List.of(parser, lexer)).lexerClass());
+  }
+
+  @Test
+  void parserGrammarWithTwoLexersAndNoTokenVocab(@TempDir Path dir) throws IOException {
+    Path one =
+        Files.writeString(dir.resolve("OneLexer.g4"), "lexer grammar OneLexer;\nW : 'w' ;\n");
+    Path two =
+        Files.writeString(dir.resolve("TwoLexer.g4"), "lexer grammar TwoLexer;\nV : 'v' ;\n");
+    Path parser =
+        Files.writeString(
+            dir.resolve("WordsParser.g4"), "parser grammar WordsParser;\nstart : ;\n");
+    var e =
+        assertThrows(
+            GeneratorException.class, () -> new GrammarReader().read(List.of(parser, one, two)));
+    assertTrue(
+        e.getMessage().contains("needs a tokenVocab option or one lexer grammar"), e.getMessage());
+  }
 }

@@ -141,6 +141,17 @@ class MainTest {
   }
 
   @Test
+  void fileSystemErrorsAreReported(@TempDir Path dir) throws IOException {
+    Path config = ClientTest.letPack(dir, "let", "[\"*.let\"]");
+    // The client folder cannot be made inside a file.
+    Path blocked = Files.writeString(dir.resolve("blocked"), "");
+    Run run =
+        run("client", "vscode", "--dir", blocked.resolve("client").toString(), config.toString());
+    assertEquals(Main.FAILED, run.status());
+    assertTrue(run.err().startsWith("error: "), run.err());
+  }
+
+  @Test
   void missingGrammarFile(@TempDir Path dir) {
     Path missing = dir.resolve("Missing.g4");
     Run run = run("generate", "--out", dir.toString(), missing.toString());

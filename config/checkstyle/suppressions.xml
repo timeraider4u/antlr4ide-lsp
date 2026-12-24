@@ -2,8 +2,9 @@
 <!DOCTYPE suppressions PUBLIC "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
         "https://checkstyle.org/dtds/suppressions_1_2.dtd">
 <suppressions>
-    <!-- Ported from antlr4-c3 (decision 16): kept close to upstream so its fixes can be compared. -->
-    <suppress files="[\\/]completion[\\/]CodeCompletionCore\.java$" checks=".*"/>
+    <!-- Ported from antlr4-c3 (decision 16): kept close to upstream so its fixes can be compared.
+         The file length limit still holds: the port is split into two files for it. -->
+    <suppress files="[\\/]completion[\\/](CodeCompletionCore|FollowSets)\.java$" checks="^(?!FileLength).*$"/>
     <!-- antlr4-c3's tests, ported one to one with the port above. -->
     <suppress files="[\\/]completion[\\/](Whitebox|Cpp14|Expr)GrammarTest\.java$" checks="MethodLength"/>
     <!-- From grammars-v4, only a package line added. -->

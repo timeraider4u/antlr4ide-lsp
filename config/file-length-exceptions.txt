@@ -1,0 +1,9 @@
+# Code files allowed over the 400-line limit, one path per line, each with its reason above it.
+# The limit is the convention for every code file (see README, Conventions); keep this list short.
+
+# From grammars-v4, unchanged, so updates can be copied over as they are.
+pack-antlr4/src/main/antlr/ANTLRv4Lexer.g4
+pack-antlr4/src/main/antlr/ANTLRv4Parser.g4
+
+# The C++ 14 grammar of antlr4-c3's tests, unchanged, for the ported completion tests.
+core/src/test/antlr/CPP14.g4
