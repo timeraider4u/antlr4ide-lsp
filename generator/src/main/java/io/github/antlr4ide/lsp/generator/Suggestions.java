@@ -13,7 +13,8 @@ import java.util.regex.Pattern;
 /**
  * Candidate definitions and references, found from rule names. A grammar cannot say whether a name
  * is defined or used, so these are only printed for a person to check; they never enter the config
- * file by themselves.
+ * file by themselves. Where a rule's name and its shape disagree, nothing is suggested: an entry
+ * left out is added by hand, while a wrong one misleads.
  */
 final class Suggestions {
 
@@ -44,7 +45,10 @@ final class Suggestions {
         + ConfigJson.entries(definitions, references);
   }
 
-  /** Rules named like {@code varDecl} or {@code ruleSpec} that hold a name. */
+  /**
+   * Rules named like {@code varDecl} or {@code ruleSpec} that hold a name. A rule that is only a
+   * token, such as {@code terminalDef : TOKEN_REF elementOptions?}, is a use despite its name.
+   */
   static List<DefinitionSpec> definitions(GrammarModel model) {
     return new Suggestions(model).definitions();
   }
@@ -58,7 +62,9 @@ final class Suggestions {
     var definitions = new ArrayList<DefinitionSpec>();
     for (ParserRule rule : model.rules()) {
       List<String> names = names(rule);
-      if (DEFINITION_RULE.matcher(rule.name()).matches() && !names.isEmpty()) {
+      if (DEFINITION_RULE.matcher(rule.name()).matches()
+          && !names.isEmpty()
+          && !rule.oneTokenPerAlt()) {
         definitions.add(new DefinitionSpec(rule.name(), names, kind(rule.name()), null, false));
       }
     }

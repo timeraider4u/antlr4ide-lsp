@@ -10,9 +10,15 @@ import java.util.List;
  * @param tokenRefs the tokens it uses by name, in order of first use, {@code EOF} included
  * @param singleTokenAlts the tokens that make up a whole alternative on their own, as {@code ID} in
  *     {@code expr : ID | NUMBER}
+ * @param oneTokenPerAlt whether every alternative is one token apart from optional parts, as in
+ *     {@code terminalDef : TOKEN_REF elementOptions? | STRING_LITERAL elementOptions?}
  */
 public record ParserRule(
-    String name, List<String> ruleRefs, List<String> tokenRefs, List<String> singleTokenAlts) {
+    String name,
+    List<String> ruleRefs,
+    List<String> tokenRefs,
+    List<String> singleTokenAlts,
+    boolean oneTokenPerAlt) {
 
   public ParserRule {
     ruleRefs = List.copyOf(ruleRefs);
