@@ -56,4 +56,9 @@ class TemplatesTest {
         IllegalArgumentException.class,
         () -> Templates.render("test.stg", "entry", Map.of("other", 1)));
   }
+
+  @Test
+  void versionsOfTheBuild() {
+    assertTrue(Templates.versions().containsKey("antlrVersion"));
+  }
 }

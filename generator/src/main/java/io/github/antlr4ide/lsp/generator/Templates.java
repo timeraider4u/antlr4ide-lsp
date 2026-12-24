@@ -2,21 +2,17 @@ package io.github.antlr4ide.lsp.generator;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.lang.reflect.RecordComponent;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import org.stringtemplate.v4.AutoIndentWriter;
 import org.stringtemplate.v4.Interpreter;
 import org.stringtemplate.v4.ModelAdaptor;
 import org.stringtemplate.v4.ST;
-import org.stringtemplate.v4.STErrorListener;
 import org.stringtemplate.v4.STGroupFile;
+import org.stringtemplate.v4.misc.ErrorBuffer;
 import org.stringtemplate.v4.misc.STMessage;
 import org.stringtemplate.v4.misc.STNoSuchPropertyException;
 
@@ -36,40 +32,27 @@ final class Templates {
    * @throws IllegalStateException if the group or the template has an error
    */
   static String render(String groupFile, String template, Map<String, ?> attributes) {
-    URL url = Templates.class.getResource(groupFile);
-    if (url == null) {
-      throw new IllegalStateException("missing template group " + groupFile);
-    }
     var errors = new Errors();
-    var group = new STGroupFile(url, StandardCharsets.UTF_8.name(), '%', '%');
+    var group = new STGroupFile(resource(groupFile), StandardCharsets.UTF_8.name(), '%', '%');
     group.setListener(errors);
     group.registerModelAdaptor(Record.class, new RecordAdaptor());
     ST st = group.getInstanceOf(template);
     if (st == null) {
-      errors.messages.add("no template " + template);
-      throw errors.failure(groupFile);
+      throw failure(groupFile, "no template " + template, errors);
     }
     attributes.forEach(st::add);
-    var text = new StringWriter();
-    // The same line ends on every platform, so that generated files do not differ.
-    try {
-      st.write(new AutoIndentWriter(text, "\n"));
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
+    String text = st.render();
+    if (!errors.errors.isEmpty()) {
+      throw failure(groupFile, "template errors", errors);
     }
-    if (!errors.messages.isEmpty()) {
-      throw errors.failure(groupFile);
-    }
-    return text.toString();
+    // StringTemplate ends lines as the platform does; generated files are the same everywhere.
+    return text.replace(System.lineSeparator(), "\n");
   }
 
   /** The generator's own version and the ANTLR version it was built with. */
   static Properties versions() {
     var properties = new Properties();
-    try (InputStream in = Templates.class.getResourceAsStream("generator.properties")) {
-      if (in == null) {
-        throw new IOException("missing resource generator.properties");
-      }
+    try (InputStream in = resource("generator.properties").openStream()) {
       properties.load(in);
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -77,32 +60,26 @@ final class Templates {
     return properties;
   }
 
-  private static final class Errors implements STErrorListener {
-
-    private final List<String> messages = new ArrayList<>();
-
-    @Override
-    public void compileTimeError(STMessage msg) {
-      messages.add(msg.toString());
+  private static URL resource(String name) {
+    URL url = Templates.class.getResource(name);
+    if (url == null) {
+      throw new IllegalStateException("missing resource " + name);
     }
+    return url;
+  }
+
+  private static IllegalStateException failure(String groupFile, String what, ErrorBuffer errors) {
+    var text = new StringBuilder(groupFile).append(": ").append(what);
+    errors.errors.forEach(message -> text.append("; ").append(message));
+    return new IllegalStateException(text.toString());
+  }
+
+  /** All of StringTemplate's errors: its own {@link ErrorBuffer} drops unknown properties. */
+  private static final class Errors extends ErrorBuffer {
 
     @Override
     public void runTimeError(STMessage msg) {
-      messages.add(msg.toString());
-    }
-
-    @Override
-    public void IOError(STMessage msg) {
-      messages.add(msg.toString());
-    }
-
-    @Override
-    public void internalError(STMessage msg) {
-      messages.add(msg.toString());
-    }
-
-    IllegalStateException failure(String groupFile) {
-      return new IllegalStateException(groupFile + ": " + String.join("; ", messages));
+      errors.add(msg);
     }
   }
 
