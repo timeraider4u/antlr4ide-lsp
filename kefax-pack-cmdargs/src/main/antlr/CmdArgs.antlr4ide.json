@@ -1,0 +1,16 @@
+{
+  "id": "cmdargs",
+  "filePatterns": ["*.cmd"],
+  "startRule": "file",
+  "highlights": {
+    "KW_DEFINE": "keyword",
+    "KW_INCDIR": "keyword",
+    "KW_OUTPUT": "keyword",
+    "KW_LANG": "keyword",
+    "ID": "none"
+  },
+  "definitions": [
+    { "rule": "assignment", "name": ["ID", "KW_VAR"], "kind": "variable" },
+    { "rule": "target", "name": ["ID", "KW_VAR"], "kind": "function" }
+  ]
+}

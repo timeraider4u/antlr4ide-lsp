@@ -17,6 +17,8 @@ dependencies {
     jacocoAggregation(project(":generator"))
     jacocoAggregation(project(":pack-antlr4"))
     jacocoAggregation(project(":kefax-pack-dotconfig"))
+    jacocoAggregation(project(":kefax-pack-kbuild"))
+    jacocoAggregation(project(":kefax-pack-cmdargs"))
 }
 
 reporting {

@@ -1,0 +1,18 @@
+1:1 comment # SPDX-License-Identifier: GPL-2.0
+2:1 comment #
+3:1 comment # Makefile for the console drivers.
+4:1 comment #
+6:1 keyword obj-y
+6:7 operator +
+6:8 operator =
+7:1 keyword obj-m
+7:7 operator :
+7:8 operator =
+8:1 keyword obj-
+8:5 operator $
+8:29 operator +
+8:30 operator =
+9:1 keyword obj-
+9:5 operator $
+9:35 operator +
+9:36 operator =

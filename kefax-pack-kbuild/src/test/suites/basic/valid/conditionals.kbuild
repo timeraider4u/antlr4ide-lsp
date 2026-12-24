@@ -1,0 +1,13 @@
+ifeq ($(CONFIG_FB_TILEBLITTING),y)
+obj-$(CONFIG_FRAMEBUFFER_CONSOLE) += tileblit.o
+else
+obj-y += nottiled.o
+endif
+
+ifneq ($(CONFIG_SMP),y)
+	obj-y += up.o
+endif
+
+ifndef CONFIG_FOO
+obj-m += foo.o
+endif

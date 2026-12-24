@@ -1,0 +1,2 @@
+ifeq ($(CONFIG_X),y)
+obj-y += x.o

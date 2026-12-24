@@ -1,0 +1,4 @@
+obj-y += a.o \
+	b.o \
+	c.o
+objs := $(addprefix $(obj)/,$(names))

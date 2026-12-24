@@ -1,0 +1,16 @@
+1:1 keyword obj-
+1:5 operator $
+1:29 operator +
+1:30 operator =
+2:1 keyword obj-
+2:5 operator $
+2:35 operator +
+2:36 operator =
+3:1 keyword ifeq
+3:7 operator $
+3:33 keyword y
+4:1 keyword obj-
+4:5 operator $
+4:35 operator +
+4:36 operator =
+5:1 keyword endif
