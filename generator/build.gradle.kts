@@ -30,7 +30,6 @@ fun placeholder(npmName: String) = "npm_" + npmName.replace(Regex("[^A-Za-z0-9]+
 
 val versions = buildMap {
     put("version", project.version.toString())
-    put("antlrVersion", libs.versions.antlr.get())
     val vscode = npmPackage(vscodePackage)
     @Suppress("UNCHECKED_CAST")
     val devDependencies = vscode["devDependencies"] as Map<String, String>

@@ -4,6 +4,10 @@
 plugins {
     base
     id("jacoco-report-aggregation")
+    // Loaded here once, so that every project shares their classes (Spotless's build service needs
+    // that) whether it applies them through a convention or next to the pack plug-in.
+    id("antlr4ide.java-module") apply false
+    id("io.github.antlr4ide.pack") apply false
 }
 
 jacoco {
@@ -87,4 +91,9 @@ val checkFileLength = tasks.register("checkFileLength") {
 
 tasks.check {
     dependsOn(checkFileLength)
+}
+
+// The plug-in is a build of its own (gradle-plugin/): its tests and checks run with this one.
+tasks.check {
+    dependsOn(gradle.includedBuild("gradle-plugin").task(":check"))
 }
