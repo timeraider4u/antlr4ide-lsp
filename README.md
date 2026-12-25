@@ -18,6 +18,7 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
 | `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and editor clients for packs |
+| `gradle-plugin/` | `io.github.antlr4ide.pack` (Gradle plug-in) | Builds a pack with the generator: base class on every build, scaffold on demand |
 | `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension for every pack in this repository, on `vscode-client` |
 | `pack-antlr4/` | `antlr4ide-lsp-pack-antlr4` | Pack for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
@@ -66,7 +67,57 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
 
 ## Make a language pack
 
-A pack is a `.g4` grammar plus a small config file, `<Name>.antlr4ide.json`. The generator writes the rest:
+A pack is a `.g4` grammar plus a small config file, `<Name>.antlr4ide.json`, in `src/main/antlr`. The Gradle plug-in
+`io.github.antlr4ide.pack` builds the rest. A pack's whole build file:
+
+```kotlin
+plugins {
+    id("io.github.antlr4ide.pack") version "0.1.0"
+}
+
+repositories {
+    mavenCentral()
+}
+
+antlr4ide {                          // all optional
+    packageName = "com.example.calc" // when the grammars have no @header package
+    server = true                    // assemble also builds build/libs/<project>-server.jar
+    clients = listOf("vscode")       // editor clients for antlr4ideScaffold to write
+}
+```
+
+How the parts fit together, from the files you write (left) to the server that uses the pack:
+
+```mermaid
+flowchart LR
+    grammar["CalcLexer.g4<br/>CalcParser.g4"]
+    config["Calc.antlr4ide.json<br/>id, file patterns, start rule,<br/>definitions, references"]
+    antlr["ANTLR<br/>generateGrammarSource"]
+    generator["generator<br/>antlr4ideGenerate"]
+    parser["CalcLexer, CalcParser"]
+    base["CalcPackBase<br/>generated on every build"]
+    pack["CalcPack extends CalcPackBase<br/>yours, for what JSON cannot say"]
+    server["antlr4ide-lsp server<br/>loads the pack through<br/>META-INF/services and serves<br/>files that match its patterns"]
+    grammar --> antlr --> parser
+    grammar --> generator
+    config --> generator --> base
+    parser --> base --> pack --> server
+```
+
+The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
+and runs the tests on JUnit 5. Two tasks run the generator:
+
+- `antlr4ideGenerate` writes `<Id>PackBase` from the grammars and the config file. It runs on every build, so a
+  change to the grammar or the config file is picked up without editing anything.
+- `gradle antlr4ideScaffold` writes what people edit, only where it is missing: the config file, the pack class, its
+  service entry, the test class, an empty first suite and the clients. `gradle antlr4ideScaffold --force` overwrites
+  them, for that run only; it is never a setting, so no build wipes edited files.
+
+The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
+literals; the file lists only exceptions. Definitions and references are always written by hand: `antlr4ideScaffold`
+and the generator's `--explain` print candidates to paste.
+
+The generator also runs on its own, without Gradle:
 
 ```sh
 ./gradlew :generator:installDist
@@ -77,11 +128,11 @@ $gen generate --explain --out build/gen my-pack/src/main/antlr/*.g4   # what the
 $gen client vscode --dir my-vscode my-pack/src/main/antlr/My.antlr4ide.json   # a VS Code extension for it
 ```
 
-The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
-literals; the file lists only exceptions. Definitions and references are always written by hand: `scaffold` and
-`--explain` print candidates to paste. The scaffolded build runs `generate` on every build, so a change to the grammar
-is picked up without editing anything. Files written by `scaffold` and `client` are skipped when they exist, unless
-`--force` is given.
+Files written by `scaffold` and `client` are skipped when they exist, unless `--force` is given.
+
+The plug-in and the artifacts it adds are published with the first release (phase 5 of the plan). Until then they
+exist only in this repository, whose own packs are built with the plug-in from `gradle-plugin/`, included in
+`settings.gradle.kts`.
 
 ## Licence
 

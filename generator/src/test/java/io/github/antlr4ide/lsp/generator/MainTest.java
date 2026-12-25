@@ -173,6 +173,7 @@ class MainTest {
         "scaffold --explain x.g4              | --explain only applies to generate",
         "scaffold --out o x.g4                | --out only applies to generate",
         "scaffold --name n x.g4               | --name only applies to client",
+        "client vscode --no-build-file c.json | --no-build-file only applies to scaffold",
         "client --dir d vscode c.json         | client needs an editor, such as: client vscode",
         "client vscode --prefix p --bundle c  | --bundle only applies to scaffold",
         "client vscode --client vscode c.json | --client only applies to scaffold",

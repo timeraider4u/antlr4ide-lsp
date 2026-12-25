@@ -59,6 +59,7 @@ class TemplatesTest {
 
   @Test
   void versionsOfTheBuild() {
-    assertTrue(Templates.versions().containsKey("antlrVersion"));
+    assertTrue(Templates.versions().containsKey("version"));
+    assertTrue(Templates.versions().containsKey("npm.typescript"));
   }
 }

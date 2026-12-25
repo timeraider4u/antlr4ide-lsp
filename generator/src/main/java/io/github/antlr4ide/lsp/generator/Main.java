@@ -75,7 +75,8 @@ public final class Main {
             line.libs(),
             line.has("--bundle"),
             line.has("--force"),
-            line.clients());
+            line.clients(),
+            !line.has("--no-build-file"));
     Generator.ScaffoldResult result = new Generator().scaffold(request);
     result.report().forEach(out::println);
     out.println();

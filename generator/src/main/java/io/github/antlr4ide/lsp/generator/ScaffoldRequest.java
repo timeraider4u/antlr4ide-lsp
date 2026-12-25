@@ -11,9 +11,11 @@ import java.util.List;
  * @param packageName the Java package, or {@code null} for the one in the grammar's {@code @header}
  * @param libs extra Java files the grammar needs, such as a lexer superclass; copied into the
  *     package
- * @param bundle whether the build file gets a task for a runnable server jar
+ * @param bundle whether the build file asks for a runnable server jar
  * @param force whether files written before are overwritten
  * @param clients editor clients to write too, such as {@code vscode}, each in a folder of that name
+ * @param buildFile whether to write {@code build.gradle.kts}; not when the Gradle plug-in runs the
+ *     scaffold, since the build file is the one that applies it
  */
 public record ScaffoldRequest(
     List<Path> grammars,
@@ -22,7 +24,8 @@ public record ScaffoldRequest(
     List<Path> libs,
     boolean bundle,
     boolean force,
-    List<String> clients) {
+    List<String> clients,
+    boolean buildFile) {
 
   public ScaffoldRequest {
     grammars = List.copyOf(grammars);
@@ -38,6 +41,6 @@ public record ScaffoldRequest(
       List<Path> libs,
       boolean bundle,
       boolean force) {
-    this(grammars, projectDir, packageName, libs, bundle, force, List.of());
+    this(grammars, projectDir, packageName, libs, bundle, force, List.of(), true);
   }
 }

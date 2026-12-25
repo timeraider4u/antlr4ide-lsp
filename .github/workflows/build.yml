@@ -47,7 +47,8 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml
+          # The plug-in is a build of its own, so it has a report of its own.
+          files: build/reports/jacoco/testCodeCoverageReport/testCodeCoverageReport.xml,gradle-plugin/build/reports/jacoco/test/jacocoTestReport.xml
           disable_search: true
           fail_ci_if_error: true
 

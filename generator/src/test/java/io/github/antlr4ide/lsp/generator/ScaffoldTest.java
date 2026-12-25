@@ -61,10 +61,14 @@ class ScaffoldTest {
             dir, "src/main/resources/META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack"));
     String build = read(dir, "build.gradle.kts");
     // The grammar's @header sets the package, so neither ANTLR nor the generator is told.
-    assertTrue(build.contains("arguments.addAll(listOf(\"-visitor\", \"-no-listener\"))"), build);
-    assertTrue(build.contains("args(\"generate\", \"--out\", out.get().asFile.path)"), build);
-    assertFalse(build.contains("{{"), build);
-    assertFalse(build.contains("serverJar"), build);
+    assertTrue(
+        build.contains(
+            "    id(\"io.github.antlr4ide.pack\") version \""
+                + Templates.versions().getProperty("version")
+                + "\"\n"),
+        build);
+    // Nothing to set: no antlr4ide block.
+    assertFalse(build.contains("antlr4ide {"), build);
     assertTrue(
         read(dir, "src/test/java/com/example/calc/CalcPackTest.java").contains("new CalcPack()"));
   }
@@ -77,10 +81,8 @@ class ScaffoldTest {
     assertEquals(
         "// a lexer superclass\n", read(project, "src/main/java/com/example/let/LetBase.java"));
     String build = read(project, "build.gradle.kts");
-    assertTrue(build.contains("\"-no-listener\", \"-package\", \"com.example.let\""), build);
-    assertTrue(build.contains("\"--package\", \"com.example.let\""), build);
-    assertTrue(build.contains("val serverJar by tasks.registering(Jar::class)"), build);
-    assertTrue(build.contains("let-server.jar"), build);
+    assertTrue(build.contains("    packageName = \"com.example.let\"\n"), build);
+    assertTrue(build.contains("    server = true\n"), build);
   }
 
   @Test
@@ -127,5 +129,25 @@ class ScaffoldTest {
     assertThrows(
         UncheckedIOException.class,
         () -> scaffold(TestGrammars.let(), file, "com.example.let", List.of(), false, false));
+  }
+
+  @Test
+  void noBuildFileWhenThePluginRunsTheScaffold(@TempDir Path dir) throws IOException {
+    var request =
+        new ScaffoldRequest(
+            TestGrammars.calc(), dir, null, List.of(), false, false, List.of(), false);
+    List<String> report = new Generator().scaffold(request).report();
+    assertFalse(Files.exists(dir.resolve("build.gradle.kts")));
+    assertTrue(
+        report.stream().noneMatch(line -> line.contains("build.gradle.kts")), report.toString());
+    assertTrue(Files.exists(dir.resolve("src/main/antlr/Calc.antlr4ide.json")));
+    assertTrue(Files.exists(dir.resolve("src/test/suites/calc/valid/.gitkeep")));
+  }
+
+  @Test
+  void noEmptySuiteWhenThePackHasSuites(@TempDir Path dir) throws IOException {
+    Files.createDirectories(dir.resolve("src/test/suites/basic/valid"));
+    scaffold(TestGrammars.calc(), dir, null, List.of(), false, false);
+    assertFalse(Files.exists(dir.resolve("src/test/suites/calc")));
   }
 }

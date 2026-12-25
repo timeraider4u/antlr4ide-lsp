@@ -1,9 +1,9 @@
 package io.github.antlr4ide.lsp.generator;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 
 /**
  * Writes the files of a new pack project that people edit: the config file, the pack class, the
@@ -58,35 +58,35 @@ final class Scaffolder {
                 "configFile", configFile,
                 "packClass", packClass)));
     files.write(dir.resolve(SERVICE_FILE), packageName + "." + packClass + "\n");
-    Properties versions = Templates.versions();
-    // A package the grammar does not set in its @header is passed to ANTLR and the generator.
-    boolean passPackage = !packageName.equals(model.headerPackage());
-    files.write(
-        dir.resolve("build.gradle.kts"),
-        scaffold(
-            "buildGradle",
-            Map.of(
-                "version",
-                versions.getProperty("version"),
-                "antlrVersion",
-                versions.getProperty("antlrVersion"),
-                "passPackage",
-                passPackage,
-                "quotedPackage",
-                JavaNames.quote(packageName),
-                "basePackClass",
-                basePackClass,
-                "configFile",
-                configFile,
-                "bundle",
-                request.bundle(),
-                "id",
-                id)));
+    if (request.buildFile()) {
+      // A package the grammar does not set in its @header is passed to ANTLR and the generator.
+      boolean passPackage = !packageName.equals(model.headerPackage());
+      files.write(
+          dir.resolve("build.gradle.kts"),
+          scaffold(
+              "buildGradle",
+              Map.of(
+                  "version",
+                  Templates.versions().getProperty("version"),
+                  "passPackage",
+                  passPackage,
+                  "quotedPackage",
+                  JavaNames.quote(packageName),
+                  "basePackClass",
+                  basePackClass,
+                  "configFile",
+                  configFile,
+                  "bundle",
+                  request.bundle())));
+    }
     Path testDir = dir.resolve("src/test/java").resolve(JavaNames.packagePath(packageName));
     files.write(
         testDir.resolve(packClass + "Test.java"),
         scaffold("packTest", Map.of("packageName", packageName, "packClass", packClass)));
-    files.write(dir.resolve("src/test/suites/" + id + "/valid/.gitkeep"), "");
+    // An empty first suite, unless the pack has suites already.
+    if (!Files.isDirectory(dir.resolve("src/test/suites"))) {
+      files.write(dir.resolve("src/test/suites/" + id + "/valid/.gitkeep"), "");
+    }
     return files.report();
   }
 

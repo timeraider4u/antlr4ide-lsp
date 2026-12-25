@@ -20,7 +20,8 @@ import java.util.Set;
  * @param clients every {@code --client}
  * @param name {@code --name}, or {@code null}
  * @param prefix {@code --prefix}, or {@code null}
- * @param flags {@code --force}, {@code --bundle} and {@code --explain} as given
+ * @param flags {@code --force}, {@code --bundle}, {@code --explain} and {@code --no-build-file} as
+ *     given
  */
 record CommandLine(
     String command,
@@ -59,7 +60,9 @@ record CommandLine(
         --dir <dir>       scaffold, client: the project folder (default: the current folder).
         --lib <file>      scaffold: an extra Java file the grammar needs, such as
                           LexerAdaptor.java. May be repeated.
-        --bundle          scaffold: add a task that builds a runnable server jar.
+        --bundle          scaffold: the build file also builds a runnable server jar.
+        --no-build-file   scaffold: write no build.gradle.kts, as when the Gradle plug-in
+                          antlr4ideScaffold runs it.
         --client vscode   scaffold: also write a VS Code client in the folder vscode/.
         --name <name>     client: the extension's name (default: <first id>-vscode).
         --prefix <word>   client: the prefix of its commands and settings, such as
@@ -67,7 +70,8 @@ record CommandLine(
         --force           scaffold, client: overwrite files that exist.
       """;
 
-  private static final Set<String> FLAGS = Set.of("--force", "--bundle", "--explain");
+  private static final Set<String> FLAGS =
+      Set.of("--force", "--bundle", "--explain", "--no-build-file");
   private static final Set<String> COMMANDS = Set.of("generate", "scaffold", "client");
 
   boolean has(String flag) {
@@ -111,6 +115,7 @@ record CommandLine(
     only("generate", out != null, "--out");
     only("generate", has("--explain"), "--explain");
     only("scaffold", has("--bundle"), "--bundle");
+    only("scaffold", has("--no-build-file"), "--no-build-file");
     only("scaffold", !libs.isEmpty(), "--lib");
     only("scaffold", !clients.isEmpty(), "--client");
     only("client", name != null, "--name");
