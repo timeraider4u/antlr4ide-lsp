@@ -25,8 +25,11 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `kefax-pack-dotconfig/` | not published | Pack for Linux kernel `.config` files |
 | `kefax-pack-kbuild/` | not published | Pack for Linux kernel `Kbuild` files |
 | `kefax-pack-cmdargs/` | not published | Pack for Linux kernel `.cmd` files (the saved compiler command lines) |
+| `kefax-lsp/` | not published | The kefax language server: the core and the three kernel packs in one runnable jar |
 
-The three `kefax-pack-*` packs belong to [kefax](https://github.com/timeraider4u/kefax) and move there later.
+The three `kefax-pack-*` packs and `kefax-lsp` belong to [kefax](https://github.com/timeraider4u/kefax) and move there
+later. Each pack stays a project of its own; `kefax-lsp/build.gradle.kts` is the one place that says which packs kefax
+ships, and builds them into `kefax-lsp/build/libs/kefax-lsp-server.jar` (`java -jar` runs it).
 
 The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
 
@@ -111,7 +114,10 @@ and runs the tests on JUnit 5. Two tasks run the generator:
   change to the grammar or the config file is picked up without editing anything.
 - `gradle antlr4ideScaffold` writes what people edit, only where it is missing: the config file, the pack class, its
   service entry, the test class, an empty first suite and the clients. `gradle antlr4ideScaffold --force` overwrites
-  them, for that run only; it is never a setting, so no build wipes edited files.
+  them, for that run only. The plug-in never runs the scaffold by itself and has no `antlr4ide` setting for force, so
+  no build wipes edited files. Forcing it for every run (`tasks.antlr4ideScaffold { force = true }`) is possible, but
+  it brings nothing up to date that `antlr4ideGenerate` does not already: it only resets these files to their first
+  guess, without the hand-written definitions and references.
 
 The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
 literals; the file lists only exceptions. Definitions and references are always written by hand: `antlr4ideScaffold`
