@@ -18,7 +18,8 @@ import java.util.Set;
 
 /**
  * Reads a {@code <Name>.antlr4ide.json} file. Unknown keys and wrong types are errors, so that a
- * typo never goes unnoticed; every problem is reported at once.
+ * typo never goes unnoticed; every problem is reported at once. {@code "definitions": null} and
+ * {@code "references": null} mean the guessed ones; a missing key means the same, with a warning.
  */
 public final class ConfigReader {
 
@@ -39,7 +40,7 @@ public final class ConfigReader {
   public PackConfig read(Path file) {
     if (!Files.exists(file)) {
       throw new GeneratorException(
-          file + ": no config file; the generator's scaffold command writes one");
+          file + ": no config file; scaffold, or generate --write-config, writes one");
     }
     try {
       return parse(file.toString(), Files.readString(file));
@@ -62,6 +63,18 @@ public final class ConfigReader {
     }
     JsonObject top = root.getAsJsonObject();
     json.checkKeys(top, "", TOP_KEYS);
+    var warnings = new ArrayList<String>();
+    for (String key : List.of("definitions", "references")) {
+      if (!top.has(key)) {
+        warnings.add(
+            source
+                + ": "
+                + key
+                + ": missing, so the guessed ones are used; write \""
+                + key
+                + "\": null to say so, or list them");
+      }
+    }
     var config =
         new PackConfig(
             json.string(top, "id"),
@@ -70,9 +83,15 @@ public final class ConfigReader {
             json.strings(top, "completionTriggerCharacters"),
             highlights(json, top),
             definitions(json, top),
-            references(json, top));
+            references(json, top),
+            warnings);
     json.failOnProblems();
     return config;
+  }
+
+  /** Whether the key is missing or {@code null}: the pack then uses the guessed entries. */
+  private static boolean guessed(JsonObject top, String key) {
+    return !top.has(key) || top.get(key).isJsonNull();
   }
 
   private static Map<String, String> highlights(JsonFields json, JsonObject top) {
@@ -90,6 +109,9 @@ public final class ConfigReader {
   }
 
   private static List<DefinitionConfig> definitions(JsonFields json, JsonObject top) {
+    if (guessed(top, "definitions")) {
+      return null;
+    }
     var definitions = new ArrayList<DefinitionConfig>();
     List<JsonObject> items = json.objects(top, "definitions");
     for (int i = 0; i < items.size(); i++) {
@@ -108,6 +130,9 @@ public final class ConfigReader {
   }
 
   private static List<ReferenceConfig> references(JsonFields json, JsonObject top) {
+    if (guessed(top, "references")) {
+      return null;
+    }
     var references = new ArrayList<ReferenceConfig>();
     List<JsonObject> items = json.objects(top, "references");
     for (int i = 0; i < items.size(); i++) {

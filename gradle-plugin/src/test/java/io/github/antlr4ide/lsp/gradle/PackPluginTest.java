@@ -110,11 +110,15 @@ class PackPluginTest {
             .get()
             .getAsFile()
             .getPath();
+    String guesses =
+        project.getLayout().getBuildDirectory().dir("antlr4ide").get().getAsFile().getPath();
     assertEquals(
         List.of(
             "generate",
             "--out",
             out,
+            "--guesses-dir",
+            guesses,
             dir.resolve("src/main/antlr/CalcLexer.g4").toString(),
             dir.resolve("src/main/antlr/CalcParser.g4").toString()),
         arguments(generate));
@@ -139,7 +143,7 @@ class PackPluginTest {
     assertEquals(
         List.of("-visitor", "-no-listener", "-package", "com.example.calc"), antlr.getArguments());
     var generate = (JavaExec) project.getTasks().getByName(PackTasks.GENERATE);
-    assertEquals(List.of("--package", "com.example.calc"), arguments(generate).subList(3, 5));
+    assertEquals(List.of("--package", "com.example.calc"), arguments(generate).subList(5, 7));
   }
 
   @Test
@@ -149,7 +153,7 @@ class PackPluginTest {
     antlr.getArguments().addAll(List.of("-package", "com.example.other"));
     evaluate(project);
     var generate = (JavaExec) project.getTasks().getByName(PackTasks.GENERATE);
-    assertEquals(List.of("--package", "com.example.other"), arguments(generate).subList(3, 5));
+    assertEquals(List.of("--package", "com.example.other"), arguments(generate).subList(5, 7));
   }
 
   @Test

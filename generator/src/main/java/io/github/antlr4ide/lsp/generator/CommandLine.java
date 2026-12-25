@@ -15,13 +15,14 @@ import java.util.Set;
  * @param config {@code --config}, or {@code null}
  * @param packageName {@code --package}, or {@code null}
  * @param out {@code --out}, or {@code null}
+ * @param guessesDir {@code --guesses-dir}, or {@code null}
  * @param dir {@code --dir}, or {@code null}
  * @param libs every {@code --lib}
  * @param clients every {@code --client}
  * @param name {@code --name}, or {@code null}
  * @param prefix {@code --prefix}, or {@code null}
- * @param flags {@code --force}, {@code --bundle}, {@code --explain} and {@code --no-build-file} as
- *     given
+ * @param flags {@code --force}, {@code --bundle}, {@code --explain}, {@code --write-config} and
+ *     {@code --no-build-file} as given
  */
 record CommandLine(
     String command,
@@ -30,6 +31,7 @@ record CommandLine(
     Path config,
     String packageName,
     Path out,
+    Path guessesDir,
     Path dir,
     List<Path> libs,
     List<String> clients,
@@ -46,7 +48,7 @@ record CommandLine(
         generate   Write <Name>PackBase.java from the grammars and the config file. Runs on
                    every build.
         scaffold   Write a new pack project: the config file, the pack class, the build file and
-                   a test class. Files that exist are skipped. Prints suggested definitions.
+                   a test class. Files that exist are skipped. Prints the guessed definitions.
         client     Write an editor client project for one or more packs, given by their config
                    files; the grammars lie next to each. Files that exist are skipped.
 
@@ -56,7 +58,11 @@ record CommandLine(
         --package <name>  The Java package (default: the one in the grammar's @header).
         --out <dir>       generate: the source folder to write to (required).
         --explain         generate: also print the resolved config, guesses included, and
-                          suggested definitions and references.
+                          the guessed definitions and references.
+        --guesses-dir <dir>  generate: the folder for <id>.guesses.json, the guessed
+                          definitions and references (default: --out).
+        --write-config    generate: write the config file first if it is missing, with
+                          the guesses and "definitions": null, "references": null.
         --dir <dir>       scaffold, client: the project folder (default: the current folder).
         --lib <file>      scaffold: an extra Java file the grammar needs, such as
                           LexerAdaptor.java. May be repeated.
@@ -71,7 +77,7 @@ record CommandLine(
       """;
 
   private static final Set<String> FLAGS =
-      Set.of("--force", "--bundle", "--explain", "--no-build-file");
+      Set.of("--force", "--bundle", "--explain", "--write-config", "--no-build-file");
   private static final Set<String> COMMANDS = Set.of("generate", "scaffold", "client");
 
   boolean has(String flag) {
@@ -114,6 +120,8 @@ record CommandLine(
     }
     only("generate", out != null, "--out");
     only("generate", has("--explain"), "--explain");
+    only("generate", guessesDir != null, "--guesses-dir");
+    only("generate", has("--write-config"), "--write-config");
     only("scaffold", has("--bundle"), "--bundle");
     only("scaffold", has("--no-build-file"), "--no-build-file");
     only("scaffold", !libs.isEmpty(), "--lib");
@@ -145,6 +153,7 @@ record CommandLine(
     private Path config;
     private String packageName;
     private Path out;
+    private Path guessesDir;
     private Path dir;
     private String name;
     private String prefix;
@@ -161,6 +170,7 @@ record CommandLine(
           case "--config" -> config = Path.of(value(arg));
           case "--package" -> packageName = value(arg);
           case "--out" -> out = Path.of(value(arg));
+          case "--guesses-dir" -> guessesDir = Path.of(value(arg));
           case "--dir" -> dir = Path.of(value(arg));
           case "--lib" -> libs.add(Path.of(value(arg)));
           case "--client" -> clients.add(value(arg));
@@ -176,6 +186,7 @@ record CommandLine(
           config,
           packageName,
           out,
+          guessesDir,
           dir,
           libs,
           List.copyOf(clients),

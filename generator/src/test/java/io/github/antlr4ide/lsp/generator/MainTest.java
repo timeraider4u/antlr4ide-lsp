@@ -43,9 +43,56 @@ class MainTest {
     assertEquals(0, run.status(), run.err());
     Path baseClass = dir.resolve("com/example/let/LetPackBase.java");
     assertEquals(
-        "wrote " + baseClass + "\nwrote " + dir.resolve("Let.antlr4ide.resolved.json") + "\n",
+        "wrote "
+            + baseClass
+            + "\nwrote "
+            + dir.resolve("Let.antlr4ide.resolved.json")
+            + "\nwrote "
+            + dir.resolve("let.guesses.json")
+            + "\n",
         run.out().replace(System.lineSeparator(), "\n"));
     assertTrue(Files.exists(baseClass));
+  }
+
+  @Test
+  void generateWritesAMissingConfigFile(@TempDir Path dir) throws IOException {
+    Path grammar = Files.copy(Path.of(let()), dir.resolve("Let.g4"));
+    Path guesses = dir.resolve("guesses");
+    Run run =
+        run(
+            "generate",
+            "--write-config",
+            "--guesses-dir",
+            guesses.toString(),
+            "--package",
+            "p",
+            "--out",
+            dir.resolve("out").toString(),
+            grammar.toString());
+    assertEquals(0, run.status(), run.err());
+    assertTrue(run.out().startsWith("wrote " + dir.resolve("Let.antlr4ide.json")), run.out());
+    assertTrue(run.out().contains("wrote " + guesses.resolve("let.guesses.json")), run.out());
+  }
+
+  @Test
+  void generatePrintsNotes(@TempDir Path dir) throws IOException {
+    Path config =
+        Files.writeString(
+            dir.resolve("Let.antlr4ide.json"),
+            "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
+                + " \"definitions\": [], \"references\": []}");
+    Run run =
+        run(
+            "generate",
+            "--config",
+            config.toString(),
+            "--package",
+            "p",
+            "--out",
+            dir.resolve("out").toString(),
+            let());
+    assertEquals(0, run.status(), run.err());
+    assertTrue(run.out().contains("note: Let.antlr4ide.json: guesses that its lists"), run.out());
   }
 
   @Test
@@ -99,7 +146,7 @@ class MainTest {
         run("scaffold", "--dir", dir.toString(), "--package", "com.example.let", "--bundle", let());
     assertEquals(0, run.status(), run.err());
     assertTrue(run.out().contains("wrote " + dir.resolve("build.gradle.kts")), run.out());
-    assertTrue(run.out().contains("Candidate definitions"), run.out());
+    assertTrue(run.out().contains("Guessed definitions"), run.out());
     Run again = run("scaffold", "--dir", dir.toString(), "--package", "com.example.let", let());
     assertTrue(again.out().contains("skipped " + dir.resolve("build.gradle.kts")), again.out());
     Run forced =
@@ -171,6 +218,8 @@ class MainTest {
         "generate --out o --dir d x.g4        | --dir and --force do not apply to generate",
         "generate --out o --lib l x.g4        | --lib only applies to scaffold",
         "scaffold --explain x.g4              | --explain only applies to generate",
+        "scaffold --write-config x.g4         | --write-config only applies to generate",
+        "scaffold --guesses-dir g x.g4        | --guesses-dir only applies to generate",
         "scaffold --out o x.g4                | --out only applies to generate",
         "scaffold --name n x.g4               | --name only applies to client",
         "client vscode --no-build-file c.json | --no-build-file only applies to scaffold",

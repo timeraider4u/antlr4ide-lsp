@@ -76,7 +76,7 @@ class GeneratorTest {
         config,
         "{\"id\": \"let-lang\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
             + " \"definitions\": [{\"rule\": \"letDecl\", \"name\": \"ID\", \"kind\": \"constant\","
-            + " \"each\": true, \"namePattern\": \"\\\"(\\\\w+)\"}]}");
+            + " \"each\": true, \"namePattern\": \"\\\"(\\\\w+)\"}], \"references\": []}");
     Path sources = dir.resolve("src");
     new Generator().generate(new GenerateRequest(TestGrammars.let(), config, LET_PACKAGE, sources));
     Files.writeString(
@@ -111,7 +111,7 @@ class GeneratorTest {
     var e = assertThrows(GeneratorException.class, () -> new Generator().generate(request));
     // The package came from the header: only the missing config file is reported.
     assertEquals(
-        List.of(config + ": no config file; the generator's scaffold command writes one"),
+        List.of(config + ": no config file; scaffold, or generate --write-config, writes one"),
         e.problems());
   }
 
@@ -130,7 +130,7 @@ class GeneratorTest {
     String text = new Generator().explain(TestGrammars.let(), null);
     assertTrue(text.startsWith("Resolved config, guesses included:\n{\n  \"id\": \"let\""), text);
     assertTrue(text.contains("\"LINE_COMMENT\": \"comment\""), text);
-    assertTrue(text.contains("copy what fits into Let.antlr4ide.json"), text);
+    assertTrue(text.contains("while Let.antlr4ide.json says \"definitions\": null"), text);
   }
 
   private static int tokenType(LanguagePack pack, String name) {

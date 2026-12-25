@@ -19,9 +19,10 @@ import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
 /**
- * Checks a config file against the grammar and fills in the guessed highlights. Every problem is
- * reported at once: a name the grammar lacks, an unknown kind or highlight, a reference to a kind
- * that no definition has.
+ * Checks a config file against the grammar and fills in the guessed highlights, and the guessed
+ * definitions and references where the file says {@code null} for them. Every problem is reported
+ * at once: a name the grammar lacks, an unknown kind or highlight, a reference to a kind that no
+ * definition has.
  */
 public final class Resolver {
 
@@ -56,8 +57,14 @@ public final class Resolver {
       }
     }
     Map<TokenInfo, Highlight> highlights = highlights(config.highlights());
-    List<DefinitionSpec> definitions = definitions(config.definitions());
-    List<ReferenceSpec> references = references(config.references(), definitions);
+    boolean definitionsGuessed = config.definitions() == null;
+    List<DefinitionSpec> definitions =
+        definitionsGuessed ? Suggestions.definitions(model) : definitions(config.definitions());
+    boolean referencesGuessed = config.references() == null;
+    List<ReferenceSpec> references =
+        referencesGuessed
+            ? Suggestions.references(model)
+            : references(config.references(), definitions);
     if (!problems.isEmpty()) {
       throw new GeneratorException(problems);
     }
@@ -68,7 +75,9 @@ public final class Resolver {
         config.completionTriggerCharacters(),
         highlights,
         definitions,
-        references);
+        references,
+        definitionsGuessed,
+        referencesGuessed);
   }
 
   private void checkId(String id) {

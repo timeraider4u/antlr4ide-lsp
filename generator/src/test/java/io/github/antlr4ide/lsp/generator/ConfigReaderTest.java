@@ -45,7 +45,31 @@ class ConfigReaderTest {
     assertNull(config.filePatterns());
     assertNull(config.startRule());
     assertTrue(config.highlights().isEmpty());
-    assertTrue(config.definitions().isEmpty());
+    assertNull(config.definitions());
+    assertNull(config.references());
+    assertEquals(
+        List.of(
+            "X.antlr4ide.json: definitions: missing, so the guessed ones are used; write"
+                + " \"definitions\": null to say so, or list them",
+            "X.antlr4ide.json: references: missing, so the guessed ones are used; write"
+                + " \"references\": null to say so, or list them"),
+        config.warnings());
+  }
+
+  @Test
+  void nullDefinitionsAndReferencesMeanTheGuessedOnes() {
+    PackConfig config = parse("{\"definitions\": null, \"references\": null}");
+    assertNull(config.definitions());
+    assertNull(config.references());
+    assertEquals(List.of(), config.warnings());
+  }
+
+  @Test
+  void emptyListsAreKept() {
+    PackConfig config = parse("{\"definitions\": [], \"references\": []}");
+    assertEquals(List.of(), config.definitions());
+    assertEquals(List.of(), config.references());
+    assertEquals(List.of(), config.warnings());
   }
 
   @Test
@@ -118,7 +142,7 @@ class ConfigReaderTest {
     Path file = dir.resolve("X.antlr4ide.json");
     var e = assertThrows(GeneratorException.class, () -> new ConfigReader().read(file));
     assertEquals(
-        List.of(file + ": no config file; the generator's scaffold command writes one"),
+        List.of(file + ": no config file; scaffold, or generate --write-config, writes one"),
         e.problems());
   }
 }

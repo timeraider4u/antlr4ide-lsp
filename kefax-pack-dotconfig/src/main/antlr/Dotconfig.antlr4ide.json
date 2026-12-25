@@ -9,5 +9,6 @@
   "definitions": [
     { "rule": "assignment", "name": "NAME", "kind": "constant" },
     { "rule": "notSet", "name": "NOT_SET", "kind": "constant", "namePattern": "#\\s*(\\w+) is not set" }
-  ]
+  ],
+  "references": []
 }

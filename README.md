@@ -110,8 +110,9 @@ flowchart LR
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
 and runs the tests on JUnit 5. Two tasks run the generator:
 
-- `antlr4ideGenerate` writes `<Id>PackBase` from the grammars and the config file. It runs on every build, so a
-  change to the grammar or the config file is picked up without editing anything.
+- `antlr4ideGenerate` writes `<Id>PackBase` from the grammars and the config file, and the guessed definitions and
+  references to `build/antlr4ide/<id>.guesses.json`. It runs on every build, so a change to the grammar or the config
+  file is picked up without editing anything.
 - `gradle antlr4ideScaffold` writes what people edit, only where it is missing: the config file, the pack class, its
   service entry, the test class, an empty first suite and the clients. `gradle antlr4ideScaffold --force` overwrites
   them, for that run only. The plug-in never runs the scaffold by itself and has no `antlr4ide` setting for force, so
@@ -120,8 +121,11 @@ and runs the tests on JUnit 5. Two tasks run the generator:
   guess, without the hand-written definitions and references.
 
 The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
-literals; the file lists only exceptions. Definitions and references are always written by hand: `antlr4ideScaffold`
-and the generator's `--explain` print candidates to paste.
+literals; the file lists only exceptions. Definitions and references are guessed from rule names (such as `*Decl` and
+`*Ref`) while the file says `"definitions": null` and `"references": null`, as a new config file does. A list, `[]`
+included, is used as written: copy the entries from the guesses file and correct them. A missing key counts as `null`,
+with a warning. Once a list is written, the build prints the guesses it leaves out, such as for a rule added to the
+grammar since.
 
 The generator also runs on its own, without Gradle:
 
@@ -131,6 +135,7 @@ gen=generator/build/install/antlr4ide-lsp-generator/bin/antlr4ide-lsp-generator
 
 $gen scaffold --dir my-pack MyLexer.g4 MyParser.g4   # once: config file, pack class, build file, test class
 $gen generate --explain --out build/gen my-pack/src/main/antlr/*.g4   # what the pack does, guesses included
+$gen generate --write-config --out build/gen My.g4   # writes My.antlr4ide.json first if it is missing
 $gen client vscode --dir my-vscode my-pack/src/main/antlr/My.antlr4ide.json   # a VS Code extension for it
 ```
 

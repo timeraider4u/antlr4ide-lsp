@@ -38,10 +38,7 @@ final class Scaffolder {
     String id = Guesses.id(model);
     String packClass = JavaNames.className(id) + "Pack";
     String configFile = model.name() + ".antlr4ide.json";
-    String startRule = Guesses.startRule(model).orElse("file");
-    files.write(
-        antlrDir.resolve(configFile),
-        ConfigJson.minimal(id, Guesses.filePatterns(model), startRule));
+    files.write(antlrDir.resolve(configFile), ConfigJson.first(model));
     Path javaDir = dir.resolve("src/main/java").resolve(JavaNames.packagePath(packageName));
     for (Path lib : request.libs()) {
       files.copy(lib, javaDir.resolve(lib.getFileName().toString()));

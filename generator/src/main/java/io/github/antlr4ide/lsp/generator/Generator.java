@@ -24,12 +24,30 @@ public final class Generator {
   private final GrammarReader grammarReader = new GrammarReader();
   private final ConfigReader configReader = new ConfigReader();
 
-  /** The files {@link #generate} wrote. */
+  /**
+   * The files {@link #generate} wrote, and what it has to say.
+   *
+   * @param baseClass {@code <Name>PackBase.java}
+   * @param resolvedConfig the config with every guess filled in
+   * @param guesses {@code <id>.guesses.json}: the guessed definitions and references
+   * @param writtenConfig the config file, if this run wrote it because it was missing; else {@code
+   *     null}
+   * @param pack what the generated pack does
+   * @param warnings problems that do not stop the run, in the grammars or the config file
+   * @param notes guesses that the config file's lists leave out, to copy
+   */
   public record GenerateResult(
-      Path baseClass, Path resolvedConfig, ResolvedPack pack, List<String> warnings) {
+      Path baseClass,
+      Path resolvedConfig,
+      Path guesses,
+      Path writtenConfig,
+      ResolvedPack pack,
+      List<String> warnings,
+      List<String> notes) {
 
     public GenerateResult {
       warnings = List.copyOf(warnings);
+      notes = List.copyOf(notes);
     }
   }
 
@@ -42,26 +60,47 @@ public final class Generator {
   }
 
   /**
-   * Writes {@code <Name>PackBase.java} under the package folders of {@code outDir}, and the
-   * resolved config, guesses included, as {@code <Name>.antlr4ide.resolved.json} in {@code outDir}.
+   * Writes {@code <Name>PackBase.java} under the package folders of {@code outDir}, the resolved
+   * config, guesses included, as {@code <Name>.antlr4ide.resolved.json} in {@code outDir}, and the
+   * guessed definitions and references as {@code <id>.guesses.json}. With {@code writeConfig}, a
+   * missing config file is written first.
    *
    * @throws GeneratorException listing every problem in the grammars or the config file
    */
   public GenerateResult generate(GenerateRequest request) {
     GrammarModel model = grammarReader.read(request.grammars());
     Path configFile = request.config() != null ? request.config() : model.defaultConfigFile();
-    ResolvedPack pack = resolve(model, configFile);
-    String packageName = packageName(model, request.packageName());
+    Path writtenConfig = null;
+    if (request.writeConfig() && !Files.exists(configFile)) {
+      write(configFile, ConfigJson.first(model));
+      writtenConfig = configFile;
+    }
     String source = configFile.getFileName().toString();
+    PackConfig config = configReader.read(configFile);
+    ResolvedPack pack = Resolver.resolve(model, config, source);
+    String packageName = packageName(model, request.packageName());
     Path baseClass =
         request
             .outDir()
             .resolve(JavaNames.packagePath(packageName))
             .resolve(PackBaseWriter.baseClassName(pack) + ".java");
     Path resolved = request.outDir().resolve(model.name() + ".antlr4ide.resolved.json");
+    Path guessesDir = request.guessesDir() != null ? request.guessesDir() : request.outDir();
+    Path guesses = guessesDir.resolve(pack.id() + ".guesses.json");
     write(baseClass, PackBaseWriter.write(model, pack, packageName, source));
     write(resolved, ConfigJson.resolved(model, pack));
-    return new GenerateResult(baseClass, resolved, pack, model.warnings());
+    write(
+        guesses, ConfigJson.entries(Suggestions.definitions(model), Suggestions.references(model)));
+    var warnings = new ArrayList<>(model.warnings());
+    warnings.addAll(config.warnings());
+    return new GenerateResult(
+        baseClass,
+        resolved,
+        guesses,
+        writtenConfig,
+        pack,
+        warnings,
+        Suggestions.notListed(model, pack, source));
   }
 
   /**

@@ -15,8 +15,9 @@ import java.util.Map;
  * @param completionTriggerCharacters characters after which completion opens by itself
  * @param highlights exceptions to the guessed highlighting: token name or literal to a highlight,
  *     or {@code none}
- * @param definitions the rules that define names
- * @param references the rules that use names
+ * @param definitions the rules that define names, or {@code null} to use the guessed ones
+ * @param references the rules that use names, or {@code null} to use the guessed ones
+ * @param warnings what the file should say but does not, such as a missing {@code definitions}
  */
 public record PackConfig(
     String id,
@@ -25,7 +26,8 @@ public record PackConfig(
     List<String> completionTriggerCharacters,
     Map<String, String> highlights,
     List<DefinitionConfig> definitions,
-    List<ReferenceConfig> references) {
+    List<ReferenceConfig> references,
+    List<String> warnings) {
 
   /** The value that switches a guessed highlight off. */
   public static final String NO_HIGHLIGHT = "none";
@@ -35,8 +37,9 @@ public record PackConfig(
     completionTriggerCharacters = List.copyOf(completionTriggerCharacters);
     // In file order, so that problems are reported in that order.
     highlights = Collections.unmodifiableMap(new LinkedHashMap<>(highlights));
-    definitions = List.copyOf(definitions);
-    references = List.copyOf(references);
+    definitions = definitions == null ? null : List.copyOf(definitions);
+    references = references == null ? null : List.copyOf(references);
+    warnings = List.copyOf(warnings);
   }
 
   /**
