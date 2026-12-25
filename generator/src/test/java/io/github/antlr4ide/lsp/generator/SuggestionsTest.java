@@ -58,7 +58,7 @@ class SuggestionsTest {
   @Test
   void textListsBoth() {
     String text = Suggestions.text(model(), "X.antlr4ide.json");
-    assertTrue(text.startsWith("Candidate definitions and references"), text);
+    assertTrue(text.startsWith("Guessed definitions and references"), text);
     assertTrue(text.contains("\"rule\": \"typeRef\""), text);
     assertTrue(text.contains("\"rule\": \"expr\""), text);
     assertTrue(text.contains("\"kind\": \"constant\""), text);
@@ -87,7 +87,9 @@ class SuggestionsTest {
             List.of(),
             List.of(),
             EditorHints.NONE);
-    assertTrue(Suggestions.text(model, "X.antlr4ide.json").startsWith("No candidates"));
+    assertTrue(
+        Suggestions.text(model, "X.antlr4ide.json")
+            .startsWith("No definitions or references could be guessed"));
   }
 
   @Test

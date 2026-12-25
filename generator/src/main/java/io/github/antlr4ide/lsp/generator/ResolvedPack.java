@@ -16,6 +16,9 @@ import java.util.Map;
  * @param highlights every highlighted token, in token type order
  * @param definitions the rules that define names
  * @param references the rules that use names
+ * @param definitionsGuessed whether the definitions are guesses, as the config file says {@code
+ *     null}
+ * @param referencesGuessed whether the references are guesses
  */
 public record ResolvedPack(
     String id,
@@ -24,7 +27,9 @@ public record ResolvedPack(
     List<String> completionTriggerCharacters,
     Map<TokenInfo, Highlight> highlights,
     List<DefinitionSpec> definitions,
-    List<ReferenceSpec> references) {
+    List<ReferenceSpec> references,
+    boolean definitionsGuessed,
+    boolean referencesGuessed) {
 
   public ResolvedPack {
     filePatterns = List.copyOf(filePatterns);

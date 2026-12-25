@@ -54,11 +54,23 @@ public final class Main {
 
   private static void generate(CommandLine line, PrintStream out, PrintStream err) {
     var generator = new Generator();
-    var request = new GenerateRequest(line.files(), line.config(), line.packageName(), line.out());
+    var request =
+        new GenerateRequest(
+            line.files(),
+            line.config(),
+            line.packageName(),
+            line.out(),
+            line.guessesDir(),
+            line.has("--write-config"));
     Generator.GenerateResult result = generator.generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
+    if (result.writtenConfig() != null) {
+      out.println("wrote " + result.writtenConfig());
+    }
     out.println("wrote " + result.baseClass());
     out.println("wrote " + result.resolvedConfig());
+    out.println("wrote " + result.guesses());
+    result.notes().forEach(note -> out.println("note: " + note));
     if (line.has("--explain")) {
       out.println();
       out.print(generator.explain(line.files(), line.config()));

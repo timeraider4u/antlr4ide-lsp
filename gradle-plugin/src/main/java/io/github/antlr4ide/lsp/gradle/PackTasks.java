@@ -51,10 +51,14 @@ final class PackTasks {
     return extension.getPackageName().map(p -> List.of("--package", p)).orElse(fromAntlr);
   }
 
-  /** {@code antlr4ideGenerate}: writes {@code <Name>PackBase} on every build. */
+  /**
+   * {@code antlr4ideGenerate}: writes {@code <Name>PackBase} on every build, and the guessed
+   * definitions and references to {@code build/antlr4ide/<id>.guesses.json}.
+   */
   TaskProvider<JavaExec> generate() {
     Provider<Directory> out =
         project.getLayout().getBuildDirectory().dir("generated-src/antlr4ide/main");
+    Provider<Directory> guesses = project.getLayout().getBuildDirectory().dir("antlr4ide");
     FileCollection grammars = grammars();
     Provider<List<String>> packageArguments = packageArguments();
     return project
@@ -74,6 +78,7 @@ final class PackTasks {
                   .withPropertyName("grammars");
               task.getInputs().property("packageArguments", packageArguments);
               task.getOutputs().dir(out).withPropertyName("packBase");
+              task.getOutputs().dir(guesses).withPropertyName("guesses");
               // Files of an earlier id or package would still be compiled.
               task.doFirst(t -> project.delete(out));
               task.getArgumentProviders()
@@ -82,6 +87,8 @@ final class PackTasks {
                     args.add("generate");
                     args.add("--out");
                     args.add(out.get().getAsFile().getPath());
+                    args.add("--guesses-dir");
+                    args.add(guesses.get().getAsFile().getPath());
                     args.addAll(packageArguments.get());
                     args.addAll(sorted(grammars));
                     return args;

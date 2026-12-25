@@ -12,5 +12,6 @@
   "definitions": [
     { "rule": "assignment", "name": ["ID", "KW_VAR"], "kind": "variable" },
     { "rule": "target", "name": ["ID", "KW_VAR"], "kind": "function" }
-  ]
+  ],
+  "references": []
 }

@@ -4,6 +4,7 @@ import io.github.antlr4ide.lsp.generator.ResolvedPack.DefinitionSpec;
 import io.github.antlr4ide.lsp.generator.ResolvedPack.ReferenceSpec;
 import io.github.antlr4ide.lsp.pack.DefinitionKind;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -11,10 +12,11 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Candidate definitions and references, found from rule names. A grammar cannot say whether a name
- * is defined or used, so these are only printed for a person to check; they never enter the config
- * file by themselves. Where a rule's name and its shape disagree, nothing is suggested: an entry
- * left out is added by hand, while a wrong one misleads.
+ * Guessed definitions and references, found from rule names. A grammar cannot say whether a name is
+ * defined or used, so a pack uses them only while its config file says {@code null} for them, and
+ * they are printed for a person to check and copy; they never enter the config file by themselves.
+ * Where a rule's name and its shape disagree, nothing is guessed: an entry left out is added by
+ * hand, while a wrong one misleads.
  */
 final class Suggestions {
 
@@ -33,16 +35,42 @@ final class Suggestions {
     List<DefinitionSpec> definitions = definitions(model);
     List<ReferenceSpec> references = references(model);
     if (definitions.isEmpty() && references.isEmpty()) {
-      return "No candidates for definitions and references were found from rule names. Without"
-          + " them the outline stays empty and go to definition does nothing; add them to "
+      return "No definitions or references could be guessed from rule names. Without them the"
+          + " outline stays empty and go to definition does nothing; list them in "
           + configFile
           + " by hand.\n";
     }
-    return "Candidate definitions and references, found from rule names. Check each one, then"
-        + " copy what fits into "
+    return "Guessed definitions and references, found from rule names. The pack uses them while "
         + configFile
-        + ":\n"
+        + " says \"definitions\": null and \"references\": null. Check each one; to keep or"
+        + " change them, copy them into the file:\n"
         + ConfigJson.entries(definitions, references);
+  }
+
+  /**
+   * Guesses that a confirmed list leaves out, such as for a rule added to the grammar since: a note
+   * with the entries to copy, or nothing.
+   */
+  static List<String> notListed(GrammarModel model, ResolvedPack pack, String configFile) {
+    Set<String> defined = new HashSet<>();
+    pack.definitions().forEach(d -> defined.add(d.rule()));
+    Set<String> used = new HashSet<>();
+    pack.references().forEach(r -> used.add(r.rule()));
+    List<DefinitionSpec> definitions =
+        pack.definitionsGuessed()
+            ? List.of()
+            : definitions(model).stream().filter(d -> !defined.contains(d.rule())).toList();
+    List<ReferenceSpec> references =
+        pack.referencesGuessed()
+            ? List.of()
+            : references(model).stream().filter(r -> !used.contains(r.rule())).toList();
+    if (definitions.isEmpty() && references.isEmpty()) {
+      return List.of();
+    }
+    return List.of(
+        configFile
+            + ": guesses that its lists leave out; copy those that fit:\n"
+            + ConfigJson.entries(definitions, references));
   }
 
   /**

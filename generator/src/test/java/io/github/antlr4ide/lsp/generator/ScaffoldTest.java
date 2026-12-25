@@ -48,7 +48,9 @@ class ScaffoldTest {
           "filePatterns": [
             "*.calc"
           ],
-          "startRule": "sums"
+          "startRule": "sums",
+          "definitions": null,
+          "references": null
         }
         """,
         read(dir, "src/main/antlr/Calc.antlr4ide.json"));
