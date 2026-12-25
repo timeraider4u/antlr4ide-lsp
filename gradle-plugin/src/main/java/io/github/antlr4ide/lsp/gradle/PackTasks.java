@@ -6,15 +6,12 @@ import java.util.List;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.file.Directory;
-import org.gradle.api.file.DuplicatesStrategy;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.plugins.antlr.AntlrTask;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.PathSensitivity;
-import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskProvider;
-import org.gradle.jvm.tasks.Jar;
 
 /**
  * The plug-in's tasks: each runs the generator from the {@code antlr4ideGenerator} configuration.
@@ -23,9 +20,9 @@ final class PackTasks {
 
   static final String GENERATE = "antlr4ideGenerate";
   static final String SCAFFOLD = "antlr4ideScaffold";
-  static final String SERVER_JAR = "antlr4ideServerJar";
+  static final String SERVER_JAR = ServerJar.TASK;
   static final String MAIN_CLASS = "io.github.antlr4ide.lsp.generator.Main";
-  static final String SERVER_MAIN_CLASS = "io.github.antlr4ide.lsp.core.ServerLauncher";
+  static final String SERVER_MAIN_CLASS = ServerJar.MAIN_CLASS;
 
   private final Project project;
   private final PackExtension extension;
@@ -139,31 +136,7 @@ final class PackTasks {
   /** {@code antlr4ideServerJar}: core and the pack in one runnable jar, built when asked for. */
   void serverJar() {
     var serverJar =
-        project
-            .getTasks()
-            .register(
-                SERVER_JAR,
-                Jar.class,
-                jar -> {
-                  jar.setDescription(
-                      "Builds a runnable language server of the core and this pack.");
-                  jar.setGroup("build");
-                  jar.getArchiveFileName().set(project.getName() + "-server.jar");
-                  jar.getManifest().getAttributes().put("Main-Class", SERVER_MAIN_CLASS);
-                  var main =
-                      project.getExtensions().getByType(SourceSetContainer.class).getByName("main");
-                  jar.from(main.getOutput());
-                  FileCollection runtime =
-                      main.getRuntimeClasspath()
-                          .minus(main.getOutput())
-                          .plus(project.getConfigurations().getByName(PackPlugin.SERVER));
-                  jar.from(
-                      project.provider(
-                          () -> runtime.getFiles().stream().map(project::zipTree).toList()));
-                  jar.exclude(
-                      "META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "module-info.class");
-                  jar.setDuplicatesStrategy(DuplicatesStrategy.EXCLUDE);
-                });
+        ServerJar.register(project, "Builds a runnable language server of the core and this pack.");
     Provider<List<Object>> whenWanted =
         extension.getServer().map(wanted -> wanted ? List.<Object>of(serverJar) : List.of());
     project.getTasks().named("assemble", (Task assemble) -> assemble.dependsOn(whenWanted));

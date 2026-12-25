@@ -32,7 +32,7 @@ final class VscodeClient {
    * @param name the grammar's language name, such as {@code Kbuild}, shown in VS Code
    * @param filePatterns the pack's file patterns
    * @param hints comment markers, brackets and quotes
-   * @param gradleProject the pack's Gradle project, such as {@code :kefax-pack-kbuild}
+   * @param gradleProject the pack's Gradle project, such as {@code :kefax-lsp}
    */
   record Pack(
       String id, String name, List<String> filePatterns, EditorHints hints, String gradleProject) {

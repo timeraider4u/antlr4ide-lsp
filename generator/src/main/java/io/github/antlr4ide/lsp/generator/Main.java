@@ -61,7 +61,8 @@ public final class Main {
             line.packageName(),
             line.out(),
             line.guessesDir(),
-            line.has("--write-config"));
+            line.has("--write-config"),
+            line.packFiles());
     Generator.GenerateResult result = generator.generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
     if (result.writtenConfig() != null) {
@@ -70,6 +71,7 @@ public final class Main {
     out.println("wrote " + result.baseClass());
     out.println("wrote " + result.resolvedConfig());
     out.println("wrote " + result.guesses());
+    result.packFiles().forEach(file -> out.println("wrote " + file));
     result.notes().forEach(note -> out.println("note: " + note));
     if (line.has("--explain")) {
       out.println();

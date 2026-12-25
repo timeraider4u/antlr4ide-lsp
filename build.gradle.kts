@@ -8,6 +8,7 @@ plugins {
     // that) whether it applies them through a convention or next to the pack plug-in.
     id("antlr4ide.java-module") apply false
     id("io.github.antlr4ide.pack") apply false
+    id("io.github.antlr4ide.language") apply false
 }
 
 jacoco {
@@ -20,9 +21,7 @@ dependencies {
     jacocoAggregation(project(":testkit"))
     jacocoAggregation(project(":generator"))
     jacocoAggregation(project(":pack-antlr4"))
-    jacocoAggregation(project(":kefax-pack-dotconfig"))
-    jacocoAggregation(project(":kefax-pack-kbuild"))
-    jacocoAggregation(project(":kefax-pack-cmdargs"))
+    jacocoAggregation(project(":kefax-lsp"))
 }
 
 reporting {
@@ -36,7 +35,7 @@ reporting {
 // As in the per-module reports: leave out the parsers generated from .g4 files. ANTLR writes them
 // flat, without package folders, so they are matched by class name.
 val generatedParsers =
-    files(subprojects.map { it.layout.buildDirectory.dir("generated-src/antlr/main") })
+    files(subprojects.map { it.layout.buildDirectory.dir("generated-src/antlr") })
         .asFileTree
         .matching { include("**/*.java") }
 

@@ -20,9 +20,7 @@ rootProject.name = "antlr4ide-lsp"
 
 include("pack-api", "core", "testkit", "generator", "vscode", "pack-antlr4")
 
-// Kernel packs: they belong to kefax and move there in phase 9.
-include("kefax-pack-dotconfig", "kefax-pack-kbuild", "kefax-pack-cmdargs")
-// The kefax language server, the product built from those packs.
+// The kefax language server with the kernel packs: it belongs to kefax and moves there in phase 9.
 include("kefax-lsp")
 
 // The plug-in adds the published antlr4ide-lsp artifacts to a pack's build. Here they are this

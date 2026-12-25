@@ -24,6 +24,12 @@ gradlePlugin {
             displayName = "antlr4ide-lsp language pack"
             description = project.description
         }
+        create("language") {
+            id = "io.github.antlr4ide.language"
+            implementationClass = "io.github.antlr4ide.lsp.gradle.LanguagePlugin"
+            displayName = "antlr4ide-lsp language server"
+            description = "Builds an antlr4ide-lsp language server, one pack per folder of ANTLR 4 grammars"
+        }
     }
 }
 
