@@ -14,7 +14,7 @@
     "typescript/await-thenable": "error",
     "typescript/prefer-includes": "error",
     "typescript/no-explicit-any": "error",
-    "eslint/max-lines": ["error", { "max": 400, "skipBlankLines": true, "skipComments": true }],
+    "eslint/max-lines": ["error", { "max": 400, "skipBlankLines": false, "skipComments": false }],
     "eslint/max-lines-per-function": ["error", { "max": 60, "skipBlankLines": true, "skipComments": true }],
     "eslint/complexity": ["error", 15],
     // Java installs are tried one after another, on purpose.

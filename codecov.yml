@@ -1,0 +1,13 @@
+# Codecov's checks on pull requests. Without this file Codecov fails on any drop of the project's
+# coverage, and wants the changed lines covered as well as the project is.
+coverage:
+  status:
+    project:
+      default:
+        # The project may drop a little, such as when code moves between files.
+        target: auto
+        threshold: 0.2%
+    patch:
+      default:
+        # The changed lines.
+        target: 95%

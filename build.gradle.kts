@@ -54,8 +54,8 @@ tasks.named<JacocoReport>("testCodeCoverageReport") {
 }
 
 // The 400-line convention for every code file. Checkstyle (Java) and oxlint (TypeScript) check it
-// too, with their own counting; this task covers the rest (Gradle scripts, grammars, templates)
-// and lists every file over the limit in one run. Exceptions: config/file-length-exceptions.txt.
+// too; all three count every line, blank lines and comments included. This task covers the rest
+// (Gradle scripts, grammars, templates) and lists every file over the limit in one run. Exceptions: config/file-length-exceptions.txt.
 val maxFileLines = 400
 val exceptionsFile = layout.projectDirectory.file("config/file-length-exceptions.txt")
 val codeFiles = fileTree(layout.projectDirectory) {
