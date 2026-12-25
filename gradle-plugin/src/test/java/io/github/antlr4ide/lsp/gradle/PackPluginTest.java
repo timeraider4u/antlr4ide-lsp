@@ -218,4 +218,24 @@ class PackPluginTest {
             .next();
     assertEquals("junit-platform-launcher", launcher.getName());
   }
+
+  @Test
+  void updateExpectedReachesTheTestsAndAlwaysRunsThem() throws IOException {
+    System.setProperty(PackSetup.UPDATE_PROPERTY, "true");
+    try {
+      Project project = project();
+      var test = (org.gradle.api.tasks.testing.Test) project.getTasks().getByName("test");
+      assertEquals("true", test.getSystemProperties().get(PackSetup.UPDATE_PROPERTY));
+      assertFalse(test.getOutputs().getUpToDateSpec().isSatisfiedBy(test));
+    } finally {
+      System.clearProperty(PackSetup.UPDATE_PROPERTY);
+    }
+  }
+
+  @Test
+  void withoutUpdateExpectedTheTestsGetNoProperty() throws IOException {
+    Project project = project();
+    var test = (org.gradle.api.tasks.testing.Test) project.getTasks().getByName("test");
+    assertFalse(test.getSystemProperties().containsKey(PackSetup.UPDATE_PROPERTY));
+  }
 }

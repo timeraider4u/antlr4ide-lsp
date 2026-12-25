@@ -1,10 +1,12 @@
 package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.antlr4ide.lsp.pack.LanguagePack;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -93,5 +95,21 @@ class PackFilesTest {
             "src/test/suites/x",
             List.of(Path.of("a"), Path.of("b"))),
         line.packFiles());
+  }
+
+  @Test
+  void aServiceFileThatCannotBeWrittenFails(@TempDir Path dir) throws Exception {
+    Path blocker = dir.resolve("blocker");
+    Files.writeString(blocker, "a file, not a folder\n");
+    var files = new PackFiles(true, blocker.resolve("let.service"), null, null, List.of());
+    assertThrows(UncheckedIOException.class, () -> generate(dir, files));
+  }
+
+  @Test
+  void noPackFilesMeansNone(@TempDir Path dir) {
+    var request =
+        new GenerateRequest(
+            TestGrammars.let(), null, LET_PACKAGE, dir.resolve("src"), dir, false, null);
+    assertEquals(PackFiles.NONE, request.packFiles());
   }
 }

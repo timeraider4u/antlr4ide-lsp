@@ -27,6 +27,10 @@ class GrammarFolderTest {
     write("cmdargs/CmdArgs.g4", "grammar CmdArgs;\n");
     write("empty/README.md", "no grammar here\n");
     write("Loose.g4", "grammar Loose;\n");
+    // Folders named like grammars are not grammars.
+    write("kbuild/Old.g4/README.md", "not a grammar\n");
+    write("Folder.g4/README.md", "not a grammar\n");
+    write("notes.txt", "not a grammar either\n");
     List<GrammarFolder> packs = GrammarFolder.find(dir.toFile());
     assertEquals(List.of("cmdargs", "kbuild"), packs.stream().map(GrammarFolder::name).toList());
     assertEquals(
@@ -62,6 +66,8 @@ class GrammarFolderTest {
     assertEquals("mylang", pack.defaultPackage(""));
     var digits = new GrammarFolder("42", dir.toFile(), List.of(), null);
     assertEquals("com.example.pack42", digits.defaultPackage("com.example"));
-    assertEquals("Pack", new GrammarFolder("--", dir.toFile(), List.of(), null).taskName());
+    var signs = new GrammarFolder("--", dir.toFile(), List.of(), null);
+    assertEquals("Pack", signs.taskName());
+    assertEquals("com.example.pack", signs.defaultPackage("com.example"));
   }
 }

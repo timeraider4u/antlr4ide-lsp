@@ -19,6 +19,7 @@ import org.gradle.api.plugins.antlr.AntlrTask;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.testing.Test;
+import org.gradle.jvm.tasks.Jar;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.testfixtures.ProjectBuilder;
 import org.junit.jupiter.api.io.TempDir;
@@ -171,5 +172,52 @@ class LanguagePluginTest {
         project.getTasks().withType(JavaExec.class).stream()
             .map(Task::getName)
             .collect(Collectors.toSet()));
+  }
+
+  @org.junit.jupiter.api.Test
+  void looseGrammarsAreLeftOut() throws IOException {
+    write("src/main/antlr/Loose.g4", "grammar Loose;\n");
+    Project project = project();
+    assertEquals(
+        Set.of("antlr4ideGenerateCalc", "antlr4ideGenerateKbuild"),
+        project.getTasks().withType(JavaExec.class).stream()
+            .map(Task::getName)
+            .collect(Collectors.toSet()));
+  }
+
+  @org.junit.jupiter.api.Test
+  void theServerJarRunsTheCoreWithMergedServiceFiles() throws IOException {
+    Project project = project();
+    var jar = (Jar) project.getTasks().getByName(ServerJar.TASK);
+    assertEquals(ServerJar.MAIN_CLASS, jar.getManifest().getAttributes().get("Main-Class"));
+    var merge = (MergeServicesTask) project.getTasks().getByName(ServerJar.MERGE_TASK);
+    assertEquals(
+        new File(build("antlr4ide/server-services")), merge.getOutputDirectory().get().getAsFile());
+  }
+
+  @org.junit.jupiter.api.Test
+  void theGeneratorStartsFromEmptyFoldersAndSeesThePackage() throws IOException {
+    Project project = project();
+    var generate = (JavaExec) project.getTasks().getByName("antlr4ideGenerateCalc");
+    assertEquals("com.example.calc", generate.getInputs().getProperties().get("packageName"));
+    Path stale = dir.resolve("build/generated-src/antlr4ide/calc/Stale.java");
+    write("build/generated-src/antlr4ide/calc/Stale.java", "class Stale {}\n");
+    // The first action, before the generator runs; the last one, after it, writes no file.
+    generate.getActions().get(0).execute(generate);
+    assertFalse(Files.exists(stale));
+    generate.getActions().get(generate.getActions().size() - 1).execute(generate);
+    var kbuild = (JavaExec) project.getTasks().getByName("antlr4ideGenerateKbuild");
+    assertEquals("null", kbuild.getInputs().getProperties().get("packageName"));
+  }
+
+  @org.junit.jupiter.api.Test
+  void onlyACiBuildThatWroteTheConfigWarns() throws IOException {
+    write("src/main/antlr/calc/Calc.g4", "grammar Calc;\n");
+    GrammarFolder calc = GrammarFolder.find(dir.resolve("src/main/antlr").toFile()).get(0);
+    assertFalse(LanguageTasks.wroteConfig(calc, true, true));
+    write("src/main/antlr/calc/Calc.antlr4ide.json", "{}\n");
+    assertTrue(LanguageTasks.wroteConfig(calc, true, true));
+    assertFalse(LanguageTasks.wroteConfig(calc, false, true));
+    assertFalse(LanguageTasks.wroteConfig(calc, true, false));
   }
 }

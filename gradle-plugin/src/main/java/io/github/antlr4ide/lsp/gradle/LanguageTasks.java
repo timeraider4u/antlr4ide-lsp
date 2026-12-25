@@ -119,7 +119,7 @@ final class LanguageTasks {
                   task.doFirst(t -> project.delete(out, testOut, services));
                   boolean configMissing = configs(pack).isEmpty();
                   task.doLast(t -> {
-                    if (configMissing && ci.isPresent() && !configs(pack).isEmpty()) {
+                    if (wroteConfig(pack, configMissing, ci.isPresent())) {
                       t.getLogger()
                           .warn(
                               "{}: no config file was committed, so this build wrote one with the"
@@ -133,6 +133,11 @@ final class LanguageTasks {
     main.getJava().srcDir(project.files(out).builtBy(generate));
     test.getJava().srcDir(project.files(testOut).builtBy(generate));
     serviceDirs.from(project.files(services).builtBy(generate));
+  }
+
+  /** Whether a CI build wrote the pack's config file: one that should have been committed. */
+  static boolean wroteConfig(GrammarFolder pack, boolean configMissing, boolean onCi) {
+    return configMissing && onCi && !configs(pack).isEmpty();
   }
 
   private static List<File> configs(GrammarFolder pack) {
