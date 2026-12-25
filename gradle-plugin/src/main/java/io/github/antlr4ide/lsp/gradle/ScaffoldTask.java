@@ -8,7 +8,8 @@ import org.gradle.api.tasks.options.Option;
 /**
  * Writes the files of a pack that people edit, when they are missing: the config file, the pack
  * class, its service entry, the test class and the clients. {@code --force} overwrites them, for
- * this run only: it is never a setting in the build file, so no build wipes edited files.
+ * this run only. The plug-in never runs this task by itself and has no extension setting for force,
+ * so no build wipes edited files.
  */
 public abstract class ScaffoldTask extends JavaExec {
 
