@@ -136,7 +136,7 @@ $gen client vscode --dir my-vscode my-pack/src/main/antlr/My.antlr4ide.json   # 
 
 Files written by `scaffold` and `client` are skipped when they exist, unless `--force` is given.
 
-The plug-in and the artifacts it adds are published with the first release (phase 5 of the plan). Until then they
+The plug-in and the artifacts it adds are published with the first release (phase 7 of the plan). Until then they
 exist only in this repository, whose own packs are built with the plug-in from `gradle-plugin/`, included in
 `settings.gradle.kts`.
 
