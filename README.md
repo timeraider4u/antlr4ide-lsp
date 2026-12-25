@@ -62,7 +62,8 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
   grows past it is split along its parts. `./gradlew build` checks it for every code file (Java, Kotlin, Gradle
   scripts, TypeScript, grammars, templates), and Checkstyle and oxlint check it again for Java and TypeScript. The few
   exceptions, such as grammars copied unchanged from elsewhere, are listed with their reason in
-  `config/file-length-exceptions.txt`.
+  `config/file-length-exceptions.txt`. Every line counts, blank lines and comments too: GitHub folds a long new file
+  in a pull request, so it takes a click to review.
 - Methods of at most 60 lines and a cyclomatic complexity of at most 15, in Java and TypeScript alike (Checkstyle and
   oxlint); in Java also at most 7 parameters.
 

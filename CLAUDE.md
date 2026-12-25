@@ -13,3 +13,8 @@ Codecov judges coverage; `codecov.yml` sets its targets. Bring in no second cove
   providers, is not run by `ProjectBuilder`: test it by running the task's actions or reading its
   inputs. Tests on `GradleRunner` run in another process and count for nothing.
 - Code moved to another file counts as changed lines too.
+
+## File length
+
+At most 400 lines per code file, every line counted (see README, Conventions). Run
+`./gradlew checkFileLength` before committing.
