@@ -171,10 +171,14 @@ class ClientTest {
   @Test
   void gradleProject() {
     assertEquals(
-        ":kefax-pack-kbuild",
+        ":calc", Generator.gradleProject(Path.of("/r/calc/src/main/antlr/Calc.antlr4ide.json")));
+    assertEquals(
+        ":kefax-lsp",
         Generator.gradleProject(
-            Path.of("/r/kefax-pack-kbuild/src/main/antlr/Kbuild.antlr4ide.json")));
+            Path.of("/r/kefax-lsp/src/main/antlr/kbuild/Kbuild.antlr4ide.json")));
     assertEquals(":", Generator.gradleProject(Path.of("/r/grammars/Kbuild.antlr4ide.json")));
+    assertEquals(":", Generator.gradleProject(Path.of("/Kbuild.antlr4ide.json")));
+    assertEquals(":", Generator.gradleProject(Path.of("/src/main/antlr/Kbuild.antlr4ide.json")));
   }
 
   @Test

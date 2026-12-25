@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** The server jar as people run it: one jar, every pack found. */
 class ServerJarTest {
 
-  private static final Path JAR = Path.of(System.getProperty("kefax.serverJar"));
+  private static final Path JAR = Path.of(System.getProperty("antlr4ide.serverJar"));
 
   @Test
   void runsTheServer() throws IOException {

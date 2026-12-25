@@ -17,7 +17,7 @@ val serverJars = configurations.resolvable("serverJars") {
 
 // Every pack this extension supports. package.json names their languages: checkLanguages
 // below fails the build when the two drift apart.
-val packs = listOf(":kefax-pack-dotconfig", ":pack-antlr4", ":kefax-pack-kbuild", ":kefax-pack-cmdargs")
+val packs = listOf(":pack-antlr4", ":kefax-lsp")
 
 dependencies {
     // The server and the packs, with their runtime dependencies.
@@ -38,7 +38,8 @@ tasks.register<Sync>("copyServer") {
 val packageJson = layout.projectDirectory.file("package.json")
 val packConfigs = packs.map { path ->
     val dir = rootProject.layout.projectDirectory.dir(path.removePrefix(":") + "/src/main/antlr")
-    dir.asFileTree.matching { include("*.antlr4ide.json") }
+    // A language project (kefax-lsp) has a folder per pack.
+    dir.asFileTree.matching { include("*.antlr4ide.json", "*/*.antlr4ide.json") }
 }
 
 val checkLanguages = tasks.register("checkLanguages") {

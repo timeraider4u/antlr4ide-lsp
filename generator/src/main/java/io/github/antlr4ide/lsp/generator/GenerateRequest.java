@@ -13,6 +13,7 @@ import java.util.List;
  * @param outDir the source folder the base class is written to, under its package folders
  * @param guessesDir the folder for {@code <id>.guesses.json}, or {@code null} for {@code outDir}
  * @param writeConfig whether a missing config file is written first, with the guesses
+ * @param packFiles the pack class, service entry and test class to write as well
  */
 public record GenerateRequest(
     List<Path> grammars,
@@ -20,14 +21,27 @@ public record GenerateRequest(
     String packageName,
     Path outDir,
     Path guessesDir,
-    boolean writeConfig) {
+    boolean writeConfig,
+    PackFiles packFiles) {
 
   public GenerateRequest {
     grammars = List.copyOf(grammars);
+    packFiles = packFiles == null ? PackFiles.NONE : packFiles;
+  }
+
+  /** Writes the base class, the resolved config and the guesses only. */
+  public GenerateRequest(
+      List<Path> grammars,
+      Path config,
+      String packageName,
+      Path outDir,
+      Path guessesDir,
+      boolean writeConfig) {
+    this(grammars, config, packageName, outDir, guessesDir, writeConfig, PackFiles.NONE);
   }
 
   /** Writes the guesses next to the base class, and never a config file. */
   public GenerateRequest(List<Path> grammars, Path config, String packageName, Path outDir) {
-    this(grammars, config, packageName, outDir, null, false);
+    this(grammars, config, packageName, outDir, null, false, PackFiles.NONE);
   }
 }

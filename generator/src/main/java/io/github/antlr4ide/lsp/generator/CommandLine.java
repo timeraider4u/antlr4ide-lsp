@@ -16,6 +16,8 @@ import java.util.Set;
  * @param packageName {@code --package}, or {@code null}
  * @param out {@code --out}, or {@code null}
  * @param guessesDir {@code --guesses-dir}, or {@code null}
+ * @param packFiles {@code --pack-class}, {@code --service-file}, {@code --test-out}, {@code
+ *     --suites} and every {@code --own-sources}
  * @param dir {@code --dir}, or {@code null}
  * @param libs every {@code --lib}
  * @param clients every {@code --client}
@@ -32,6 +34,7 @@ record CommandLine(
     String packageName,
     Path out,
     Path guessesDir,
+    PackFiles packFiles,
     Path dir,
     List<Path> libs,
     List<String> clients,
@@ -63,6 +66,14 @@ record CommandLine(
                           definitions and references (default: --out).
         --write-config    generate: write the config file first if it is missing, with
                           the guesses and "definitions": null, "references": null.
+        --pack-class      generate: also write <Name>Pack.java to --out.
+        --service-file <file>  generate: write the pack class's name to this file, the
+                          line META-INF/services needs.
+        --test-out <dir>  generate: also write <Name>PackTest.java to this source folder.
+        --suites <dir>    generate: the suites folder the test class names (default:
+                          src/test/suites).
+        --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
+                          <Name>PackTest.java replaces the generated one. May be repeated.
         --dir <dir>       scaffold, client: the project folder (default: the current folder).
         --lib <file>      scaffold: an extra Java file the grammar needs, such as
                           LexerAdaptor.java. May be repeated.
@@ -77,7 +88,8 @@ record CommandLine(
       """;
 
   private static final Set<String> FLAGS =
-      Set.of("--force", "--bundle", "--explain", "--write-config", "--no-build-file");
+      Set.of(
+          "--force", "--bundle", "--explain", "--write-config", "--pack-class", "--no-build-file");
   private static final Set<String> COMMANDS = Set.of("generate", "scaffold", "client");
 
   boolean has(String flag) {
@@ -122,6 +134,11 @@ record CommandLine(
     only("generate", has("--explain"), "--explain");
     only("generate", guessesDir != null, "--guesses-dir");
     only("generate", has("--write-config"), "--write-config");
+    only("generate", has("--pack-class"), "--pack-class");
+    only("generate", packFiles.serviceFile() != null, "--service-file");
+    only("generate", packFiles.testOut() != null, "--test-out");
+    only("generate", packFiles.suitesRoot() != null, "--suites");
+    only("generate", !packFiles.ownSources().isEmpty(), "--own-sources");
     only("scaffold", has("--bundle"), "--bundle");
     only("scaffold", has("--no-build-file"), "--no-build-file");
     only("scaffold", !libs.isEmpty(), "--lib");
@@ -154,6 +171,10 @@ record CommandLine(
     private String packageName;
     private Path out;
     private Path guessesDir;
+    private Path serviceFile;
+    private Path testOut;
+    private String suites;
+    private final List<Path> ownSources = new ArrayList<>();
     private Path dir;
     private String name;
     private String prefix;
@@ -171,6 +192,10 @@ record CommandLine(
           case "--package" -> packageName = value(arg);
           case "--out" -> out = Path.of(value(arg));
           case "--guesses-dir" -> guessesDir = Path.of(value(arg));
+          case "--service-file" -> serviceFile = Path.of(value(arg));
+          case "--test-out" -> testOut = Path.of(value(arg));
+          case "--suites" -> suites = value(arg);
+          case "--own-sources" -> ownSources.add(Path.of(value(arg)));
           case "--dir" -> dir = Path.of(value(arg));
           case "--lib" -> libs.add(Path.of(value(arg)));
           case "--client" -> clients.add(value(arg));
@@ -187,6 +212,7 @@ record CommandLine(
           packageName,
           out,
           guessesDir,
+          new PackFiles(flags.contains("--pack-class"), serviceFile, testOut, suites, ownSources),
           dir,
           libs,
           List.copyOf(clients),

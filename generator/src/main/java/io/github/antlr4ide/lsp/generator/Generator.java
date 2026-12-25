@@ -32,6 +32,7 @@ public final class Generator {
    * @param guesses {@code <id>.guesses.json}: the guessed definitions and references
    * @param writtenConfig the config file, if this run wrote it because it was missing; else {@code
    *     null}
+   * @param packFiles the pack class, service entry and test class written, as the request asked
    * @param pack what the generated pack does
    * @param warnings problems that do not stop the run, in the grammars or the config file
    * @param notes guesses that the config file's lists leave out, to copy
@@ -41,11 +42,13 @@ public final class Generator {
       Path resolvedConfig,
       Path guesses,
       Path writtenConfig,
+      List<Path> packFiles,
       ResolvedPack pack,
       List<String> warnings,
       List<String> notes) {
 
     public GenerateResult {
+      packFiles = List.copyOf(packFiles);
       warnings = List.copyOf(warnings);
       notes = List.copyOf(notes);
     }
@@ -63,7 +66,8 @@ public final class Generator {
    * Writes {@code <Name>PackBase.java} under the package folders of {@code outDir}, the resolved
    * config, guesses included, as {@code <Name>.antlr4ide.resolved.json} in {@code outDir}, and the
    * guessed definitions and references as {@code <id>.guesses.json}. With {@code writeConfig}, a
-   * missing config file is written first.
+   * missing config file is written first; {@code packFiles} adds the pack class, its service entry
+   * and its test class.
    *
    * @throws GeneratorException listing every problem in the grammars or the config file
    */
@@ -91,6 +95,9 @@ public final class Generator {
     write(resolved, ConfigJson.resolved(model, pack));
     write(
         guesses, ConfigJson.entries(Suggestions.definitions(model), Suggestions.references(model)));
+    List<Path> packFiles =
+        PackFilesWriter.write(
+            request.packFiles(), model, pack, packageName, request.outDir(), source);
     var warnings = new ArrayList<>(model.warnings());
     warnings.addAll(config.warnings());
     return new GenerateResult(
@@ -98,6 +105,7 @@ public final class Generator {
         resolved,
         guesses,
         writtenConfig,
+        packFiles,
         pack,
         warnings,
         Suggestions.notListed(model, pack, source));
@@ -188,14 +196,18 @@ public final class Generator {
   }
 
   /**
-   * {@code :kefax-pack-kbuild} for {@code kefax-pack-kbuild/src/main/antlr/Kbuild.antlr4ide.json}.
+   * {@code :calc} for {@code calc/src/main/antlr/Calc.antlr4ide.json}, and {@code :kefax-lsp} for a
+   * pack's folder in a language project, {@code kefax-lsp/src/main/antlr/kbuild/...}.
    */
   static String gradleProject(Path config) {
-    Path antlr = config.toAbsolutePath().getParent();
+    Path antlrDir = Path.of("src", "main", "antlr");
+    Path folder = config.toAbsolutePath().getParent();
+    Path antlr = folder.endsWith(antlrDir) ? folder : folder.getParent();
+    if (antlr == null || !antlr.endsWith(antlrDir)) {
+      return ":";
+    }
     Path project = antlr.getParent().getParent().getParent();
-    boolean conventional =
-        antlr.endsWith(Path.of("src", "main", "antlr")) && project.getFileName() != null;
-    return conventional ? ":" + project.getFileName() : ":";
+    return project.getFileName() == null ? ":" : ":" + project.getFileName();
   }
 
   /**
