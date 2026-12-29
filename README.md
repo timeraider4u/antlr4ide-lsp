@@ -18,15 +18,18 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
 | `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and editor clients for packs |
-| `gradle-plugin/` | `io.github.antlr4ide.language`, `io.github.antlr4ide.pack` (Gradle plug-ins) | Build a language server from one folder of grammars per pack, or a single pack, with the generator |
+| `gradle-plugin/` | `io.github.antlr4ide.lsp` (Gradle plug-in) | Builds a language server from one folder of grammars per pack, with the generator |
 | `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension for every pack in this repository, on `vscode-client` |
-| `pack-antlr4/` | `antlr4ide-lsp-pack-antlr4` | Pack for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
+| `antlr4-grammar-lsp/` | `antlr4-grammar-lsp` | The language server for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
 | `kefax-lsp/` | not published | The kefax language server: packs for Linux kernel `.config`, `Kbuild` and `.cmd` files (the saved compiler command lines), in one runnable jar |
+| `plugin-test/` | not published | A build test for the plug-in: two small packs, one with its package in the grammar's `@header` and one without |
 
-`kefax-lsp` belongs to [kefax](https://github.com/timeraider4u/kefax) and moves there later. It is built with
-`io.github.antlr4ide.language`: one folder of `src/main/antlr` per pack (`dotconfig`, `kbuild`, `cmdargs`), with their
-suites in `src/test/suites/<pack>/`. `./gradlew :kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar`
+`antlr4-grammar-lsp` and `kefax-lsp` are built with `io.github.antlr4ide.lsp`. `antlr4-grammar-lsp` has one pack,
+`src/main/antlr/antlr4/`, in the package `io.github.antlr4ide.antlr4`; `./gradlew :antlr4-grammar-lsp:assemble` builds
+`antlr4-grammar-lsp/build/libs/antlr4-grammar-lsp-server.jar`. `kefax-lsp` belongs to
+[kefax](https://github.com/timeraider4u/kefax) and moves there later. It has one folder of `src/main/antlr` per pack
+(`dotconfig`, `kbuild`, `cmdargs`), with their suites in `src/test/suites/<pack>/`. `./gradlew :kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar`
 (`java -jar` runs it).
 
 The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
@@ -69,11 +72,11 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
 
 ## Make a language server
 
-A language server is one project with the Gradle plug-in `io.github.antlr4ide.language`. Its whole build file:
+A language server is one project with the Gradle plug-in `io.github.antlr4ide.lsp`. Its whole build file:
 
 ```kotlin
 plugins {
-    id("io.github.antlr4ide.language") version "0.1.0"
+    id("io.github.antlr4ide.lsp") version "0.1.0"
 }
 
 repositories {
@@ -98,38 +101,17 @@ Your own `<Id>Pack.java` in `src/main/java`, or `<Id>PackTest.java` in `src/test
 the generated one. `assemble`, and so `build`, also writes `build/libs/<project>-server.jar`, the core and every pack in
 one runnable jar. The project's tests find it in the system property `antlr4ide.serverJar`.
 
-## Make a language pack
-
-A single pack, to publish on its own, is a `.g4` grammar plus a small config file, `<Name>.antlr4ide.json`, in
-`src/main/antlr`. The Gradle plug-in `io.github.antlr4ide.pack` builds the rest. A pack's whole build file:
-
-```kotlin
-plugins {
-    id("io.github.antlr4ide.pack") version "0.1.0"
-}
-
-repositories {
-    mavenCentral()
-}
-
-antlr4ide {                          // all optional
-    packageName = "com.example.calc" // when the grammars have no @header package
-    server = true                    // assemble also builds build/libs/<project>-server.jar
-    clients = listOf("vscode")       // editor clients for antlr4ideScaffold to write
-}
-```
-
-How the parts fit together, from the files you write (left) to the server that uses the pack:
+How the parts of one pack fit together, from the files you write (left) to the server that uses the pack:
 
 ```mermaid
 flowchart LR
-    grammar["CalcLexer.g4<br/>CalcParser.g4"]
-    config["Calc.antlr4ide.json<br/>id, file patterns, start rule,<br/>definitions, references"]
-    antlr["ANTLR<br/>generateGrammarSource"]
-    generator["generator<br/>antlr4ideGenerate"]
+    grammar["calc/CalcLexer.g4<br/>calc/CalcParser.g4"]
+    config["calc/Calc.antlr4ide.json<br/>id, file patterns, start rule,<br/>definitions, references"]
+    antlr["ANTLR<br/>generateCalcGrammarSource"]
+    generator["generator<br/>antlr4ideGenerateCalc"]
     parser["CalcLexer, CalcParser"]
     base["CalcPackBase<br/>generated on every build"]
-    pack["CalcPack extends CalcPackBase<br/>yours, for what JSON cannot say"]
+    pack["CalcPack extends CalcPackBase<br/>generated, or yours for what JSON cannot say"]
     server["antlr4ide-lsp server<br/>loads the pack through<br/>META-INF/services and serves<br/>files that match its patterns"]
     grammar --> antlr --> parser
     grammar --> generator
@@ -138,17 +120,7 @@ flowchart LR
 ```
 
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
-and runs the tests on JUnit 5. Two tasks run the generator:
-
-- `antlr4ideGenerate` writes `<Id>PackBase` from the grammars and the config file, and the guessed definitions and
-  references to `build/antlr4ide/<id>.guesses.json`. It runs on every build, so a change to the grammar or the config
-  file is picked up without editing anything.
-- `gradle antlr4ideScaffold` writes what people edit, only where it is missing: the config file, the pack class, its
-  service entry, the test class, an empty first suite and the clients. `gradle antlr4ideScaffold --force` overwrites
-  them, for that run only. The plug-in never runs the scaffold by itself and has no `antlr4ide` setting for force, so
-  no build wipes edited files. Forcing it for every run (`tasks.antlr4ideScaffold { force = true }`) is possible, but
-  it brings nothing up to date that `antlr4ideGenerate` does not already: it only resets these files to their first
-  guess, without the hand-written definitions and references.
+and runs the tests on JUnit 5.
 
 The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
 literals; the file lists only exceptions. Definitions and references are guessed from rule names (such as `*Decl` and
@@ -177,4 +149,4 @@ exist only in this repository, whose own packs are built with the plug-in from `
 
 ## Licence
 
-MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, and the `.g4` pack builds on the ANTLR 4 grammar from grammars-v4, under a BSD licence. The kernel grammars and test files of `kefax-lsp` come from kefax, by the same author, and are MIT here as well. See THIRD-PARTY-NOTICES.
+MIT, see LICENSE. Core contains a port of antlr4-c3, also MIT, and `antlr4-grammar-lsp` builds on the ANTLR 4 grammar from grammars-v4, under a BSD licence. The kernel grammars and test files of `kefax-lsp` come from kefax, by the same author, and are MIT here as well. See THIRD-PARTY-NOTICES.

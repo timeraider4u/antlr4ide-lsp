@@ -10,8 +10,7 @@ import org.gradle.jvm.tasks.Jar;
 
 /**
  * {@code antlr4ideServerJar}: a runnable language server, {@code build/libs/<project>-server.jar},
- * of the core, the project's packs and everything they need, with their service files merged. Both
- * plug-ins build it with this code.
+ * of the core, the project's packs and everything they need, with their service files merged.
  */
 final class ServerJar {
 
