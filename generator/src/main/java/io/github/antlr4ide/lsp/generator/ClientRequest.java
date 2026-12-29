@@ -11,10 +11,9 @@ import java.util.List;
  * @param dir the client's project folder
  * @param name the extension's name, or {@code null} for {@code <first id>-vscode}
  * @param prefix the prefix of its commands and settings, or {@code null} for the first pack's id
- * @param force whether files written before are overwritten
  */
 public record ClientRequest(
-    String editor, List<Path> configs, Path dir, String name, String prefix, boolean force) {
+    String editor, List<Path> configs, Path dir, String name, String prefix) {
 
   /** The editors there is a client template for. */
   public static final List<String> EDITORS = List.of("vscode");
@@ -30,7 +29,6 @@ public record ClientRequest(
         configs,
         dir,
         name != null ? name : firstId + "-vscode",
-        prefix != null ? prefix : firstId,
-        force);
+        prefix != null ? prefix : firstId);
   }
 }

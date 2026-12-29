@@ -36,11 +36,11 @@ public final class ConfigReader {
       Set.of("rule", "name", "kind", "namePattern", "each");
   private static final Set<String> REFERENCE_KEYS = Set.of("rule", "name", "each", "to");
 
-  /** Reads the file; a missing one is an error that points to the scaffold command. */
+  /** Reads the file; a missing one is an error that says the build writes it. */
   public PackConfig read(Path file) {
     if (!Files.exists(file)) {
       throw new GeneratorException(
-          file + ": no config file; scaffold, or generate --write-config, writes one");
+          file + ": no config file; the next build writes one with the guesses");
     }
     try {
       return parse(file.toString(), Files.readString(file));

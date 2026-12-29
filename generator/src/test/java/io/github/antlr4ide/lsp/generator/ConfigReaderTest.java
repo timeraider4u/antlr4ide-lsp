@@ -142,7 +142,7 @@ class ConfigReaderTest {
     Path file = dir.resolve("X.antlr4ide.json");
     var e = assertThrows(GeneratorException.class, () -> new ConfigReader().read(file));
     assertEquals(
-        List.of(file + ": no config file; scaffold, or generate --write-config, writes one"),
+        List.of(file + ": no config file; the next build writes one with the guesses"),
         e.problems());
   }
 }

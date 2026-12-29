@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 
 /**
  * What the generator assumes where the config file says nothing. Highlights are guessed on every
- * run, so tokens added to the grammar later are covered too; the rest only fills in the scaffolded
- * config file.
+ * run, so tokens added to the grammar later are covered too; the rest only fills in the config file
+ * that the first build writes.
  */
 final class Guesses {
 

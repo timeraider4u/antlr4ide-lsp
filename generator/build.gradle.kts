@@ -1,6 +1,7 @@
+// The generator runs only inside the Gradle plug-in io.github.antlr4ide.lsp, which starts its
+// internal Main in a separate process (decision 15); it has no command line of its own to install.
 plugins {
     id("antlr4ide.java-module")
-    application
 }
 
 description = "Writes a language pack from ANTLR 4 grammars and a config file"
@@ -12,13 +13,8 @@ dependencies {
     implementation(libs.gson)
 }
 
-application {
-    mainClass = "io.github.antlr4ide.lsp.generator.Main"
-    applicationName = "antlr4ide-lsp-generator"
-}
-
-// The scaffolded build file names these versions. A scaffolded VS Code client uses the npm
-// versions of our own extension, which Renovate keeps up to date, and the shared client library.
+// A client project that the client command writes names these versions: the npm versions of our
+// own extension, which Renovate keeps up to date, and of the shared client library.
 val vscodePackage = rootProject.layout.projectDirectory.file("vscode/package.json").asFile
 val clientPackage = rootProject.layout.projectDirectory.file("vscode-client/package.json").asFile
 

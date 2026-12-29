@@ -14,9 +14,9 @@ import java.util.regex.Pattern;
 /**
  * Guessed definitions and references, found from rule names. A grammar cannot say whether a name is
  * defined or used, so a pack uses them only while its config file says {@code null} for them, and
- * they are printed for a person to check and copy; they never enter the config file by themselves.
- * Where a rule's name and its shape disagree, nothing is guessed: an entry left out is added by
- * hand, while a wrong one misleads.
+ * they are written to the guesses file for a person to check and copy; they never enter the config
+ * file by themselves. Where a rule's name and its shape disagree, nothing is guessed: an entry left
+ * out is added by hand, while a wrong one misleads.
  */
 final class Suggestions {
 
@@ -28,23 +28,6 @@ final class Suggestions {
 
   private Suggestions(GrammarModel model) {
     this.model = model;
-  }
-
-  /** The text that scaffold and explain print. */
-  static String text(GrammarModel model, String configFile) {
-    List<DefinitionSpec> definitions = definitions(model);
-    List<ReferenceSpec> references = references(model);
-    if (definitions.isEmpty() && references.isEmpty()) {
-      return "No definitions or references could be guessed from rule names. Without them the"
-          + " outline stays empty and go to definition does nothing; list them in "
-          + configFile
-          + " by hand.\n";
-    }
-    return "Guessed definitions and references, found from rule names. The pack uses them while "
-        + configFile
-        + " says \"definitions\": null and \"references\": null. Check each one; to keep or"
-        + " change them, copy them into the file:\n"
-        + ConfigJson.entries(definitions, references);
   }
 
   /**

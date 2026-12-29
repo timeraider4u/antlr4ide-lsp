@@ -15,7 +15,7 @@ import org.gradle.jvm.toolchain.JavaLanguageVersion;
 /**
  * What the plug-in sets up for a build of packs: {@code java-library} and {@code antlr}, Java 25,
  * the pack API, the testkit and the generator at the plug-in's version, and JUnit 5 tests that
- * rerun when a suite changes.
+ * rerun when an example changes.
  */
 final class PackSetup {
 
@@ -83,11 +83,11 @@ final class PackSetup {
         .withType(Test.class)
         .configureEach(test -> {
           test.useJUnitPlatform();
-          // The suites are read at run time: changing an example must rerun the tests.
+          // The examples are read at run time: changing one must rerun the tests.
           test.getInputs()
-              .files(project.fileTree("src/test/suites"))
+              .files(project.fileTree(LanguageTasks.EXAMPLES))
               .withPathSensitivity(PathSensitivity.RELATIVE)
-              .withPropertyName("antlr4ideSuites");
+              .withPropertyName("antlr4ideExamples");
           // -Dantlr4ide.updateExpected=true writes the expected highlighting and outline.
           if (update.isPresent()) {
             test.systemProperty(UPDATE_PROPERTY, update.get());

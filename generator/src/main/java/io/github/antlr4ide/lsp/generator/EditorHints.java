@@ -12,7 +12,7 @@ import org.antlr.v4.tool.ast.GrammarAST;
 /**
  * What an editor needs besides the server: comment markers for toggling comments, bracket pairs and
  * quote characters. Guessed from the lexer rules, and only where the rule says it plainly; anything
- * unclear is left out, and the scaffolded file is edited by hand.
+ * unclear is left out, and the client's file is edited by hand.
  *
  * @param lineComment what starts a line comment, such as {@code #}, or {@code null}
  * @param blockComment the start and end of a block comment, such as {@code /*} and its end, or

@@ -29,8 +29,8 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 `src/main/antlr/antlr4/`, in the package `io.github.antlr4ide.antlr4`; `./gradlew :antlr4-grammar-lsp:assemble` builds
 `antlr4-grammar-lsp/build/libs/antlr4-grammar-lsp-server.jar`. `kefax-lsp` belongs to
 [kefax](https://github.com/timeraider4u/kefax) and moves there later. It has one folder of `src/main/antlr` per pack
-(`dotconfig`, `kbuild`, `cmdargs`), with their suites in `src/test/suites/<pack>/`. `./gradlew :kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar`
-(`java -jar` runs it).
+(`dotconfig`, `kbuild`, `cmdargs`), with their test examples in `src/test/antlr4ide/<pack>/`. `./gradlew
+:kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar` (`java -jar` runs it).
 
 The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
 
@@ -70,6 +70,26 @@ cd vscode && npm run format      # format the extension (the same in vscode-clie
 - Methods of at most 60 lines and a cyclomatic complexity of at most 15, in Java and TypeScript alike (Checkstyle and
   oxlint); in Java also at most 7 parameters.
 
+## Quick start
+
+A language server for a grammar you have, such as `LuaLexer.g4` and `LuaParser.g4` from
+[grammars-v4](https://github.com/antlr/grammars-v4):
+
+1. In a new folder, run `gradle init --type basic --dsl kotlin`, and replace `build.gradle.kts` with the build file
+   below.
+2. Put the grammars into a folder of their own, `src/main/antlr/lua/`. Java base classes they need go to
+   `src/main/java`, with their package line added.
+3. Run `./gradlew build`. It writes the config file `src/main/antlr/lua/Lua.antlr4ide.json` with its guesses and an
+   empty folder for test examples, `src/test/antlr4ide/lua/valid/`, and builds `build/libs/<project>-server.jar`.
+   Commit both new files.
+4. Check the start rule and file patterns in the config file. Go to definition already works from guessed
+   definitions; to confirm them, copy the entries from `build/antlr4ide/lua/lua.guesses.json` in place of `null` and
+   correct them.
+5. Add example files to `src/test/antlr4ide/lua/valid/` and `invalid/`. Every build tests them.
+
+The plug-in is published with the first release (phase 7 of the plan); until then the quick start only works inside
+this repository.
+
 ## Make a language server
 
 A language server is one project with the Gradle plug-in `io.github.antlr4ide.lsp`. Its whole build file:
@@ -89,17 +109,20 @@ group = "com.example" // the packs' Java package is the group plus the folder's 
 Each folder of `src/main/antlr` with `.g4` grammars is one pack, such as `src/main/antlr/calc/CalcLexer.g4` and
 `CalcParser.g4`. A build with no folders builds an empty server. The first build after a folder is added writes its
 config file, `calc/Calc.antlr4ide.json`, with the guesses; the build never overwrites it. On CI (`CI` set) a written
-config file is a warning: commit it. Every build generates the rest into `build/`:
+config file is a warning: commit it. Every build generates the rest into `build/`, the pack's own files into
+`build/antlr4ide/<folder>/`:
 
 - the lexer and parser (`generate<Pack>GrammarSource`), in the grammar's `@header` package, or else in
   `<group>.<folder>`;
-- `<Id>PackBase` and an empty `<Id>Pack` extending it, and the guesses (`antlr4ideGenerate<Pack>`);
+- `<Id>PackBase` and an empty `<Id>Pack` extending it (`antlr4ideGenerate<Pack>`), the guessed definitions and
+  references, `<id>.guesses.json`, and the config with every guess filled in, `<Name>.antlr4ide.resolved.json`;
 - the `META-INF/services` entry for every pack;
-- a JUnit test class, `<Id>PackTest`, that runs the examples in `src/test/suites/<folder>/`.
+- a JUnit test class, `<Id>PackTest`, that runs the examples in `src/test/antlr4ide/<folder>/`.
 
 Your own `<Id>Pack.java` in `src/main/java`, or `<Id>PackTest.java` in `src/test/java`, in the same package, replaces
-the generated one. `assemble`, and so `build`, also writes `build/libs/<project>-server.jar`, the core and every pack in
-one runnable jar. The project's tests find it in the system property `antlr4ide.serverJar`.
+the generated one. The build writes nothing else into the project, and it never overwrites a file there; to have the
+config file or the examples folder written again, delete it. `assemble`, and so `build`, also writes
+`build/libs/<project>-server.jar`, the core and every pack in one runnable jar. The project's tests find it in the system property `antlr4ide.serverJar`.
 
 How the parts of one pack fit together, from the files you write (left) to the server that uses the pack:
 
@@ -129,19 +152,15 @@ included, is used as written: copy the entries from the guesses file and correct
 with a warning. Once a list is written, the build prints the guesses it leaves out, such as for a rule added to the
 grammar since.
 
-The generator also runs on its own, without Gradle:
+Test examples live in `src/test/antlr4ide/<folder>/`, one file per test, in four folders: `valid/` (must parse
+without errors), `invalid/` (must have errors; `foo.calc.errors.json` next to a file says which), `completion/` and
+`navigation/` (with caret markers and a JSON file of what must be offered or found). Any other folder there is a group
+that holds the four again, such as `half-typed/invalid/`. A first build writes `valid/.gitkeep` only if the pack's
+folder is missing. The build warns when the folder has none of the four, when a group has none of them, which catches
+a typo, and when there are no examples yet.
 
-```sh
-./gradlew :generator:installDist
-gen=generator/build/install/antlr4ide-lsp-generator/bin/antlr4ide-lsp-generator
-
-$gen scaffold --dir my-pack MyLexer.g4 MyParser.g4   # once: config file, pack class, build file, test class
-$gen generate --explain --out build/gen my-pack/src/main/antlr/*.g4   # what the pack does, guesses included
-$gen generate --write-config --out build/gen My.g4   # writes My.antlr4ide.json first if it is missing
-$gen client vscode --dir my-vscode my-pack/src/main/antlr/My.antlr4ide.json   # a VS Code extension for it
-```
-
-Files written by `scaffold` and `client` are skipped when they exist, unless `--force` is given.
+The plug-in runs the generator through its internal command line, which [docs/Generator.md](docs/Generator.md)
+describes. It is not a supported way to use the generator on its own.
 
 The plug-in and the artifacts it adds are published with the first release (phase 7 of the plan). Until then they
 exist only in this repository, whose own packs are built with the plug-in from `gradle-plugin/`, included in

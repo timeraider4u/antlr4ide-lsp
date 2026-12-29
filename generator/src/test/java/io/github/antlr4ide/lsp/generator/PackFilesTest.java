@@ -13,44 +13,44 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The pack class, service entry and test class that {@code generate} writes for a build. */
+/** The pack class, service entry and test class that every run writes into its output folder. */
 class PackFilesTest {
 
   private static final String LET_PACKAGE = "com.example.let";
 
-  private static Generator.GenerateResult generate(Path dir, PackFiles files) {
-    var request =
-        new GenerateRequest(
-            TestGrammars.let(), null, LET_PACKAGE, dir.resolve("src"), dir, false, files);
-    return new Generator().generate(request);
+  private static Generator.GenerateResult generate(Path dir, Path examples, List<Path> own)
+      throws IOException {
+    List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
+    return new Generator()
+        .generate(new GenerateRequest(grammars, LET_PACKAGE, dir.resolve("out"), examples, own));
   }
 
   @Test
   void writesThePackClassServiceEntryAndTestClass(@TempDir Path dir) throws Exception {
-    Path service = dir.resolve("let.service");
-    Path tests = dir.resolve("test");
-    Generator.GenerateResult result =
-        generate(dir, new PackFiles(true, service, tests, "src/test/suites/let", List.of()));
-    Path packClass = dir.resolve("src/com/example/let/LetPack.java");
-    Path testClass = tests.resolve("com/example/let/LetPackTest.java");
+    Path examples = Files.createDirectories(dir.resolve("examples/let/valid"));
+    Files.writeString(examples.resolve("a.let"), "let x = 1;\n");
+    Generator.GenerateResult result = generate(dir, examples.getParent(), List.of());
+    Path out = dir.resolve("out");
+    Path packClass = out.resolve("main/java/com/example/let/LetPack.java");
+    Path service = out.resolve("main/resources/" + PackFilesWriter.SERVICE_FILE);
+    Path testClass = out.resolve("test/java/com/example/let/LetPackTest.java");
     assertEquals(List.of(packClass, service, testClass), result.packFiles());
     assertEquals("com.example.let.LetPack\n", Files.readString(service));
     String test = Files.readString(testClass);
     assertTrue(test.contains("return new LetPack();"), test);
-    assertTrue(test.contains("return Path.of(\"src/test/suites/let\");"), test);
-    // The generated pack class compiles with the base class.
+    String root = examples.getParent().toString().replace('\\', '/');
+    assertTrue(test.contains("return Path.of(\"" + root + "\");"), test);
+    assertEquals(List.of(), result.warnings());
     LanguagePack pack =
-        Compiled.pack(TestGrammars.let(), LET_PACKAGE, dir.resolve("src"), "LetPack");
+        Compiled.pack(TestGrammars.let(), LET_PACKAGE, out.resolve("main/java"), "LetPack");
     assertEquals("let", pack.id());
   }
 
   @Test
-  void theTestKitsSuitesFolderByDefault(@TempDir Path dir) throws IOException {
-    Path tests = dir.resolve("test");
-    generate(dir, new PackFiles(false, null, tests, null, List.of()));
-    String test = Files.readString(tests.resolve("com/example/let/LetPackTest.java"));
+  void withoutExamplesTheTestKitsFolder(@TempDir Path dir) throws IOException {
+    generate(dir, null, List.of());
+    String test = Files.readString(dir.resolve("out/test/java/com/example/let/LetPackTest.java"));
     assertTrue(!test.contains("suitesRoot") && !test.contains("import java.nio"), test);
-    assertTrue(Files.notExists(dir.resolve("src/com/example/let/LetPack.java")));
   }
 
   @Test
@@ -59,57 +59,43 @@ class PackFilesTest {
     Files.createDirectories(own.resolve("com/example/let"));
     Files.writeString(own.resolve("com/example/let/LetPack.java"), "// mine\n");
     Files.writeString(own.resolve("com/example/let/LetPackTest.java"), "// mine\n");
-    Path service = dir.resolve("let.service");
-    Generator.GenerateResult result =
-        generate(dir, new PackFiles(true, service, dir.resolve("test"), null, List.of(own)));
+    Generator.GenerateResult result = generate(dir, null, List.of(own));
     // The service entry names the class either way.
-    assertEquals(List.of(service), result.packFiles());
+    assertEquals(
+        List.of(dir.resolve("out/main/resources/" + PackFilesWriter.SERVICE_FILE)),
+        result.packFiles());
   }
 
   @Test
-  void theCommandLineTakesTheOptions(@TempDir Path dir) {
+  void theCommandLineTakesTheOptions() {
     var line =
         CommandLine.parse(
             new String[] {
               "generate",
               "--out",
               "o",
-              "--pack-class",
-              "--service-file",
-              "s",
-              "--test-out",
-              "t",
-              "--suites",
-              "src/test/suites/x",
+              "--package",
+              "p",
+              "--examples",
+              "src/test/antlr4ide/x",
               "--own-sources",
               "a",
               "--own-sources",
               "b",
               "x.g4"
             });
-    assertEquals(
-        new PackFiles(
-            true,
-            Path.of("s"),
-            Path.of("t"),
-            "src/test/suites/x",
-            List.of(Path.of("a"), Path.of("b"))),
-        line.packFiles());
+    assertEquals(Path.of("o"), line.out());
+    assertEquals("p", line.packageName());
+    assertEquals(Path.of("src/test/antlr4ide/x"), line.examples());
+    assertEquals(List.of(Path.of("a"), Path.of("b")), line.ownSources());
+    assertEquals(List.of(Path.of("x.g4")), line.files());
   }
 
   @Test
   void aServiceFileThatCannotBeWrittenFails(@TempDir Path dir) throws Exception {
-    Path blocker = dir.resolve("blocker");
-    Files.writeString(blocker, "a file, not a folder\n");
-    var files = new PackFiles(true, blocker.resolve("let.service"), null, null, List.of());
-    assertThrows(UncheckedIOException.class, () -> generate(dir, files));
-  }
-
-  @Test
-  void noPackFilesMeansNone(@TempDir Path dir) {
-    var request =
-        new GenerateRequest(
-            TestGrammars.let(), null, LET_PACKAGE, dir.resolve("src"), dir, false, null);
-    assertEquals(PackFiles.NONE, request.packFiles());
+    Path resources = dir.resolve("out/main/resources");
+    Files.createDirectories(resources.getParent());
+    Files.writeString(resources, "a file, not a folder\n");
+    assertThrows(UncheckedIOException.class, () -> generate(dir, null, List.of()));
   }
 }

@@ -16,7 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ClientTest {
 
-  /** The Let grammar with a config file, in a pack project laid out as the scaffold does. */
+  /** The Let grammar with a config file, in a pack project of its own. */
   static Path letPack(Path dir, String id, String filePatterns) throws IOException {
     Path antlr = Files.createDirectories(dir.resolve("pack-" + id + "/src/main/antlr"));
     Files.copy(TestGrammars.let().get(0), antlr.resolve("Let.g4"));
@@ -38,8 +38,7 @@ class ClientTest {
     Path other = letPack(dir, "other", "[\"*.other\"]");
     return new Generator()
         .client(
-            new ClientRequest(
-                "vscode", List.of(let, other), dir.resolve("client"), null, null, false));
+            new ClientRequest("vscode", List.of(let, other), dir.resolve("client"), null, null));
   }
 
   @Test
@@ -128,17 +127,19 @@ class ClientTest {
     Path let = letPack(dir, "let", "[\"*.let\"]");
     Path client = dir.resolve("client");
     var generator = new Generator();
-    generator.client(new ClientRequest("vscode", List.of(let), client, "lets", "letide", false));
+    generator.client(new ClientRequest("vscode", List.of(let), client, "lets", "letide"));
     assertEquals("lets", json(client, "package.json").get("name").getAsString());
     assertTrue(Files.readString(client.resolve("src/extension.ts")).contains("prefix: \"letide\""));
     Files.writeString(client.resolve("src/extension.ts"), "// edited\n");
 
     List<String> again =
-        generator.client(new ClientRequest("vscode", List.of(let), client, null, null, false));
+        generator.client(new ClientRequest("vscode", List.of(let), client, null, null));
     assertTrue(again.stream().allMatch(line -> line.startsWith("skipped ")), again.toString());
     assertEquals("// edited\n", Files.readString(client.resolve("src/extension.ts")));
 
-    generator.client(new ClientRequest("vscode", List.of(let), client, null, null, true));
+    // A deleted file is written again.
+    Files.delete(client.resolve("package.json"));
+    generator.client(new ClientRequest("vscode", List.of(let), client, null, null));
     assertEquals("let-vscode", json(client, "package.json").get("name").getAsString());
   }
 
@@ -148,19 +149,18 @@ class ClientTest {
     var generator = new Generator();
     Map<ClientRequest, String> cases =
         Map.of(
-            new ClientRequest("emacs", List.of(let), dir, null, null, false),
+            new ClientRequest("emacs", List.of(let), dir, null, null),
             "no client template for emacs; there is one for [vscode]",
-            new ClientRequest("vscode", List.of(), dir, null, null, false),
+            new ClientRequest("vscode", List.of(), dir, null, null),
             "no config files given",
-            new ClientRequest("vscode", List.of(let, let), dir, null, null, false),
+            new ClientRequest("vscode", List.of(let, let), dir, null, null),
             let + ": a second pack with the id let",
             new ClientRequest(
                 "vscode",
                 List.of(Files.writeString(dir.resolve("X.antlr4ide.json"), "{}")),
                 dir,
                 null,
-                null,
-                false),
+                null),
             dir.resolve("X.antlr4ide.json") + ": no .g4 grammar next to it");
     cases.forEach((request, message) -> {
       var e = assertThrows(GeneratorException.class, () -> generator.client(request));

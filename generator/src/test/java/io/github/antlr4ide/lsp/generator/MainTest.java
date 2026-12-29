@@ -33,91 +33,85 @@ class MainTest {
         status, out.toString(StandardCharsets.UTF_8), err.toString(StandardCharsets.UTF_8));
   }
 
-  private static String let() {
-    return TestGrammars.let().get(0).toString();
+  private static String let(Path dir) throws IOException {
+    return TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let()).get(0).toString();
   }
 
   @Test
-  void generate(@TempDir Path dir) {
-    Run run = run("generate", "--package", "com.example.let", "--out", dir.toString(), let());
+  void generate(@TempDir Path dir) throws IOException {
+    Path out = dir.resolve("out");
+    Run run = run("generate", "--package", "com.example.let", "--out", out.toString(), let(dir));
     assertEquals(0, run.status(), run.err());
-    Path baseClass = dir.resolve("com/example/let/LetPackBase.java");
+    Path main = out.resolve("main/java/com/example/let");
     assertEquals(
-        "wrote "
-            + baseClass
-            + "\nwrote "
-            + dir.resolve("Let.antlr4ide.resolved.json")
-            + "\nwrote "
-            + dir.resolve("let.guesses.json")
-            + "\n",
+        String.join(
+            "\n",
+            "wrote " + main.resolve("LetPackBase.java"),
+            "wrote " + out.resolve("Let.antlr4ide.resolved.json"),
+            "wrote " + out.resolve("let.guesses.json"),
+            "wrote " + main.resolve("LetPack.java"),
+            "wrote " + out.resolve("main/resources/" + PackFilesWriter.SERVICE_FILE),
+            "wrote " + out.resolve("test/java/com/example/let/LetPackTest.java"),
+            ""),
         run.out().replace(System.lineSeparator(), "\n"));
-    assertTrue(Files.exists(baseClass));
   }
 
   @Test
-  void generateWritesAMissingConfigFile(@TempDir Path dir) throws IOException {
-    Path grammar = Files.copy(Path.of(let()), dir.resolve("Let.g4"));
-    Path guesses = dir.resolve("guesses");
+  void generateWritesAMissingConfigFileAndTheExamplesFolder(@TempDir Path dir) throws IOException {
+    Path grammar = Files.copy(TestGrammars.let().get(0), dir.resolve("Let.g4"));
+    Path out = dir.resolve("out");
+    Path examples = dir.resolve("examples");
     Run run =
         run(
             "generate",
-            "--write-config",
-            "--guesses-dir",
-            guesses.toString(),
             "--package",
             "p",
             "--out",
-            dir.resolve("out").toString(),
+            out.toString(),
+            "--examples",
+            examples.toString(),
+            "--own-sources",
+            dir.resolve("own").toString(),
             grammar.toString());
     assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().startsWith("wrote " + dir.resolve("Let.antlr4ide.json")), run.out());
-    assertTrue(run.out().contains("wrote " + guesses.resolve("let.guesses.json")), run.out());
+    Path config = dir.resolve("Let.antlr4ide.json");
+    assertTrue(run.out().startsWith("wrote " + config), run.out());
+    assertTrue(run.out().contains("wrote " + examples.resolve("valid/.gitkeep")), run.out());
+    assertTrue(
+        run.out().contains("note: " + config + " holds the guesses; " + out + " holds"), run.out());
+    assertEquals(
+        "warning: " + examples + ": no test examples yet; add files to valid/ and invalid/",
+        run.err().strip());
   }
 
   @Test
   void generatePrintsNotes(@TempDir Path dir) throws IOException {
-    Path config =
-        Files.writeString(
-            dir.resolve("Let.antlr4ide.json"),
+    List<Path> grammars =
+        TestGrammars.let(
+            dir,
             "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
                 + " \"definitions\": [], \"references\": []}");
     Run run =
         run(
             "generate",
-            "--config",
-            config.toString(),
             "--package",
             "p",
             "--out",
             dir.resolve("out").toString(),
-            let());
+            grammars.get(0).toString());
     assertEquals(0, run.status(), run.err());
     assertTrue(run.out().contains("note: Let.antlr4ide.json: guesses that its lists"), run.out());
   }
 
   @Test
-  void generateExplain(@TempDir Path dir) {
-    Run run = run("generate", "--explain", "--package", "p", "--out", dir.toString(), let());
-    assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().contains("Resolved config, guesses included:"), run.out());
-  }
-
-  @Test
   void configProblemsFail(@TempDir Path dir) throws IOException {
-    Path config = Files.writeString(dir.resolve("bad.json"), "{\"id\": \"Let\"}");
+    List<Path> grammars = TestGrammars.let(dir, "{\"id\": \"Let\"}");
     Run run =
-        run(
-            "generate",
-            "--config",
-            config.toString(),
-            "--package",
-            "p",
-            "--out",
-            dir.toString(),
-            let());
+        run("generate", "--package", "p", "--out", dir.toString(), grammars.get(0).toString());
     assertEquals(Main.FAILED, run.status());
-    assertTrue(run.err().startsWith("error: bad.json: id: must be lower case"), run.err());
-    assertTrue(run.err().contains("error: bad.json: startRule: missing"), run.err());
+    assertTrue(
+        run.err().startsWith("error: Let.antlr4ide.json: id: must be lower case"), run.err());
+    assertTrue(run.err().contains("error: Let.antlr4ide.json: startRule: missing"), run.err());
   }
 
   @Test
@@ -138,42 +132,6 @@ class MainTest {
             grammar.toString());
     assertEquals(0, run.status(), run.err());
     assertTrue(run.err().startsWith("warning: "), run.err());
-  }
-
-  @Test
-  void scaffold(@TempDir Path dir) {
-    Run run =
-        run("scaffold", "--dir", dir.toString(), "--package", "com.example.let", "--bundle", let());
-    assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().contains("wrote " + dir.resolve("build.gradle.kts")), run.out());
-    assertTrue(run.out().contains("Guessed definitions"), run.out());
-    Run again = run("scaffold", "--dir", dir.toString(), "--package", "com.example.let", let());
-    assertTrue(again.out().contains("skipped " + dir.resolve("build.gradle.kts")), again.out());
-    Run forced =
-        run("scaffold", "--dir", dir.toString(), "--package", "com.example.let", "--force", let());
-    assertTrue(forced.out().contains("wrote " + dir.resolve("build.gradle.kts")), forced.out());
-  }
-
-  @Test
-  void scaffoldWithClient(@TempDir Path dir) {
-    Run run =
-        run(
-            "scaffold",
-            "--dir",
-            dir.toString(),
-            "--package",
-            "com.example.let",
-            "--client",
-            "vscode",
-            let());
-    assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().contains("wrote " + dir.resolve("vscode/package.json")), run.out());
-    assertTrue(run.out().contains("add include(\"vscode\")"), run.out());
-    Run unknown =
-        run("scaffold", "--dir", dir.toString(), "--package", "p", "--client", "emacs", let());
-    assertEquals(Main.FAILED, unknown.status());
-    assertEquals(
-        "error: no client template for emacs; there is one for [vscode]", unknown.err().strip());
   }
 
   @Test
@@ -210,32 +168,26 @@ class MainTest {
   @CsvSource(
       delimiter = '|',
       value = {
-        "                                     | no command given",
-        "build x.g4                           | unknown command build",
-        "generate --out o                     | no grammar files given",
-        "generate x.g4                        | generate needs --out",
-        "generate --out o --force x.g4        | --dir and --force do not apply to generate",
-        "generate --out o --dir d x.g4        | --dir and --force do not apply to generate",
-        "generate --out o --lib l x.g4        | --lib only applies to scaffold",
-        "scaffold --explain x.g4              | --explain only applies to generate",
-        "scaffold --write-config x.g4         | --write-config only applies to generate",
-        "scaffold --guesses-dir g x.g4        | --guesses-dir only applies to generate",
-        "scaffold --pack-class x.g4           | --pack-class only applies to generate",
-        "scaffold --service-file f x.g4       | --service-file only applies to generate",
-        "scaffold --test-out t x.g4           | --test-out only applies to generate",
-        "scaffold --suites s x.g4             | --suites only applies to generate",
-        "scaffold --own-sources s x.g4        | --own-sources only applies to generate",
-        "scaffold --out o x.g4                | --out only applies to generate",
-        "scaffold --name n x.g4               | --name only applies to client",
-        "client vscode --no-build-file c.json | --no-build-file only applies to scaffold",
-        "client --dir d vscode c.json         | client needs an editor, such as: client vscode",
-        "client vscode --prefix p --bundle c  | --bundle only applies to scaffold",
-        "client vscode --client vscode c.json | --client only applies to scaffold",
-        "client vscode --package p c.json     | --config and --package do not apply to client",
-        "client vscode                        | no config files given",
-        "client                               | client needs an editor, such as: client vscode",
-        "scaffold --verbose x.g4              | unknown option --verbose",
-        "scaffold x.g4 --package              | --package needs a value",
+        "                                      | no command given",
+        "build x.g4                            | unknown command build",
+        "scaffold x.g4                         | unknown command scaffold",
+        "generate --out o                      | no grammar files given",
+        "generate x.g4                         | generate needs --out",
+        "generate --out o --dir d x.g4         | --dir only applies to client",
+        "generate --out o --prefix p x.g4      | --prefix only applies to client",
+        "generate --out o --name n x.g4        | --name only applies to client",
+        "client vscode c.json                  | client needs --dir",
+        "generate --out o --force x.g4         | unknown option --force",
+        "generate --out o --explain x.g4       | unknown option --explain",
+        "generate --out o --config c x.g4      | unknown option --config",
+        "client vscode --dir d --out o c.json  | --out only applies to generate",
+        "client vscode --dir d --package p c.json      | --package only applies to generate",
+        "client vscode --dir d --examples e c.json     | --examples only applies to generate",
+        "client vscode --dir d --own-sources s c.json  | --own-sources only applies to generate",
+        "client --dir d vscode c.json          | client needs an editor, such as: client vscode",
+        "client vscode                         | no config files given",
+        "client                                | client needs an editor, such as: client vscode",
+        "generate x.g4 --package               | --package needs a value",
       })
   void usageErrors(String args, String message) {
     List<String> argList = new ArrayList<>();

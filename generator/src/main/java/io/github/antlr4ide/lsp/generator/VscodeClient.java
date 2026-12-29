@@ -49,7 +49,7 @@ final class VscodeClient {
   private VscodeClient(ClientRequest request, List<Pack> packs) {
     this.request = request;
     this.packs = List.copyOf(packs);
-    this.files = new ProjectFiles(request.force());
+    this.files = new ProjectFiles();
   }
 
   /** Writes the project; returns one line per file written or skipped. */

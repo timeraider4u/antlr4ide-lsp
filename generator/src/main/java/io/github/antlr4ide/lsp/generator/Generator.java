@@ -8,15 +8,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The generator as a library: the command line, and later the Gradle plug-in, are thin layers over
- * these operations.
+ * The generator as a library, which the Gradle plug-in runs through {@link Main}.
  *
  * <ul>
- *   <li>{@link #generate} runs on every build and writes {@code <Name>PackBase}, which nobody
- *       edits.
- *   <li>{@link #scaffold} runs once and writes the files people edit: the config file, the pack
- *       class, the build file and the test class.
- *   <li>{@link #client} runs once and writes an editor client project for one or more packs.
+ *   <li>{@link #generate} runs on every build and writes the pack: the config file only if it is
+ *       missing, everything else into one output folder.
+ *   <li>{@link #client} writes an editor client project for one or more packs, only the files that
+ *       are missing.
  * </ul>
  */
 public final class Generator {
@@ -32,10 +30,12 @@ public final class Generator {
    * @param guesses {@code <id>.guesses.json}: the guessed definitions and references
    * @param writtenConfig the config file, if this run wrote it because it was missing; else {@code
    *     null}
-   * @param packFiles the pack class, service entry and test class written, as the request asked
+   * @param packFiles the pack class, service entry and test class written, and the examples' {@code
+   *     valid/.gitkeep} if this run wrote it
    * @param pack what the generated pack does
    * @param warnings problems that do not stop the run, in the grammars or the config file
-   * @param notes guesses that the config file's lists leave out, to copy
+   * @param notes guesses that the config file's lists leave out, to copy, and where to find the
+   *     guesses after a config file was written
    */
   public record GenerateResult(
       Path baseClass,
@@ -54,28 +54,20 @@ public final class Generator {
     }
   }
 
-  /** What {@link #scaffold} did: one line per file, then the suggested definitions. */
-  public record ScaffoldResult(List<String> report, String suggestions) {
-
-    public ScaffoldResult {
-      report = List.copyOf(report);
-    }
-  }
-
   /**
-   * Writes {@code <Name>PackBase.java} under the package folders of {@code outDir}, the resolved
-   * config, guesses included, as {@code <Name>.antlr4ide.resolved.json} in {@code outDir}, and the
-   * guessed definitions and references as {@code <id>.guesses.json}. With {@code writeConfig}, a
-   * missing config file is written first; {@code packFiles} adds the pack class, its service entry
-   * and its test class.
+   * Writes the pack into the request's output folder: {@code <Name>PackBase.java} and {@code
+   * <Name>Pack.java} under {@code main/java}, the service entry under {@code main/resources},
+   * {@code <Name>PackTest.java} under {@code test/java}, the resolved config as {@code
+   * <Name>.antlr4ide.resolved.json} and the guessed definitions and references as {@code
+   * <id>.guesses.json}. A missing config file is written first, and a missing folder of examples.
    *
    * @throws GeneratorException listing every problem in the grammars or the config file
    */
   public GenerateResult generate(GenerateRequest request) {
     GrammarModel model = grammarReader.read(request.grammars());
-    Path configFile = request.config() != null ? request.config() : model.defaultConfigFile();
+    Path configFile = model.defaultConfigFile();
     Path writtenConfig = null;
-    if (request.writeConfig() && !Files.exists(configFile)) {
+    if (!Files.exists(configFile)) {
       write(configFile, ConfigJson.first(model));
       writtenConfig = configFile;
     }
@@ -83,69 +75,43 @@ public final class Generator {
     PackConfig config = configReader.read(configFile);
     ResolvedPack pack = Resolver.resolve(model, config, source);
     String packageName = packageName(model, request.packageName());
+    Path out = request.outDir();
     Path baseClass =
-        request
-            .outDir()
+        out.resolve(GenerateRequest.MAIN_JAVA)
             .resolve(JavaNames.packagePath(packageName))
             .resolve(PackBaseWriter.baseClassName(pack) + ".java");
-    Path resolved = request.outDir().resolve(model.name() + ".antlr4ide.resolved.json");
-    Path guessesDir = request.guessesDir() != null ? request.guessesDir() : request.outDir();
-    Path guesses = guessesDir.resolve(pack.id() + ".guesses.json");
+    Path resolved = out.resolve(model.name() + ".antlr4ide.resolved.json");
+    Path guesses = out.resolve(pack.id() + ".guesses.json");
     write(baseClass, PackBaseWriter.write(model, pack, packageName, source));
     write(resolved, ConfigJson.resolved(model, pack));
     write(
         guesses, ConfigJson.entries(Suggestions.definitions(model), Suggestions.references(model)));
-    List<Path> packFiles =
-        PackFilesWriter.write(
-            request.packFiles(), model, pack, packageName, request.outDir(), source);
+    var packFiles =
+        new ArrayList<>(PackFilesWriter.write(request, model, pack, packageName, source));
     var warnings = new ArrayList<>(model.warnings());
     warnings.addAll(config.warnings());
+    if (request.examples() != null) {
+      TestExamples.Result examples = TestExamples.check(request.examples());
+      if (examples.written() != null) {
+        packFiles.add(examples.written());
+      }
+      warnings.addAll(examples.warnings());
+    }
+    var notes = new ArrayList<>(Suggestions.notListed(model, pack, source));
+    if (writtenConfig != null) {
+      notes.add(
+          writtenConfig
+              + " holds the guesses; "
+              + out
+              + " holds the resolved config and the guessed definitions and references");
+    }
     return new GenerateResult(
-        baseClass,
-        resolved,
-        guesses,
-        writtenConfig,
-        packFiles,
-        pack,
-        warnings,
-        Suggestions.notListed(model, pack, source));
-  }
-
-  /**
-   * Writes a new pack project. Existing files are kept unless the request says {@code force}.
-   *
-   * @throws GeneratorException if the grammars have errors or no package is known
-   */
-  public ScaffoldResult scaffold(ScaffoldRequest request) {
-    for (String editor : request.clients()) {
-      checkEditor(editor);
-    }
-    GrammarModel model = grammarReader.read(request.grammars());
-    String packageName = packageName(model, request.packageName());
-    var report = new ArrayList<>(Scaffolder.scaffold(request, model, packageName));
-    if (request.clients().contains("vscode")) {
-      // The pack is the root project of the build the client folder lies in.
-      String id = Guesses.id(model);
-      var pack =
-          new VscodeClient.Pack(
-              id, model.name(), Guesses.filePatterns(model), model.editorHints(), ":");
-      var client =
-          new ClientRequest(
-              "vscode",
-              List.of(),
-              request.projectDir().resolve("vscode"),
-              null,
-              null,
-              request.force());
-      report.addAll(VscodeClient.write(client.withDefaults(id), List.of(pack)));
-      report.add("add include(\"vscode\") to settings.gradle.kts to build the client's copyServer");
-    }
-    return new ScaffoldResult(report, Suggestions.text(model, model.name() + ".antlr4ide.json"));
+        baseClass, resolved, guesses, writtenConfig, packFiles, pack, warnings, notes);
   }
 
   /**
    * Writes an editor client project for the packs whose config files the request names. Files that
-   * exist are kept unless the request says {@code force}.
+   * exist are kept: to have one written again, delete it.
    *
    * @return one line per file written or skipped
    * @throws GeneratorException if a pack's grammars or config file have errors
@@ -208,21 +174,6 @@ public final class Generator {
     }
     Path project = antlr.getParent().getParent().getParent();
     return project.getFileName() == null ? ":" : ":" + project.getFileName();
-  }
-
-  /**
-   * The resolved config, guesses included, and suggested definitions and references: what {@code
-   * generate --explain} prints.
-   */
-  public String explain(List<Path> grammars, Path config) {
-    GrammarModel model = grammarReader.read(grammars);
-    Path configFile = config != null ? config : model.defaultConfigFile();
-    ResolvedPack pack = resolve(model, configFile);
-    var text = new ArrayList<String>();
-    text.add("Resolved config, guesses included:");
-    text.add(ConfigJson.resolved(model, pack));
-    text.add(Suggestions.text(model, configFile.getFileName().toString()));
-    return String.join("\n", text);
   }
 
   private ResolvedPack resolve(GrammarModel model, Path configFile) {
