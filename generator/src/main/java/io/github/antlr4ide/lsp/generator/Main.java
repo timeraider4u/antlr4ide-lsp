@@ -2,11 +2,11 @@ package io.github.antlr4ide.lsp.generator;
 
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 
 /**
- * The command line: {@code antlr4ide-lsp-generator generate|scaffold [options] <grammar.g4>...} and
- * {@code antlr4ide-lsp-generator client vscode [options] <config.antlr4ide.json>...}.
+ * The generator's internal entry point, which the Gradle plug-in runs in a separate process: {@code
+ * generate [options] <grammar.g4>...} and {@code client vscode [options]
+ * <config.antlr4ide.json>...}. Its options may change between versions (decision 15).
  */
 public final class Main {
 
@@ -39,7 +39,6 @@ public final class Main {
     try {
       switch (line.command()) {
         case "generate" -> generate(line, out, err);
-        case "scaffold" -> scaffold(line, out);
         default -> client(line, out);
       }
       return 0;
@@ -53,17 +52,10 @@ public final class Main {
   }
 
   private static void generate(CommandLine line, PrintStream out, PrintStream err) {
-    var generator = new Generator();
     var request =
         new GenerateRequest(
-            line.files(),
-            line.config(),
-            line.packageName(),
-            line.out(),
-            line.guessesDir(),
-            line.has("--write-config"),
-            line.packFiles());
-    Generator.GenerateResult result = generator.generate(request);
+            line.files(), line.packageName(), line.out(), line.examples(), line.ownSources());
+    Generator.GenerateResult result = new Generator().generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
     if (result.writtenConfig() != null) {
       out.println("wrote " + result.writtenConfig());
@@ -73,40 +65,12 @@ public final class Main {
     out.println("wrote " + result.guesses());
     result.packFiles().forEach(file -> out.println("wrote " + file));
     result.notes().forEach(note -> out.println("note: " + note));
-    if (line.has("--explain")) {
-      out.println();
-      out.print(generator.explain(line.files(), line.config()));
-    }
-  }
-
-  private static void scaffold(CommandLine line, PrintStream out) {
-    Path dir = line.dir() != null ? line.dir() : Path.of("");
-    var request =
-        new ScaffoldRequest(
-            line.files(),
-            dir.toAbsolutePath(),
-            line.packageName(),
-            line.libs(),
-            line.has("--bundle"),
-            line.has("--force"),
-            line.clients(),
-            !line.has("--no-build-file"));
-    Generator.ScaffoldResult result = new Generator().scaffold(request);
-    result.report().forEach(out::println);
-    out.println();
-    out.print(result.suggestions());
   }
 
   private static void client(CommandLine line, PrintStream out) {
-    Path dir = line.dir() != null ? line.dir() : Path.of("");
     var request =
         new ClientRequest(
-            line.editor(),
-            line.files(),
-            dir.toAbsolutePath(),
-            line.name(),
-            line.prefix(),
-            line.has("--force"));
+            line.editor(), line.files(), line.dir().toAbsolutePath(), line.name(), line.prefix());
     new Generator().client(request).forEach(out::println);
   }
 }

@@ -9,27 +9,32 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Writes the {@link PackFiles} a request asks for, next to the generated base class. */
+/**
+ * Writes the pack's files besides its base class: the pack class, its service entry and its test
+ * class. A class that a folder of the request's own sources already holds is not written.
+ */
 final class PackFilesWriter {
+
+  /** The service file in {@link GenerateRequest#MAIN_RESOURCES}. */
+  static final String SERVICE_FILE = "META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack";
 
   private PackFilesWriter() {}
 
   /**
-   * Writes the pack class, service entry and test class that {@code files} asks for.
+   * Writes the pack class, service entry and test class into the request's output folder.
    *
-   * @param outDir the source folder of the base class
    * @param source the config file's name, for the files' comments
    * @return the files written
    */
   static List<Path> write(
-      PackFiles files,
+      GenerateRequest request,
       GrammarModel model,
       ResolvedPack pack,
       String packageName,
-      Path outDir,
       String source) {
     String packClass = PackBaseWriter.packClassName(pack);
     String packagePath = JavaNames.packagePath(packageName);
+    Path out = request.outDir();
     var written = new ArrayList<Path>();
     var attributes = new HashMap<String, Object>();
     attributes.put("source", source);
@@ -37,24 +42,36 @@ final class PackFilesWriter {
     attributes.put("name", model.name());
     attributes.put("basePackClass", PackBaseWriter.baseClassName(pack));
     attributes.put("packClass", packClass);
-    attributes.put(
-        "suitesRoot", files.suitesRoot() == null ? null : JavaNames.quote(files.suitesRoot()));
+    Path examples = request.examples();
+    attributes.put("suitesRoot", examples == null ? null : JavaNames.quote(slashes(examples)));
     String classFile = packagePath + "/" + packClass + ".java";
-    if (files.packClass() && !ownSource(files, classFile)) {
-      written.add(write(outDir.resolve(classFile), render("pack", attributes)));
+    if (!ownSource(request, classFile)) {
+      written.add(
+          write(
+              out.resolve(GenerateRequest.MAIN_JAVA).resolve(classFile),
+              render("pack", attributes)));
     }
-    if (files.serviceFile() != null) {
-      written.add(write(files.serviceFile(), packageName + "." + packClass + "\n"));
-    }
+    written.add(
+        write(
+            out.resolve(GenerateRequest.MAIN_RESOURCES).resolve(SERVICE_FILE),
+            packageName + "." + packClass + "\n"));
     String testFile = packagePath + "/" + packClass + "Test.java";
-    if (files.testOut() != null && !ownSource(files, testFile)) {
-      written.add(write(files.testOut().resolve(testFile), render("packTest", attributes)));
+    if (!ownSource(request, testFile)) {
+      written.add(
+          write(
+              out.resolve(GenerateRequest.TEST_JAVA).resolve(testFile),
+              render("packTest", attributes)));
     }
     return written;
   }
 
-  private static boolean ownSource(PackFiles files, String relative) {
-    return files.ownSources().stream().anyMatch(dir -> Files.exists(dir.resolve(relative)));
+  /** {@code src/test/antlr4ide/calc} on every system, as the test class names it. */
+  private static String slashes(Path path) {
+    return path.toString().replace('\\', '/');
+  }
+
+  private static boolean ownSource(GenerateRequest request, String relative) {
+    return request.ownSources().stream().anyMatch(dir -> Files.exists(dir.resolve(relative)));
   }
 
   private static String render(String template, Map<String, ?> attributes) {

@@ -24,10 +24,17 @@ import org.gradle.jvm.tasks.Jar;
 final class LanguageTasks {
 
   static final String SERVICES = "antlr4idePackServices";
-  static final String SERVICE_FILE = "META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack";
 
   /** The generator's internal entry point, which the plug-in runs in a separate process. */
   static final String MAIN_CLASS = "io.github.antlr4ide.lsp.generator.Main";
+
+  /** The folder of every pack's test examples, one sub-folder per pack (decision 23). */
+  static final String EXAMPLES = "src/test/antlr4ide";
+
+  // The folders in build/antlr4ide/<pack>/ that the generator writes.
+  static final String MAIN_JAVA = "main/java";
+  static final String MAIN_RESOURCES = "main/resources";
+  static final String TEST_JAVA = "test/java";
 
   private final Project project;
   private final SourceSet main;
@@ -81,11 +88,13 @@ final class LanguageTasks {
     generate(pack);
   }
 
+  /**
+   * {@code antlr4ideGenerate<Pack>}: the generator writes everything of the pack into {@code
+   * build/antlr4ide/<pack>/}, and a missing config file and examples folder into the project.
+   */
   private void generate(GrammarFolder pack) {
-    Provider<Directory> out = build("generated-src/antlr4ide/" + pack.name());
-    Provider<Directory> testOut = build("generated-src/antlr4ide-test/" + pack.name());
-    Provider<Directory> services = build("generated-resources/antlr4ide/" + pack.name());
-    Provider<Directory> guesses = build("antlr4ide/" + pack.name());
+    Provider<Directory> out = build("antlr4ide/" + pack.name());
+    String examples = EXAMPLES + "/" + pack.name();
     List<File> ownSources = List.of(project.file("src/main/java"), project.file("src/test/java"));
     var ci = project.getProviders().environmentVariable("CI");
     TaskProvider<JavaExec> generate =
@@ -102,7 +111,7 @@ final class LanguageTasks {
                           + " file, and the config file first if it is missing.");
                   task.setGroup("build");
                   task.setClasspath(project.getConfigurations().getByName(PackSetup.GENERATOR));
-                  task.getMainClass().set(LanguageTasks.MAIN_CLASS);
+                  task.getMainClass().set(MAIN_CLASS);
                   task.getInputs()
                       .dir(pack.folder())
                       .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -112,14 +121,17 @@ final class LanguageTasks {
                       .files(ownSources)
                       .withPathSensitivity(PathSensitivity.RELATIVE)
                       .withPropertyName("ownSources");
+                  // The generator warns about what looks wrong among the examples.
+                  task.getInputs()
+                      .files(project.fileTree(examples))
+                      .withPathSensitivity(PathSensitivity.RELATIVE)
+                      .withPropertyName("examples");
                   task.getInputs()
                       .property(
                           "packageName", project.provider(() -> String.valueOf(packageName(pack))));
-                  task.getOutputs().dir(out).withPropertyName("sources");
-                  task.getOutputs().dir(testOut).withPropertyName("testSources");
-                  task.getOutputs().dir(services).withPropertyName("services");
-                  task.getOutputs().dir(guesses).withPropertyName("guesses");
-                  task.doFirst(t -> project.delete(out, testOut, services));
+                  task.getOutputs().dir(out).withPropertyName("pack");
+                  // Files of an earlier id or package would still be compiled.
+                  task.doFirst(t -> project.delete(out));
                   boolean configMissing = configs(pack).isEmpty();
                   task.doLast(t -> {
                     if (wroteConfig(pack, configMissing, ci.isPresent())) {
@@ -130,12 +142,11 @@ final class LanguageTasks {
                               pack.folder());
                     }
                   });
-                  task.getArgumentProviders()
-                      .add(() -> arguments(pack, out, testOut, services, guesses, ownSources));
+                  task.getArgumentProviders().add(() -> arguments(pack, out, examples, ownSources));
                 });
-    main.getJava().srcDir(project.files(out).builtBy(generate));
-    test.getJava().srcDir(project.files(testOut).builtBy(generate));
-    serviceDirs.from(project.files(services).builtBy(generate));
+    main.getJava().srcDir(project.files(out.map(d -> d.dir(MAIN_JAVA))).builtBy(generate));
+    test.getJava().srcDir(project.files(out.map(d -> d.dir(TEST_JAVA))).builtBy(generate));
+    serviceDirs.from(project.files(out.map(d -> d.dir(MAIN_RESOURCES))).builtBy(generate));
   }
 
   /** Whether a CI build wrote the pack's config file: one that should have been committed. */
@@ -149,19 +160,9 @@ final class LanguageTasks {
   }
 
   private List<String> arguments(
-      GrammarFolder pack,
-      Provider<Directory> out,
-      Provider<Directory> testOut,
-      Provider<Directory> services,
-      Provider<Directory> guesses,
-      List<File> ownSources) {
+      GrammarFolder pack, Provider<Directory> out, String examples, List<File> ownSources) {
     var args = new ArrayList<String>();
-    args.addAll(List.of("generate", "--write-config", "--pack-class"));
-    args.addAll(List.of("--out", path(out)));
-    args.addAll(List.of("--test-out", path(testOut)));
-    args.addAll(List.of("--suites", "src/test/suites/" + pack.name()));
-    args.addAll(List.of("--service-file", services.get().file(SERVICE_FILE).getAsFile().getPath()));
-    args.addAll(List.of("--guesses-dir", path(guesses)));
+    args.addAll(List.of("generate", "--out", path(out), "--examples", examples));
     for (File dir : ownSources) {
       args.addAll(List.of("--own-sources", dir.getPath()));
     }

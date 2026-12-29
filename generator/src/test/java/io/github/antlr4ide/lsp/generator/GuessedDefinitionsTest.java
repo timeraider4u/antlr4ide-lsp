@@ -13,7 +13,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@code "definitions": null}, the guesses file and {@code --write-config} (decision 21). */
+/** {@code "definitions": null}, the guesses file and the config file a run writes (decision 21). */
 class GuessedDefinitionsTest {
 
   private static final String LET_PACKAGE = "com.example.let";
@@ -24,17 +24,14 @@ class GuessedDefinitionsTest {
     return List.of(Files.copy(TestGrammars.let().get(0), dir.resolve("Let.g4")));
   }
 
-  private static Generator.GenerateResult generate(List<Path> grammars, Path dir, Path config) {
-    var request =
-        new GenerateRequest(
-            grammars, config, LET_PACKAGE, dir.resolve("src"), dir.resolve("guesses"), true);
-    return new Generator().generate(request);
+  private static Generator.GenerateResult generate(List<Path> grammars, Path dir) {
+    return new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, dir.resolve("out")));
   }
 
   @Test
   void writesAMissingConfigFileOnce(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir.resolve("antlr"));
-    Generator.GenerateResult first = generate(grammars, dir, null);
+    Generator.GenerateResult first = generate(grammars, dir);
     Path config = dir.resolve("antlr/Let.antlr4ide.json");
     assertEquals(config, first.writtenConfig());
     assertEquals(
@@ -55,21 +52,18 @@ class GuessedDefinitionsTest {
     assertEquals(List.of(), first.warnings());
 
     Files.writeString(config, Files.readString(config).replace("*.let", "*.lets"));
-    Generator.GenerateResult second = generate(grammars, dir, null);
+    Generator.GenerateResult second = generate(grammars, dir);
     assertNull(second.writtenConfig());
     assertEquals(List.of("*.lets"), second.pack().filePatterns());
   }
 
   @Test
   void nullUsesTheGuesses(@TempDir Path dir) throws Exception {
-    Generator.GenerateResult result = generate(letIn(dir.resolve("antlr")), dir, null);
+    Generator.GenerateResult result = generate(letIn(dir.resolve("antlr")), dir);
     GrammarModel model = TestGrammars.letModel();
     assertEquals(Suggestions.definitions(model), result.pack().definitions());
     assertEquals(Suggestions.references(model), result.pack().references());
-    Path sources = dir.resolve("src");
-    Files.writeString(
-        sources.resolve("com/example/let/LetPack.java"),
-        "package com.example.let;\npublic final class LetPack extends LetPackBase {}\n");
+    Path sources = dir.resolve("out/main/java");
     LanguagePack pack = Compiled.pack(TestGrammars.let(), LET_PACKAGE, sources, "LetPack");
     assertEquals(1, pack.definitions().size());
     assertEquals(2, pack.references().size());
@@ -77,13 +71,14 @@ class GuessedDefinitionsTest {
 
   @Test
   void writesTheGuessesFile(@TempDir Path dir) throws IOException {
+    List<Path> grammars = letIn(dir);
     Path config = dir.resolve("Let.antlr4ide.json");
     Files.writeString(
         config,
         "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
             + " \"definitions\": [], \"references\": []}");
-    Generator.GenerateResult result = generate(TestGrammars.let(), dir, config);
-    assertEquals(dir.resolve("guesses/let.guesses.json"), result.guesses());
+    Generator.GenerateResult result = generate(grammars, dir);
+    assertEquals(dir.resolve("out/let.guesses.json"), result.guesses());
     String guesses = Files.readString(result.guesses());
     assertTrue(guesses.contains("\"rule\": \"letDecl\""), guesses);
     assertTrue(guesses.contains("\"rule\": \"varRef\""), guesses);
@@ -94,12 +89,13 @@ class GuessedDefinitionsTest {
 
   @Test
   void notesGuessesThatAConfirmedListLeavesOut(@TempDir Path dir) throws IOException {
+    List<Path> grammars = letIn(dir);
     Path config = dir.resolve("Let.antlr4ide.json");
     Files.writeString(
         config,
         "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
             + " \"definitions\": [], \"references\": [{\"rule\": \"varRef\", \"name\": \"ID\"}]}");
-    Generator.GenerateResult result = generate(TestGrammars.let(), dir, config);
+    Generator.GenerateResult result = generate(grammars, dir);
     assertEquals(1, result.notes().size());
     String note = result.notes().get(0);
     assertTrue(note.startsWith("Let.antlr4ide.json: guesses that its lists leave out"), note);
@@ -110,12 +106,13 @@ class GuessedDefinitionsTest {
 
   @Test
   void aMissingKeyIsAWarning(@TempDir Path dir) throws IOException {
+    List<Path> grammars = letIn(dir);
     Path config = dir.resolve("Let.antlr4ide.json");
     Files.writeString(
         config,
         "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
             + " \"definitions\": []}");
-    Generator.GenerateResult result = generate(TestGrammars.let(), dir, config);
+    Generator.GenerateResult result = generate(grammars, dir);
     assertEquals(
         List.of(
             config

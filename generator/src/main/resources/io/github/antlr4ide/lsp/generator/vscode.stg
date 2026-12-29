@@ -2,8 +2,8 @@
 // StringTemplate group with %name% placeholders: VscodeClient quotes every string.
 
 extension(prefix, name, languages) ::= <<
-// Written once by antlr4ide-lsp-generator. Edit freely: the generator only rewrites this file with
-// --force. The shared client library finds Java, starts the server and adds the commands.
+// Written once by antlr4ide-lsp-generator. Edit freely: the generator writes it again only once it
+// is deleted. The shared client library finds Java, starts the server and adds the commands.
 import type * as vscode from "vscode";
 import * as client from "antlr4ide-lsp-vscode-client";
 
@@ -22,8 +22,8 @@ export function deactivate(): Promise<void> {
 >>
 
 buildGradle(version, projects) ::= <<
-// Written once by antlr4ide-lsp-generator. Edit freely: the generator only rewrites this file with
-// --force. The VS Code client is an npm project; Gradle only supplies the server jars:
+// Written once by antlr4ide-lsp-generator. Edit freely: the generator writes it again only once it
+// is deleted. The VS Code client is an npm project; Gradle only supplies the server jars:
 //   gradle copyServer   then, in this folder: npm install && npm run package
 plugins {
     base

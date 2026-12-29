@@ -56,15 +56,6 @@ class SuggestionsTest {
   }
 
   @Test
-  void textListsBoth() {
-    String text = Suggestions.text(model(), "X.antlr4ide.json");
-    assertTrue(text.startsWith("Guessed definitions and references"), text);
-    assertTrue(text.contains("\"rule\": \"typeRef\""), text);
-    assertTrue(text.contains("\"rule\": \"expr\""), text);
-    assertTrue(text.contains("\"kind\": \"constant\""), text);
-  }
-
-  @Test
   void referencesFromRuleNamesAndSingleNameAlternatives() {
     // ruleSpec and constDecl define, identifier is only a name: none of them is a use.
     assertEquals(
@@ -87,32 +78,29 @@ class SuggestionsTest {
             List.of(),
             List.of(),
             EditorHints.NONE);
-    assertTrue(
-        Suggestions.text(model, "X.antlr4ide.json")
-            .startsWith("No definitions or references could be guessed"));
+    assertEquals(List.of(), Suggestions.definitions(model));
+    assertEquals(List.of(), Suggestions.references(model));
   }
 
   @Test
   void kindsFromRuleNames() {
-    String text =
-        Suggestions.text(
-            new GrammarModel(
-                "X",
-                Path.of("X.g4"),
-                "P",
-                "L",
-                null,
-                List.of(
-                    new ParserRule("functionDef", List.of(), List.of("ID"), List.of(), false),
-                    new ParserRule("moduleDecl", List.of(), List.of("ID"), List.of(), false),
-                    new ParserRule("varDecl", List.of(), List.of("ID"), List.of(), false)),
-                List.of(),
-                List.of(),
-                EditorHints.NONE),
-            "X.antlr4ide.json");
-    assertTrue(text.contains("\"kind\": \"function\""), text);
-    assertTrue(text.contains("\"kind\": \"module\""), text);
-    assertTrue(text.contains("\"kind\": \"variable\""), text);
+    var model =
+        new GrammarModel(
+            "X",
+            Path.of("X.g4"),
+            "P",
+            "L",
+            null,
+            List.of(
+                new ParserRule("functionDef", List.of(), List.of("ID"), List.of(), false),
+                new ParserRule("moduleDecl", List.of(), List.of("ID"), List.of(), false),
+                new ParserRule("varDecl", List.of(), List.of("ID"), List.of(), false)),
+            List.of(),
+            List.of(),
+            EditorHints.NONE);
+    assertEquals(
+        List.of(DefinitionKind.FUNCTION, DefinitionKind.MODULE, DefinitionKind.VARIABLE),
+        Suggestions.definitions(model).stream().map(DefinitionSpec::kind).toList());
   }
 
   @Test

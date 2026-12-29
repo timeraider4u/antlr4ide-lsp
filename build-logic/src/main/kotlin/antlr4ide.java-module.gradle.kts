@@ -39,8 +39,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
-    // Testkit suites are read at run time: changing an example file must rerun the tests.
-    inputs.files(fileTree("src/test/suites"))
+    // The test examples are read at run time: changing one must rerun the tests.
+    inputs.files(fileTree("src/test/antlr4ide"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("testSuites")
     // -Dantlr4ide.updateExpected=true writes the testkit's golden files (decision 17).

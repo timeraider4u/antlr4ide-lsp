@@ -4,44 +4,39 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * What {@link Generator#generate} writes the pack's base class from.
+ * What {@link Generator#generate} writes a pack from. The config file is {@code
+ * <Name>.antlr4ide.json} next to the parser grammar; a missing one is written first, with the
+ * guesses.
  *
  * @param grammars the {@code .g4} files
- * @param config the config file, or {@code null} for {@code <Name>.antlr4ide.json} next to the
- *     parser grammar
  * @param packageName the Java package, or {@code null} for the one in the grammar's {@code @header}
- * @param outDir the source folder the base class is written to, under its package folders
- * @param guessesDir the folder for {@code <id>.guesses.json}, or {@code null} for {@code outDir}
- * @param writeConfig whether a missing config file is written first, with the guesses
- * @param packFiles the pack class, service entry and test class to write as well
+ * @param outDir the one folder everything is written to: {@code main/java}, {@code main/resources}
+ *     and {@code test/java} in it, and the resolved config and the guesses
+ * @param examples the pack's folder of test examples, as the test class names it; written with an
+ *     empty {@code valid/} if it is missing. {@code null} leaves the folder to the test kit and
+ *     checks nothing
+ * @param ownSources source folders whose {@code <Name>Pack.java} or {@code <Name>PackTest.java}
+ *     replaces the generated one, such as {@code src/main/java}
  */
 public record GenerateRequest(
-    List<Path> grammars,
-    Path config,
-    String packageName,
-    Path outDir,
-    Path guessesDir,
-    boolean writeConfig,
-    PackFiles packFiles) {
+    List<Path> grammars, String packageName, Path outDir, Path examples, List<Path> ownSources) {
+
+  /** The source folder of the pack's classes in {@code outDir}. */
+  public static final String MAIN_JAVA = "main/java";
+
+  /** The resource folder of the service entry in {@code outDir}. */
+  public static final String MAIN_RESOURCES = "main/resources";
+
+  /** The source folder of the test class in {@code outDir}. */
+  public static final String TEST_JAVA = "test/java";
 
   public GenerateRequest {
     grammars = List.copyOf(grammars);
-    packFiles = packFiles == null ? PackFiles.NONE : packFiles;
+    ownSources = List.copyOf(ownSources);
   }
 
-  /** Writes the base class, the resolved config and the guesses only. */
-  public GenerateRequest(
-      List<Path> grammars,
-      Path config,
-      String packageName,
-      Path outDir,
-      Path guessesDir,
-      boolean writeConfig) {
-    this(grammars, config, packageName, outDir, guessesDir, writeConfig, PackFiles.NONE);
-  }
-
-  /** Writes the guesses next to the base class, and never a config file. */
-  public GenerateRequest(List<Path> grammars, Path config, String packageName, Path outDir) {
-    this(grammars, config, packageName, outDir, null, false, PackFiles.NONE);
+  /** A request without examples and without own sources. */
+  public GenerateRequest(List<Path> grammars, String packageName, Path outDir) {
+    this(grammars, packageName, outDir, null, List.of());
   }
 }

@@ -90,6 +90,28 @@ class SuiteFailuresTest {
   }
 
   @Test
+  void examplesNeedNoGroupAndOtherFoldersAreGroups() throws IOException {
+    write("valid/a.sample", "a = 1;\n");
+    write("half-typed/invalid/b.sample", "a = ;\n");
+    write("typo/a.sample", "a = 1;\n");
+    assertEquals(
+        List.of("valid/a.sample/errors", "half-typed/invalid/b.sample/errors"),
+        List.copyOf(tests(new Suites(dir, false)).keySet()));
+  }
+
+  @Test
+  void theDefaultFolderIsNamedAfterThePack() {
+    var suites =
+        new PackTestSuite() {
+          @Override
+          protected LanguagePack pack() {
+            return new SamplePack();
+          }
+        };
+    assertEquals(Path.of("src", "test", "antlr4ide", "sample"), suites.suitesRoot());
+  }
+
+  @Test
   void goldenFilesAreComparedOrWritten() throws Throwable {
     write("s/valid/a.sample", "a = 1;\n");
     write("s/valid/a.sample.outline", "b variable 1:1\n\n\n");

@@ -61,7 +61,7 @@ val codeFiles = fileTree(layout.projectDirectory) {
     include("**/*.java", "**/*.kt", "**/*.kts", "**/*.ts", "**/*.g4", "**/*.stg")
     // Build output, installed packages, and test data that is not code of this project.
     exclude("**/build/**", "**/.gradle/**", "**/node_modules/**", "**/dist/**", "**/.vscode-test/**")
-    exclude("**/src/test/suites/**", "**/test/e2e/workspace/**")
+    exclude("**/src/test/antlr4ide/**", "**/test/e2e/workspace/**")
 }
 
 val checkFileLength = tasks.register("checkFileLength") {

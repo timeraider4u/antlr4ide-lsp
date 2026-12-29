@@ -10,7 +10,7 @@ import io.github.antlr4ide.lsp.generator.ResolvedPack.ReferenceSpec;
 import io.github.antlr4ide.lsp.pack.Highlight;
 import java.util.List;
 
-/** Writes config files: the scaffolded one, the resolved one, and suggested entries. */
+/** Writes config files: the first one, the resolved one, and guessed entries. */
 final class ConfigJson {
 
   private static final Gson GSON =

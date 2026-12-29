@@ -1,6 +1,7 @@
 package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,14 +26,15 @@ class GeneratorTest {
   private static final String LET_PACKAGE = "com.example.let";
 
   private static LanguagePack generateLet(Path dir) throws Exception {
-    Path sources = dir.resolve("src");
-    var request = new GenerateRequest(TestGrammars.let(), null, LET_PACKAGE, sources);
-    Generator.GenerateResult result = new Generator().generate(request);
+    List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
+    Path out = dir.resolve("out");
+    Generator.GenerateResult result =
+        new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
+    Path sources = out.resolve("main/java");
     assertEquals(sources.resolve("com/example/let/LetPackBase.java"), result.baseClass());
-    Files.writeString(
-        sources.resolve("com/example/let/LetPack.java"),
-        "package com.example.let;\npublic final class LetPack extends LetPackBase {}\n");
-    return Compiled.pack(TestGrammars.let(), LET_PACKAGE, sources, "LetPack");
+    assertNull(result.writtenConfig());
+    // The generated pack class compiles with the base class.
+    return Compiled.pack(grammars, LET_PACKAGE, sources, "LetPack");
   }
 
   @Test
@@ -71,18 +73,17 @@ class GeneratorTest {
 
   @Test
   void namePatternAndEachAreWritten(@TempDir Path dir) throws Exception {
-    Path config = dir.resolve("Let.antlr4ide.json");
-    Files.writeString(
-        config,
-        "{\"id\": \"let-lang\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-            + " \"definitions\": [{\"rule\": \"letDecl\", \"name\": \"ID\", \"kind\": \"constant\","
-            + " \"each\": true, \"namePattern\": \"\\\"(\\\\w+)\"}], \"references\": []}");
-    Path sources = dir.resolve("src");
-    new Generator().generate(new GenerateRequest(TestGrammars.let(), config, LET_PACKAGE, sources));
-    Files.writeString(
-        sources.resolve("com/example/let/LetLangPack.java"),
-        "package com.example.let;\npublic final class LetLangPack extends LetLangPackBase {}\n");
-    LanguagePack pack = Compiled.pack(TestGrammars.let(), LET_PACKAGE, sources, "LetLangPack");
+    List<Path> grammars =
+        TestGrammars.let(
+            dir,
+            "{\"id\": \"let-lang\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
+                + " \"definitions\": [{\"rule\": \"letDecl\", \"name\": \"ID\","
+                + " \"kind\": \"constant\", \"each\": true, \"namePattern\": \"\\\"(\\\\w+)\"}],"
+                + " \"references\": []}");
+    Path out = dir.resolve("out");
+    new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
+    LanguagePack pack =
+        Compiled.pack(grammars, LET_PACKAGE, out.resolve("main/java"), "LetLangPack");
     Definition definition = pack.definitions().get(0);
     assertTrue(definition.each());
     assertEquals("\"(\\w+)", definition.namePattern().pattern());
@@ -91,11 +92,11 @@ class GeneratorTest {
 
   @Test
   void resolvedConfigIsAConfigFileItself(@TempDir Path dir) throws IOException {
-    Path sources = dir.resolve("src");
+    List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
+    Path out = dir.resolve("out");
     Generator.GenerateResult result =
-        new Generator()
-            .generate(new GenerateRequest(TestGrammars.let(), null, LET_PACKAGE, sources));
-    assertEquals(sources.resolve("Let.antlr4ide.resolved.json"), result.resolvedConfig());
+        new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
+    assertEquals(out.resolve("Let.antlr4ide.resolved.json"), result.resolvedConfig());
     PackConfig again = new ConfigReader().read(result.resolvedConfig());
     GrammarModel model = TestGrammars.letModel();
     assertEquals(result.pack(), Resolver.resolve(model, again, "resolved"));
@@ -105,32 +106,31 @@ class GeneratorTest {
   }
 
   @Test
-  void packageFromTheHeader(@TempDir Path dir) {
-    Path config = dir.resolve("Calc.antlr4ide.json");
-    var request = new GenerateRequest(TestGrammars.calc(), config, null, dir.resolve("src"));
-    var e = assertThrows(GeneratorException.class, () -> new Generator().generate(request));
-    // The package came from the header: only the missing config file is reported.
+  void packageFromTheHeader(@TempDir Path dir) throws IOException {
+    List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.calc());
+    Path out = dir.resolve("out");
+    Generator.GenerateResult result =
+        new Generator().generate(new GenerateRequest(grammars, null, out));
+    assertEquals(out.resolve("main/java/com/example/calc/CalcPackBase.java"), result.baseClass());
+    // The first run writes the missing config file, and says where the guesses went.
+    assertEquals(dir.resolve("antlr/Calc.antlr4ide.json"), result.writtenConfig());
     assertEquals(
-        List.of(config + ": no config file; scaffold, or generate --write-config, writes one"),
-        e.problems());
+        List.of(
+            result.writtenConfig()
+                + " holds the guesses; "
+                + out
+                + " holds the resolved config and the guessed definitions and references"),
+        result.notes());
   }
 
   @Test
   void noPackage(@TempDir Path dir) throws IOException {
-    Path config = dir.resolve("Let.antlr4ide.json");
-    Files.writeString(
-        config, "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}");
-    var request = new GenerateRequest(TestGrammars.let(), config, null, dir.resolve("src"));
+    List<Path> grammars =
+        TestGrammars.let(
+            dir, "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}");
+    var request = new GenerateRequest(grammars, null, dir.resolve("out"));
     var e = assertThrows(GeneratorException.class, () -> new Generator().generate(request));
     assertTrue(e.getMessage().startsWith("no Java package"), e.getMessage());
-  }
-
-  @Test
-  void explain() {
-    String text = new Generator().explain(TestGrammars.let(), null);
-    assertTrue(text.startsWith("Resolved config, guesses included:\n{\n  \"id\": \"let\""), text);
-    assertTrue(text.contains("\"LINE_COMMENT\": \"comment\""), text);
-    assertTrue(text.contains("while Let.antlr4ide.json says \"definitions\": null"), text);
   }
 
   private static int tokenType(LanguagePack pack, String name) {
@@ -160,11 +160,11 @@ class GeneratorTest {
   }
 
   @Test
-  void packageDifferentFromTheHeader(@TempDir Path dir) {
+  void packageDifferentFromTheHeader(@TempDir Path dir) throws IOException {
     // ANTLR would write both package lines into the parser.
-    var request =
-        new ScaffoldRequest(TestGrammars.calc(), dir, "com.other", List.of(), false, false);
-    var e = assertThrows(GeneratorException.class, () -> new Generator().scaffold(request));
+    List<Path> grammars = TestGrammars.copy(dir, TestGrammars.calc());
+    var request = new GenerateRequest(grammars, "com.other", dir.resolve("out"));
+    var e = assertThrows(GeneratorException.class, () -> new Generator().generate(request));
     assertTrue(
         e.getMessage().contains("differs from the package com.example.calc"), e.getMessage());
   }
@@ -172,20 +172,19 @@ class GeneratorTest {
   @Test
   void tokenOnlyTheParserDeclares(@TempDir Path dir) throws Exception {
     List<Path> grammars =
-        List.of(
-            TestGrammars.resource("extra/ExtraParser.g4"),
-            TestGrammars.resource("extra/ExtraLexer.g4"));
-    Path config = dir.resolve("Extra.antlr4ide.json");
+        TestGrammars.copy(
+            dir,
+            List.of(
+                TestGrammars.resource("extra/ExtraParser.g4"),
+                TestGrammars.resource("extra/ExtraLexer.g4")));
     Files.writeString(
-        config,
+        dir.resolve("Extra.antlr4ide.json"),
         "{\"id\": \"extra\", \"filePatterns\": [\"*.x\"], \"startRule\": \"prog\","
             + " \"highlights\": {\"EXTRA\": \"keyword\"}}");
-    Path sources = dir.resolve("src");
-    new Generator().generate(new GenerateRequest(grammars, config, "com.example.x", sources));
-    Files.writeString(
-        sources.resolve("com/example/x/ExtraPack.java"),
-        "package com.example.x;\npublic final class ExtraPack extends ExtraPackBase {}\n");
-    LanguagePack pack = Compiled.pack(grammars, "com.example.x", sources, "ExtraPack");
+    Path out = dir.resolve("out");
+    new Generator().generate(new GenerateRequest(grammars, "com.example.x", out));
+    LanguagePack pack =
+        Compiled.pack(grammars, "com.example.x", out.resolve("main/java"), "ExtraPack");
     // ID is 1 and WS 2 in the lexer; the parser gives EXTRA the next type.
     assertEquals(Highlight.KEYWORD, pack.highlights().get(3));
   }

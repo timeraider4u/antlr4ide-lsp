@@ -88,20 +88,10 @@ class Antlr4ideLspPluginTest {
     assertEquals(
         List.of(
             "generate",
-            "--write-config",
-            "--pack-class",
             "--out",
-            build("generated-src/antlr4ide/calc"),
-            "--test-out",
-            build("generated-src/antlr4ide-test/calc"),
-            "--suites",
-            "src/test/suites/calc",
-            "--service-file",
-            build(
-                "generated-resources/antlr4ide/calc/META-INF/services/"
-                    + "io.github.antlr4ide.lsp.pack.LanguagePack"),
-            "--guesses-dir",
             build("antlr4ide/calc"),
+            "--examples",
+            "src/test/antlr4ide/calc",
             "--own-sources",
             dir.resolve("src/main/java").toString(),
             "--own-sources",
@@ -139,7 +129,18 @@ class Antlr4ideLspPluginTest {
             .getByName("test")
             .getJava()
             .getSrcDirs()
-            .contains(new File(build("generated-src/antlr4ide-test/kbuild"))));
+            .contains(new File(build("antlr4ide/kbuild/test/java"))));
+    assertTrue(
+        sourceSets
+            .getByName("main")
+            .getJava()
+            .getSrcDirs()
+            .contains(new File(build("antlr4ide/kbuild/main/java"))));
+    assertEquals(
+        Set.of(
+            new File(build("antlr4ide/calc/main/resources")),
+            new File(build("antlr4ide/kbuild/main/resources"))),
+        services.getClasspath().getFiles());
   }
 
   @org.junit.jupiter.api.Test
@@ -201,8 +202,8 @@ class Antlr4ideLspPluginTest {
     Project project = project();
     var generate = (JavaExec) project.getTasks().getByName("antlr4ideGenerateCalc");
     assertEquals("com.example.calc", generate.getInputs().getProperties().get("packageName"));
-    Path stale = dir.resolve("build/generated-src/antlr4ide/calc/Stale.java");
-    write("build/generated-src/antlr4ide/calc/Stale.java", "class Stale {}\n");
+    Path stale = dir.resolve("build/antlr4ide/calc/main/java/Stale.java");
+    write("build/antlr4ide/calc/main/java/Stale.java", "class Stale {}\n");
     // The first action, before the generator runs; the last one, after it, writes no file.
     generate.getActions().get(0).execute(generate);
     assertFalse(Files.exists(stale));

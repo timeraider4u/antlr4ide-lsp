@@ -4,6 +4,7 @@ import io.github.antlr4ide.lsp.pack.LanguagePack;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicContainer;
@@ -24,7 +25,9 @@ import org.opentest4j.AssertionFailedError;
  * }
  * </pre>
  *
- * <p>Suites live in {@code src/test/suites/<suite>/}, one example file per test:
+ * <p>The examples live in {@code src/test/antlr4ide/<pack id>/}, one example file per test, in four
+ * folders. Any other folder there is a group that holds the four folders again, such as {@code
+ * half-typed/invalid/}:
  *
  * <ul>
  *   <li>{@code valid/}: must parse without errors.
@@ -52,7 +55,7 @@ import org.opentest4j.AssertionFailedError;
  *
  * <pre>
  * tasks.test {
- *     inputs.files(fileTree("src/test/suites")).withPathSensitivity(PathSensitivity.RELATIVE)
+ *     inputs.files(fileTree("src/test/antlr4ide")).withPathSensitivity(PathSensitivity.RELATIVE)
  *     val update = providers.systemProperty("antlr4ide.updateExpected")
  *     if (update.isPresent) {
  *         systemProperty("antlr4ide.updateExpected", update.get())
@@ -66,12 +69,19 @@ public abstract class PackTestSuite {
   /** The system property that turns on writing the golden files. */
   public static final String UPDATE_PROPERTY = "antlr4ide.updateExpected";
 
+  /** The folders of examples, in a pack's folder or in a group of it. */
+  public static final List<String> FOLDERS =
+      List.of("valid", "invalid", "completion", "navigation");
+
   /** The pack under test. */
   protected abstract LanguagePack pack();
 
-  /** The folder that holds the suites. Relative paths start at the module folder. */
+  /**
+   * The pack's folder of examples, {@code src/test/antlr4ide/<pack id>} unless overridden. Relative
+   * paths start at the module folder.
+   */
   protected Path suitesRoot() {
-    return Path.of("src", "test", "suites");
+    return Path.of("src", "test", "antlr4ide", pack().id());
   }
 
   /** How long the server level waits for an answer. */
@@ -109,18 +119,24 @@ public abstract class PackTestSuite {
                 throw new AssertionFailedError("No suites folder at " + root.toAbsolutePath());
               }));
     }
-    return SuiteFiles.list(root)
-        .filter(Files::isDirectory)
-        .map(suite ->
-            DynamicContainer.dynamicContainer(
-                suite.getFileName().toString(),
-                suite.toUri(),
-                Stream.of(
-                        folder(suite, "valid", p -> checks(new ExampleFile(p, true), level)),
-                        folder(suite, "invalid", p -> checks(new ExampleFile(p, false), level)),
-                        folder(suite, "completion", p -> completion(p, level)),
-                        folder(suite, "navigation", p -> navigation(p, level)))
-                    .flatMap(Stream::ofNullable)));
+    Stream<DynamicNode> groups =
+        SuiteFiles.list(root)
+            .filter(Files::isDirectory)
+            .filter(dir -> !FOLDERS.contains(dir.getFileName().toString()))
+            .map(group ->
+                DynamicContainer.dynamicContainer(
+                    group.getFileName().toString(), group.toUri(), folders(group, level)));
+    return Stream.concat(folders(root, level), groups);
+  }
+
+  /** The containers of the four folders in the pack's folder or in a group, where they exist. */
+  private Stream<DynamicNode> folders(Path dir, Level level) {
+    return Stream.of(
+            folder(dir, "valid", p -> checks(new ExampleFile(p, true), level)),
+            folder(dir, "invalid", p -> checks(new ExampleFile(p, false), level)),
+            folder(dir, "completion", p -> completion(p, level)),
+            folder(dir, "navigation", p -> navigation(p, level)))
+        .flatMap(Stream::ofNullable);
   }
 
   /**
