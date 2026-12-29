@@ -1,0 +1,9 @@
+{
+  "id": "greet",
+  "filePatterns": [
+    "*.greet"
+  ],
+  "startRule": "greeting",
+  "definitions": null,
+  "references": null
+}

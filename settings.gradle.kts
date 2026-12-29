@@ -1,6 +1,6 @@
 pluginManagement {
     includeBuild("build-logic")
-    // The Gradle plug-in io.github.antlr4ide.pack, which this repository's packs are built with.
+    // The Gradle plug-in io.github.antlr4ide.lsp, which this repository's language servers are built with.
     includeBuild("gradle-plugin")
 }
 
@@ -18,10 +18,13 @@ dependencyResolutionManagement {
 
 rootProject.name = "antlr4ide-lsp"
 
-include("pack-api", "core", "testkit", "generator", "vscode", "pack-antlr4")
+include("pack-api", "core", "testkit", "generator", "vscode", "antlr4-grammar-lsp")
 
 // The kefax language server with the kernel packs: it belongs to kefax and moves there in phase 9.
 include("kefax-lsp")
+
+// A build test for the plug-in: two packs, one with a package in its grammar and one without.
+include("plugin-test")
 
 // The plug-in adds the published antlr4ide-lsp artifacts to a pack's build. Here they are this
 // build's own projects.

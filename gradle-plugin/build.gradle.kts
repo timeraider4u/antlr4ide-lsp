@@ -1,6 +1,6 @@
 import java.util.Properties
 
-// The Gradle plug-in for language packs. It only configures builds: the generator, ANTLR and the
+// The Gradle plug-in io.github.antlr4ide.lsp. It only configures builds: the generator, ANTLR and the
 // pack's dependencies are resolved by the build that applies it, at the plug-in's own version.
 plugins {
     `java-gradle-plugin`
@@ -14,21 +14,15 @@ val repositoryProperties = Properties().apply {
 group = "io.github.antlr4ide"
 version = repositoryProperties.getProperty("version")
 base.archivesName = "antlr4ide-lsp-gradle-plugin"
-description = "Gradle plug-in that builds an antlr4ide-lsp language pack from ANTLR 4 grammars"
+description = "Builds an antlr4ide-lsp language server, one pack per folder of ANTLR 4 grammars"
 
 gradlePlugin {
     plugins {
-        create("pack") {
-            id = "io.github.antlr4ide.pack"
-            implementationClass = "io.github.antlr4ide.lsp.gradle.PackPlugin"
-            displayName = "antlr4ide-lsp language pack"
-            description = project.description
-        }
-        create("language") {
-            id = "io.github.antlr4ide.language"
-            implementationClass = "io.github.antlr4ide.lsp.gradle.LanguagePlugin"
+        create("lsp") {
+            id = "io.github.antlr4ide.lsp"
+            implementationClass = "io.github.antlr4ide.lsp.gradle.Antlr4ideLspPlugin"
             displayName = "antlr4ide-lsp language server"
-            description = "Builds an antlr4ide-lsp language server, one pack per folder of ANTLR 4 grammars"
+            description = project.description
         }
     }
 }

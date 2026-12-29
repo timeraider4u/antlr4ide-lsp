@@ -18,13 +18,16 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.jvm.tasks.Jar;
 
 /**
- * The language plug-in's tasks: for each pack an ANTLR task and a generator run, then one file of
- * service entries for all of them.
+ * The plug-in's tasks: for each pack an ANTLR task and a generator run, then one file of service
+ * entries for all of them.
  */
 final class LanguageTasks {
 
   static final String SERVICES = "antlr4idePackServices";
   static final String SERVICE_FILE = "META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack";
+
+  /** The generator's internal entry point, which the plug-in runs in a separate process. */
+  static final String MAIN_CLASS = "io.github.antlr4ide.lsp.generator.Main";
 
   private final Project project;
   private final SourceSet main;
@@ -99,7 +102,7 @@ final class LanguageTasks {
                           + " file, and the config file first if it is missing.");
                   task.setGroup("build");
                   task.setClasspath(project.getConfigurations().getByName(PackSetup.GENERATOR));
-                  task.getMainClass().set(PackTasks.MAIN_CLASS);
+                  task.getMainClass().set(LanguageTasks.MAIN_CLASS);
                   task.getInputs()
                       .dir(pack.folder())
                       .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -201,7 +204,7 @@ final class LanguageTasks {
         .configureEach(task -> {
           task.getInputs().files(jarFile).withPropertyName("serverJar");
           task.getJvmArgumentProviders()
-              .add(() -> List.of("-D" + LanguagePlugin.SERVER_JAR_PROPERTY + "=" + jar.get()));
+              .add(() -> List.of("-D" + Antlr4ideLspPlugin.SERVER_JAR_PROPERTY + "=" + jar.get()));
         });
   }
 }

@@ -1,4 +1,4 @@
-// The Gradle plug-in io.github.antlr4ide.pack: a build of its own, because this repository's packs
+// The Gradle plug-in io.github.antlr4ide.lsp: a build of its own, because this repository's projects
 // apply it while their build is being configured. Its code checks come from build-logic.
 pluginManagement {
     includeBuild("../build-logic")

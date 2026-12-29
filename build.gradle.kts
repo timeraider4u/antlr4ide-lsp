@@ -5,10 +5,9 @@ plugins {
     base
     id("jacoco-report-aggregation")
     // Loaded here once, so that every project shares their classes (Spotless's build service needs
-    // that) whether it applies them through a convention or next to the pack plug-in.
+    // that) whether it applies them through a convention or next to the plug-in io.github.antlr4ide.lsp.
     id("antlr4ide.java-module") apply false
-    id("io.github.antlr4ide.pack") apply false
-    id("io.github.antlr4ide.language") apply false
+    id("io.github.antlr4ide.lsp") apply false
 }
 
 jacoco {
@@ -20,7 +19,7 @@ dependencies {
     jacocoAggregation(project(":core"))
     jacocoAggregation(project(":testkit"))
     jacocoAggregation(project(":generator"))
-    jacocoAggregation(project(":pack-antlr4"))
+    jacocoAggregation(project(":antlr4-grammar-lsp"))
     jacocoAggregation(project(":kefax-lsp"))
 }
 

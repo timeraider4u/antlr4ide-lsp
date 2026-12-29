@@ -13,7 +13,7 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
 
 /**
- * What both plug-ins set up for a build of packs: {@code java-library} and {@code antlr}, Java 25,
+ * What the plug-in sets up for a build of packs: {@code java-library} and {@code antlr}, Java 25,
  * the pack API, the testkit and the generator at the plug-in's version, and JUnit 5 tests that
  * rerun when a suite changes.
  */
