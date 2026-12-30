@@ -1,3 +1,4 @@
+import com.github.gradle.node.npm.task.NpmTask
 import java.util.Properties
 
 // The Gradle plug-in io.github.antlr4ide.lsp. It only configures builds: the generator, ANTLR and the
@@ -5,6 +6,7 @@ import java.util.Properties
 plugins {
     `java-gradle-plugin`
     id("antlr4ide.code-checks")
+    alias(libs.plugins.node.gradle)
 }
 
 val repositoryProperties = Properties().apply {
@@ -62,5 +64,33 @@ tasks.processResources {
     inputs.properties(versions)
     filesMatching("**/plugin.properties") {
         expand(versions)
+    }
+}
+
+// The generic VS Code extension (decision 24): vscode-client bundled into one extension.js, which
+// the plug-in puts into every extension it builds. esbuild runs on a Node that Gradle downloads.
+val vscodeClient = layout.projectDirectory.dir("../vscode-client")
+node {
+    download = true
+    version = libs.versions.nodejs.get()
+    npmInstallCommand = "ci"
+    nodeProjectDir = vscodeClient.asFile
+    // The repository is declared in settings.gradle.kts.
+    distBaseUrl.set(null as String?)
+}
+
+val bundleVscodeExtension = tasks.register<NpmTask>("bundleVscodeExtension") {
+    description = "Bundles vscode-client's generic extension into one extension.js."
+    group = "build"
+    dependsOn(tasks.npmInstall)
+    args = listOf("run", "bundle")
+    inputs.dir(vscodeClient.dir("src")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(vscodeClient.file("package.json"), vscodeClient.file("package-lock.json"))
+    outputs.file(vscodeClient.file("dist/bundle/extension.js"))
+}
+
+tasks.processResources {
+    from(bundleVscodeExtension) {
+        into("io/github/antlr4ide/lsp/gradle/vscode")
     }
 }

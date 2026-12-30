@@ -40,11 +40,15 @@ guesses that a confirmed list in the config file leaves out. Problems in the gra
 ## client
 
 ```sh
-client vscode --dir <dir> [--name <name>] [--prefix <word>] <config.antlr4ide.json>...
+client vscode --out <dir> --overrides <dir> --name <name> --version <version> <config.antlr4ide.json>...
 ```
 
-Writes a VS Code extension project for one or more packs, given by their config files; the grammars lie next to each.
-A file that exists is kept, so that edits are never lost: to have one written again, delete it. `--name` is the
-extension's name (default: `<first id>-vscode`) and `--prefix` the prefix of its commands and settings, such as
-`<prefix>.java.home` (default: the first pack's id). Phase 5e of the plan replaces this command with a client that the
-plug-in builds.
+Writes the generated files of a VS Code extension for one or more packs, given by their config files; the grammars lie
+next to each. Into `--out` go `package.json`, with one language per pack, and `language-configuration/<id>.json` per
+pack. `--overrides` is the project's folder of override files: `package.override.json` is merged into `package.json`
+and is written first if it is missing, with a publisher and a display name; `language-configuration/<id>.override.json`
+is merged into that pack's file if it exists. The override wins; languages are matched by `id` and commands by
+`command`, any other list is replaced, `null` removes a key and `$schema` is dropped. `--name` is the extension's name
+and the prefix of its commands and settings, such as `<name>.java.home`, unless the override sets `"antlr4ide": {
+"prefix": ... }`. `--version` is its version; a `-SNAPSHOT` version loses the suffix, with a note not to publish the
+extension. The extension's code is the generic `extension.js` of `antlr4ide-lsp-vscode-client`, which the plug-in adds.

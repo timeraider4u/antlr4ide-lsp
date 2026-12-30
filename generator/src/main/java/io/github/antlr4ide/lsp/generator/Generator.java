@@ -13,8 +13,8 @@ import java.util.List;
  * <ul>
  *   <li>{@link #generate} runs on every build and writes the pack: the config file only if it is
  *       missing, everything else into one output folder.
- *   <li>{@link #client} writes an editor client project for one or more packs, only the files that
- *       are missing.
+ *   <li>{@link #client} writes an editor client's generated files for one or more packs, and its
+ *       override file only if it is missing.
  * </ul>
  */
 public final class Generator {
@@ -110,10 +110,11 @@ public final class Generator {
   }
 
   /**
-   * Writes an editor client project for the packs whose config files the request names. Files that
-   * exist are kept: to have one written again, delete it.
+   * Writes an editor client's files for the packs whose config files the request names: the
+   * generated ones into the output folder, merged with the project's override files, and a missing
+   * {@code package.override.json}.
    *
-   * @return one line per file written or skipped
+   * @return one line per file written, and notes
    * @throws GeneratorException if a pack's grammars or config file have errors
    */
   public List<String> client(ClientRequest request) {
@@ -129,14 +130,9 @@ public final class Generator {
         throw new GeneratorException(config + ": a second pack with the id " + pack.id());
       }
       packs.add(
-          new VscodeClient.Pack(
-              pack.id(),
-              model.name(),
-              pack.filePatterns(),
-              model.editorHints(),
-              gradleProject(config)));
+          new VscodeClient.Pack(pack.id(), model.name(), pack.filePatterns(), model.editorHints()));
     }
-    return VscodeClient.write(request.withDefaults(packs.get(0).id()), packs);
+    return VscodeClient.write(request, packs);
   }
 
   private static void checkEditor(String editor) {
@@ -159,21 +155,6 @@ public final class Generator {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-  }
-
-  /**
-   * {@code :calc} for {@code calc/src/main/antlr/Calc.antlr4ide.json}, and {@code :kefax-lsp} for a
-   * pack's folder in a language project, {@code kefax-lsp/src/main/antlr/kbuild/...}.
-   */
-  static String gradleProject(Path config) {
-    Path antlrDir = Path.of("src", "main", "antlr");
-    Path folder = config.toAbsolutePath().getParent();
-    Path antlr = folder.endsWith(antlrDir) ? folder : folder.getParent();
-    if (antlr == null || !antlr.endsWith(antlrDir)) {
-      return ":";
-    }
-    Path project = antlr.getParent().getParent().getParent();
-    return project.getFileName() == null ? ":" : ":" + project.getFileName();
   }
 
   private ResolvedPack resolve(GrammarModel model, Path configFile) {

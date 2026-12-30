@@ -70,7 +70,12 @@ public final class Main {
   private static void client(CommandLine line, PrintStream out) {
     var request =
         new ClientRequest(
-            line.editor(), line.files(), line.dir().toAbsolutePath(), line.name(), line.prefix());
+            line.editor(),
+            line.files(),
+            line.out().toAbsolutePath(),
+            line.overrides().toAbsolutePath(),
+            line.name(),
+            line.version());
     new Generator().client(request).forEach(out::println);
   }
 }

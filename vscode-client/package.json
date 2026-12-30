@@ -16,11 +16,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "bundle": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --minify --outfile=dist/bundle/extension.js",
     "check": "tsc --noEmit",
     "lint": "oxlint --type-aware src test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "esbuild test/java.test.ts test/index.test.ts --bundle --platform=node --format=cjs --target=node22 --alias:vscode=./test/fakes/vscode.ts --alias:vscode-languageclient=./test/fakes/languageclient --outdir=dist/test && node --test dist/test/",
+    "test": "esbuild test/java.test.ts test/index.test.ts test/extension.test.ts --bundle --platform=node --format=cjs --target=node22 --alias:vscode=./test/fakes/vscode.ts --alias:vscode-languageclient=./test/fakes/languageclient --outdir=dist/test && node --test dist/test/",
     "prepack": "npm run build"
   },
   "dependencies": {

@@ -16,9 +16,9 @@ import java.util.Set;
  * @param out {@code --out}, or {@code null}
  * @param examples {@code --examples}, or {@code null}
  * @param ownSources every {@code --own-sources}
- * @param dir {@code --dir}, or {@code null}
+ * @param overrides {@code --overrides}, or {@code null}
  * @param name {@code --name}, or {@code null}
- * @param prefix {@code --prefix}, or {@code null}
+ * @param version {@code --version}, or {@code null}
  */
 record CommandLine(
     String command,
@@ -28,9 +28,9 @@ record CommandLine(
     Path out,
     Path examples,
     List<Path> ownSources,
-    Path dir,
+    Path overrides,
     String name,
-    String prefix) {
+    String version) {
 
   static final String USAGE =
       """
@@ -44,22 +44,24 @@ record CommandLine(
         generate   Write the pack from the grammars and their config file,
                    <Name>.antlr4ide.json next to the parser grammar, which is written first
                    if it is missing.
-        client     Write an editor client project for one or more packs, given by their
-                   config files; the grammars lie next to each. Files that exist are kept.
+        client     Write an editor client's files for one or more packs, given by their
+                   config files; the grammars lie next to each. The project's override files
+                   are merged in; a missing package.override.json is written first.
 
       Options:
-        --out <dir>          generate: the folder to write to (required): main/java,
+        --out <dir>          the folder to write to (required). generate: main/java,
                              main/resources, test/java, the resolved config and the guesses.
+                             client: package.json and language-configuration/.
         --package <name>     generate: the Java package (default: the one in the grammar's
                              @header).
         --examples <dir>     generate: the pack's folder of test examples, which the test
                              class names; written with an empty valid/ if it is missing.
         --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
                              <Name>PackTest.java replaces the generated one. May be repeated.
-        --dir <dir>          client: the project folder (required).
-        --name <name>        client: the extension's name (default: <first id>-vscode).
-        --prefix <word>      client: the prefix of its commands and settings, such as
-                             <prefix>.java.home (default: the first pack's id).
+        --overrides <dir>    client: the folder of the override files (required).
+        --name <name>        client: the extension's name, also the prefix of its commands
+                             and settings unless the override file sets one (required).
+        --version <version>  client: the extension's version (required).
       """;
 
   private static final Set<String> COMMANDS = Set.of("generate", "client");
@@ -95,19 +97,26 @@ record CommandLine(
       throw new IllegalArgumentException(
           command.equals("client") ? "no config files given" : "no grammar files given");
     }
-    if (command.equals("generate") && out == null) {
-      throw new IllegalArgumentException("generate needs --out");
+    if (out == null) {
+      throw new IllegalArgumentException(command + " needs --out");
     }
-    if (command.equals("client") && dir == null) {
-      throw new IllegalArgumentException("client needs --dir");
+    if (command.equals("client")) {
+      required(overrides != null, "--overrides");
+      required(name != null, "--name");
+      required(version != null, "--version");
     }
-    only("generate", out != null, "--out");
     only("generate", packageName != null, "--package");
     only("generate", examples != null, "--examples");
     only("generate", !ownSources.isEmpty(), "--own-sources");
-    only("client", dir != null, "--dir");
+    only("client", overrides != null, "--overrides");
     only("client", name != null, "--name");
-    only("client", prefix != null, "--prefix");
+    only("client", version != null, "--version");
+  }
+
+  private void required(boolean given, String option) {
+    if (!given) {
+      throw new IllegalArgumentException(command + " needs " + option);
+    }
   }
 
   private void only(String allowed, boolean given, String option) {
@@ -125,9 +134,9 @@ record CommandLine(
     private String packageName;
     private Path out;
     private Path examples;
-    private Path dir;
+    private Path overrides;
     private String name;
-    private String prefix;
+    private String version;
 
     Parser(String[] args, int first) {
       this.args = args;
@@ -142,9 +151,9 @@ record CommandLine(
           case "--out" -> out = Path.of(value(arg));
           case "--examples" -> examples = Path.of(value(arg));
           case "--own-sources" -> ownSources.add(Path.of(value(arg)));
-          case "--dir" -> dir = Path.of(value(arg));
+          case "--overrides" -> overrides = Path.of(value(arg));
           case "--name" -> name = value(arg);
-          case "--prefix" -> prefix = value(arg);
+          case "--version" -> version = value(arg);
           default -> file(arg);
         }
       }
@@ -156,9 +165,9 @@ record CommandLine(
           out,
           examples,
           List.copyOf(ownSources),
-          dir,
+          overrides,
           name,
-          prefix);
+          version);
     }
 
     private void file(String arg) {

@@ -33,8 +33,8 @@ tasks.register<Sync>("copyServer") {
 }
 
 // The packs' config files say which files they serve; package.json says it again in VS Code's
-// terms (extensions, file names, patterns). Scaffolded once from the configs by
-// "antlr4ide-lsp-generator client vscode", then edited by hand; this check keeps the two equal.
+// terms (extensions, file names, patterns). Written by hand; this check keeps the two equal until
+// the plug-in generates this extension (phase 5e).
 val packageJson = layout.projectDirectory.file("package.json")
 val packConfigs = packs.map { path ->
     val dir = rootProject.layout.projectDirectory.dir(path.removePrefix(":") + "/src/main/antlr")
