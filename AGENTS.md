@@ -26,10 +26,11 @@ At most 400 lines per code file, every line counted (see README, Conventions). R
 - The title of a pull request says what changes in plain words, such as "Slim the generator and
   move the test examples to src/test/antlr4ide".
 - The plan, its phases, milestones and steps live only in planning documents outside the
-  repository. Code, documentation, commit messages and pull request titles never name or number
-  them.
+  repository. Code, documentation, commit subject lines and pull request titles never name or
+  number them.
 - The first line of a pull request's description names, in full, the work package, milestone,
   stage or phase of the plan it belongs to: its number and its whole title as the plan gives them
   at the time, with every level down to the part the pull request does.
 - Commit messages are plain sentences, without prefixes such as `feat:`, and say why as well as
-  what.
+  what. A commit message may name the plan item the same way, as the first line of its body after
+  the subject line, never in the subject line itself.
