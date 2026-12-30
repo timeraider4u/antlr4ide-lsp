@@ -148,10 +148,13 @@ test("without the jar, says so and starts once a build writes it", { skip }, asy
 test("offers a reload when the build changes package.json", { skip }, async () => {
   const { extension } = devBuild();
   const ctx = context(extension);
-  await client.activate(ctx, options);
+  const api = await client.activate(ctx, options);
+  assert.equal(api.packageJsonChanged(), false);
   state.nextChoice = "Reload Window";
   writeFileSync(path.join(extension, "package.json"), '{"version": "2"}');
   await until("the reload", () => state.executed.length === 1);
+  assert.equal(api.packageJsonChanged(), true);
+  assert.ok(state.log.includes("info: The build changed package.json: offering a reload"));
   assert.deepEqual(state.infoMessages, ["lang-lsp: the build changed package.json. Reload the window to use it."]);
   assert.deepEqual(state.executed, [["workbench.action.reloadWindow"]]);
 

@@ -1,5 +1,6 @@
 // Runs inside VS Code, with the extension of build/antlr4ide/vscode-dev: the server starts from the
-// jar in build/libs, and starts again when a build replaces that jar.
+// jar in build/libs, starts again when a build replaces that jar, and the extension offers a reload
+// when a build changes its package.json.
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -33,4 +34,12 @@ export async function run(): Promise<void> {
   await waitFor("the server to stop", () => api.serverInfo() === undefined);
   await waitFor("the server to start again", () => api.serverInfo() !== undefined);
   console.log(`The server restarted after a build replaced ${jar}`);
+
+  // A build that changes package.json: the window offers a reload. Nobody answers the notification,
+  // so the window stays as it is.
+  assert.equal(api.packageJsonChanged(), false);
+  const packageJson = path.join(folder, "package.json");
+  fs.writeFileSync(packageJson, fs.readFileSync(packageJson));
+  await waitFor("the reload offer", () => api.packageJsonChanged());
+  console.log(`The extension offered a reload after a build changed ${packageJson}`);
 }

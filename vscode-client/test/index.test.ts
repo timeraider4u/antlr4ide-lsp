@@ -60,6 +60,7 @@ test("starts the server jars with the Java from the setting", { skip }, async ()
   ]);
   assert.deepEqual(started.clientOptions.documentSelector, [{ language: "kbuild" }, { language: "cmdargs" }]);
   assert.deepEqual(api.serverInfo(), { name: "antlr4ide-lsp", version: "1.2.3" });
+  assert.equal(api.packageJsonChanged(), false, "outside the development mode");
   assert.match(state.log[0], /^info: Using Java 25 from kbuild\.java\.home: /);
   assert.equal(state.log[1], "info: Connected to antlr4ide-lsp 1.2.3");
 });

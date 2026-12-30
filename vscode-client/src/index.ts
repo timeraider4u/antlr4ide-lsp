@@ -30,6 +30,11 @@ export interface ClientOptions {
 export interface ClientApi {
   /** Name and version of the connected server, or undefined if it is not running. */
   serverInfo(): { name: string; version?: string } | undefined;
+  /**
+   * In the development mode: whether a build has changed package.json since activation, so the
+   * window runs an older package.json until it reloads. Always false outside it.
+   */
+  packageJsonChanged(): boolean;
 }
 
 let client: LanguageClient | undefined;
@@ -37,6 +42,7 @@ let output: vscode.LogOutputChannel;
 /** In the development mode: the build's server jar, and the copy the running server uses. */
 let devJar: string | undefined;
 let copy: string | undefined;
+let packageJsonChanged = false;
 
 /** Starts the server; call it from the extension's activate. */
 export async function activate(context: vscode.ExtensionContext, options: ClientOptions): Promise<ClientApi> {
@@ -52,6 +58,7 @@ export async function activate(context: vscode.ExtensionContext, options: Client
     }),
   );
   devJar = devServerJar(context.extensionPath);
+  packageJsonChanged = false;
   if (devJar) {
     const jar = devJar;
     output.info(`Development mode: the server is ${jar}`);
@@ -60,11 +67,18 @@ export async function activate(context: vscode.ExtensionContext, options: Client
         output.info(`The build replaced ${jar}: restarting the server`);
         void restart(context, options);
       }),
-      watchFile(context.asAbsolutePath("package.json"), () => void offerReload(options)),
+      watchFile(context.asAbsolutePath("package.json"), () => {
+        packageJsonChanged = true;
+        output.info("The build changed package.json: offering a reload");
+        void offerReload(options);
+      }),
     );
   }
   await start(context, options);
-  return { serverInfo: () => (client?.isRunning() ? client.initializeResult?.serverInfo : undefined) };
+  return {
+    serverInfo: () => (client?.isRunning() ? client.initializeResult?.serverInfo : undefined),
+    packageJsonChanged: () => packageJsonChanged,
+  };
 }
 
 /** Stops the server; call it from the extension's deactivate. */
