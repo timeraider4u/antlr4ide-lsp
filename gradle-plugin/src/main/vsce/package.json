@@ -1,0 +1,9 @@
+{
+  "name": "antlr4ide-lsp-vsce",
+  "description": "vsce, which the Gradle plug-in io.github.antlr4ide.lsp installs with npm ci to package a .vsix",
+  "private": true,
+  "license": "MIT",
+  "dependencies": {
+    "@vscode/vsce": "4.1.1"
+  }
+}

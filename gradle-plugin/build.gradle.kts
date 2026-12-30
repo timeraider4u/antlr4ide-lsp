@@ -57,9 +57,13 @@ tasks.test {
     useJUnitPlatform()
 }
 
-// The versions the plug-in adds to a pack's build: its own, for the antlr4ide-lsp artifacts, and
-// ANTLR's.
-val versions = mapOf("version" to project.version.toString(), "antlrVersion" to libs.versions.antlr.get())
+// The versions the plug-in adds to a pack's build: its own, for the antlr4ide-lsp artifacts, ANTLR's,
+// and the Node that packages a .vsix.
+val versions = mapOf(
+    "version" to project.version.toString(),
+    "antlrVersion" to libs.versions.antlr.get(),
+    "nodejsVersion" to libs.versions.nodejs.get(),
+)
 tasks.processResources {
     inputs.properties(versions)
     filesMatching("**/plugin.properties") {
@@ -92,5 +96,13 @@ val bundleVscodeExtension = tasks.register<NpmTask>("bundleVscodeExtension") {
 tasks.processResources {
     from(bundleVscodeExtension) {
         into("io/github/antlr4ide/lsp/gradle/vscode")
+    }
+}
+
+// vsce, which a pack's build installs from this package.json and lock file to package the .vsix.
+tasks.processResources {
+    from(layout.projectDirectory.dir("src/main/vsce")) {
+        include("package.json", "package-lock.json")
+        into("io/github/antlr4ide/lsp/gradle/vsce")
     }
 }

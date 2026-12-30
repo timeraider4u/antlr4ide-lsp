@@ -16,8 +16,9 @@ spotless = "8.12.0"
 google-java-format = "2.0.0"
 checkstyle = "14.5.0"
 jacoco = "0.8.16"
-# The Node that the Gradle plug-in's build downloads to bundle the VS Code extension (no Node needs
-# to be installed). Renovate reads this version through the comment.
+# The Node that the Gradle plug-in's build downloads to bundle the VS Code extension, and that the
+# plug-in downloads in a pack's build to package the .vsix (no Node needs to be installed). Renovate
+# reads this version through the comment.
 # renovate: datasource=node-version depName=node
 nodejs = "26.15.1"
 node-gradle = "7.1.0"
