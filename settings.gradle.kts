@@ -20,7 +20,7 @@ rootProject.name = "antlr4ide-lsp"
 
 include("pack-api", "core", "testkit", "generator", "vscode", "antlr4-grammar-lsp")
 
-// The kefax language server with the kernel packs: it belongs to kefax and moves there in phase 9.
+// The kefax language server with the kernel packs: it belongs to kefax and moves there later.
 include("kefax-lsp")
 
 // A build test for the plug-in: two packs, one with a package in its grammar and one without.

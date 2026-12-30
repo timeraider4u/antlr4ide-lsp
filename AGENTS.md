@@ -23,8 +23,9 @@ At most 400 lines per code file, every line counted (see README, Conventions). R
 
 - `main` is protected: every change goes through a pull request, which is squash-merged once the
   "Gradle build" and "VS Code extension" checks pass.
-- One pull request per phase of the plan, or per part of a phase. The title says what changes in
-  plain words and ends with the phase, such as "Slim the generator and move the test examples to
-  src/test/antlr4ide (phase 5d)". The description starts with "Phase N of the plan."
+- The title of a pull request says what changes in plain words, such as "Slim the generator and
+  move the test examples to src/test/antlr4ide".
+- The plan, its phases, milestones and steps live only in planning documents outside the
+  repository. Code, documentation, commit messages and pull requests never name or number them.
 - Commit messages are plain sentences, without prefixes such as `feat:`, and say why as well as
   what.

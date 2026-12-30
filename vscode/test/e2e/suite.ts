@@ -1,6 +1,6 @@
-// Runs inside VS Code. Phase 1 is done when VS Code shows a syntax error and completes a value
-// in a kernel .config file; phase 2 when VS Code jumps from a rule reference to its definition
-// in the official C grammar. Phase 3 adds one check per new pack: Kbuild and kernel .cmd files.
+// Runs inside VS Code. Checks that VS Code shows a syntax error and completes a value in a kernel
+// .config file, jumps from a rule reference to its definition in the official C grammar, and
+// serves Kbuild and kernel .cmd files: one check per pack.
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
 import * as vscode from "vscode";

@@ -34,7 +34,7 @@ tasks.register<Sync>("copyServer") {
 
 // The packs' config files say which files they serve; package.json says it again in VS Code's
 // terms (extensions, file names, patterns). Written by hand; this check keeps the two equal until
-// the plug-in generates this extension (phase 5e).
+// the plug-in generates this extension.
 val packageJson = layout.projectDirectory.file("package.json")
 val packConfigs = packs.map { path ->
     val dir = rootProject.layout.projectDirectory.dir(path.removePrefix(":") + "/src/main/antlr")
