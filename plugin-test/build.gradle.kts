@@ -12,7 +12,8 @@ description = "A build of the plug-in io.github.antlr4ide.lsp with two packs, as
 group = "com.example.plugintest"
 base.archivesName = project.name
 
-// The VS Code client too: assemble puts the extension together in build/antlr4ide/vscode/extension.
+// The VS Code client too: assemble puts the extension together in build/antlr4ide/vscode/extension
+// and packages it as build/distributions/plugin-test-<version>.vsix, which CI installs in VS Code.
 antlr4ide {
     clients = listOf("vscode")
 }

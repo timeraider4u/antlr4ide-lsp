@@ -102,7 +102,24 @@ class VscodeTasksTest {
         new File(dir.resolve("build/antlr4ide/vscode/extension").toString()),
         extension.getDestinationDir());
     assertTrue(dependsOn(extension).containsAll(Set.of(VscodeTasks.GENERATE, ServerJar.TASK)));
-    assertTrue(dependsOn(project.getTasks().getByName("assemble")).contains(VscodeTasks.EXTENSION));
+    assertTrue(
+        dependsOn(project.getTasks().getByName("assemble"))
+            .containsAll(Set.of(VscodeTasks.EXTENSION, VscodeTasks.PACKAGE)));
+
+    var vsix = (VsixTask) project.getTasks().getByName(VscodeTasks.PACKAGE);
+    assertEquals(extension.getDestinationDir(), vsix.getExtensionDirectory().get().getAsFile());
+    assertTrue(dependsOn(vsix).contains(VscodeTasks.EXTENSION));
+    assertEquals(
+        dir.resolve("build/distributions/lang-0.0.0.vsix").toFile(),
+        vsix.getVsixFile().get().getAsFile());
+    assertEquals(PluginVersions.load().node(), vsix.getNodeVersion().get());
+    assertTrue(vsix.getNodeVersion().get().matches("\\d+\\.\\d+\\.\\d+"));
+    assertEquals(VsixTask.vsceLockHash(), vsix.getVsceLock().get());
+    assertEquals(NodeDistribution.DIST_URL, vsix.getNodeDistributionUrl().get());
+    assertEquals(
+        new File(project.getGradle().getGradleUserHomeDir(), "caches/antlr4ide-lsp"),
+        vsix.getToolsDirectory().get().getAsFile());
+    assertFalse(vsix.getOffline().get());
   }
 
   @Test

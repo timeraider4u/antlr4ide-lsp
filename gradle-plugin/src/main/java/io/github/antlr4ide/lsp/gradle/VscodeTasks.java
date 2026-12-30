@@ -23,12 +23,14 @@ import org.gradle.jvm.tasks.Jar;
  * The VS Code client: {@code antlr4ideVscodeGenerate} writes {@code package.json}, the language
  * configurations and the generic {@code extension.js} into {@code
  * build/antlr4ide/vscode/generated}; {@code antlr4ideVscodeExtension} puts them and the server jar
- * together as an unpacked extension in {@code build/antlr4ide/vscode/extension}.
+ * together as an unpacked extension in {@code build/antlr4ide/vscode/extension}; {@code
+ * antlr4ideVscodePackage} packages that as {@code build/distributions/<project>-<version>.vsix}.
  */
 final class VscodeTasks {
 
   static final String GENERATE = "antlr4ideVscodeGenerate";
   static final String EXTENSION = "antlr4ideVscodeExtension";
+  static final String PACKAGE = "antlr4ideVscodePackage";
 
   /** The project's own files for the client, such as {@code package.override.json}. */
   static final String OVERRIDES = "src/main/antlr4ide/vscode";
@@ -89,7 +91,42 @@ final class VscodeTasks {
                   task.into(
                       project.getLayout().getBuildDirectory().dir("antlr4ide/vscode/extension"));
                 });
-    project.getTasks().named("assemble", (Task assemble) -> assemble.dependsOn(extension));
+    TaskProvider<VsixTask> vsix = registerPackage(project, extension);
+    project.getTasks().named("assemble", (Task assemble) -> assemble.dependsOn(extension, vsix));
+  }
+
+  /**
+   * {@code antlr4ideVscodePackage}: the extension as {@code
+   * build/distributions/<name>-<version>.vsix}.
+   */
+  static TaskProvider<VsixTask> registerPackage(Project project, TaskProvider<Sync> extension) {
+    String name = "distributions/" + project.getName() + "-";
+    return project
+        .getTasks()
+        .register(
+            PACKAGE,
+            VsixTask.class,
+            task -> {
+              task.setDescription("Packages the VS Code extension as a .vsix with vsce.");
+              task.setGroup("build");
+              task.getExtensionDirectory().fileProvider(extension.map(Sync::getDestinationDir));
+              task.getVsixFile()
+                  .set(
+                      project
+                          .getLayout()
+                          .getBuildDirectory()
+                          .file(project.provider(() -> name + version(project) + ".vsix")));
+              task.getNodeVersion().set(PluginVersions.load().node());
+              task.getVsceLock().set(project.provider(VsixTask::vsceLockHash));
+              task.getNodeDistributionUrl().convention(NodeDistribution.DIST_URL);
+              task.getToolsDirectory().set(toolsDirectory(project));
+              task.getOffline().set(project.getGradle().getStartParameter().isOffline());
+            });
+  }
+
+  /** Node and vsce, kept in the Gradle user home for every build of the machine. */
+  static File toolsDirectory(Project project) {
+    return new File(project.getGradle().getGradleUserHomeDir(), "caches/antlr4ide-lsp");
   }
 
   /** The project's version; Gradle's default, {@code unspecified}, is none. */

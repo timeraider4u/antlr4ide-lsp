@@ -149,7 +149,13 @@ its commands, settings and languages from that `package.json`. Your own values g
 `src/main/antlr4ide/vscode/package.override.json`, which the first such build writes with a publisher and a display
 name; it is merged into the generated file on every build and wins. Languages are matched by `id` and commands by
 `command`; any other list is replaced, and `null` removes a key. `language-configuration/<id>.override.json` in the
-same folder works the same way for a pack's language configuration. The `.vsix` follows in phase 5e of the plan.
+same folder works the same way for a pack's language configuration.
+
+`assemble` then packages that folder as `build/distributions/<project>-<version>.vsix` with
+[vsce](https://github.com/microsoft/vscode-vsce), ready for `code --install-extension`. No Node needs to be
+installed: the plug-in downloads Node from nodejs.org, checks it against the release's `SHASUMS256.txt`, and
+installs vsce from a lock file in the plug-in jar, without install scripts. Both stay in
+`~/.gradle/caches/antlr4ide-lsp/` for every later build, also with `--offline`. Publishing the `.vsix` is up to you.
 
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
 and runs the tests on JUnit 5.
