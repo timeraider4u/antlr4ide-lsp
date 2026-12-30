@@ -87,7 +87,7 @@ A language server for a grammar you have, such as `LuaLexer.g4` and `LuaParser.g
    correct them.
 5. Add example files to `src/test/antlr4ide/lua/valid/` and `invalid/`. Every build tests them.
 
-The plug-in is published with the first release (phase 7 of the plan); until then the quick start only works inside
+The plug-in is published with the first release; until then the quick start only works inside
 this repository.
 
 ## Make a language server
@@ -177,7 +177,7 @@ a typo, and when there are no examples yet.
 The plug-in runs the generator through its internal command line, which [docs/Generator.md](docs/Generator.md)
 describes. It is not a supported way to use the generator on its own.
 
-The plug-in and the artifacts it adds are published with the first release (phase 7 of the plan). Until then they
+The plug-in and the artifacts it adds are published with the first release. Until then they
 exist only in this repository, whose own packs are built with the plug-in from `gradle-plugin/`, included in
 `settings.gradle.kts`.
 
