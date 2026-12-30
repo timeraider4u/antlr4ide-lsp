@@ -1,9 +1,11 @@
 // The shared VS Code client of antlr4ide-lsp language servers (decision 13): every extension the
 // generator scaffolds, ours included, is a few lines on top of this. It finds Java, starts the
-// server jars in the extension's server/ folder, and adds a restart and an output command.
+// server jars in the extension's server/ folder, and adds a restart and an output command. In the
+// development mode of ./gradlew runVsCode (dev.ts) it starts the build's server jar instead.
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { LanguageClient, type LanguageClientOptions, type ServerOptions } from "vscode-languageclient/node";
+import { copyJar, devServerJar, removeCopy, watchFile } from "./dev";
 import { findJava, JavaNotFoundError } from "./java";
 
 export { findJava, JavaNotFoundError, parseJavaVersion, REQUIRED_JAVA } from "./java";
@@ -32,6 +34,9 @@ export interface ClientApi {
 
 let client: LanguageClient | undefined;
 let output: vscode.LogOutputChannel;
+/** In the development mode: the build's server jar, and the copy the running server uses. */
+let devJar: string | undefined;
+let copy: string | undefined;
 
 /** Starts the server; call it from the extension's activate. */
 export async function activate(context: vscode.ExtensionContext, options: ClientOptions): Promise<ClientApi> {
@@ -46,6 +51,18 @@ export async function activate(context: vscode.ExtensionContext, options: Client
       }
     }),
   );
+  devJar = devServerJar(context.extensionPath);
+  if (devJar) {
+    const jar = devJar;
+    output.info(`Development mode: the server is ${jar}`);
+    context.subscriptions.push(
+      watchFile(jar, () => {
+        output.info(`The build replaced ${jar}: restarting the server`);
+        void restart(context, options);
+      }),
+      watchFile(context.asAbsolutePath("package.json"), () => void offerReload(options)),
+    );
+  }
   await start(context, options);
   return { serverInfo: () => (client?.isRunning() ? client.initializeResult?.serverInfo : undefined) };
 }
@@ -78,11 +95,11 @@ async function start(context: vscode.ExtensionContext, options: ClientOptions): 
   }
   output.info(`Using Java ${java.version} from ${java.source}: ${java.executable}`);
 
-  const serverDir = context.asAbsolutePath("server");
-  const serverOptions: ServerOptions = {
-    command: java.executable,
-    args: ["-cp", path.join(serverDir, "*"), MAIN_CLASS],
-  };
+  const classpath = serverClasspath(context, options);
+  if (classpath === undefined) {
+    return;
+  }
+  const serverOptions: ServerOptions = { command: java.executable, args: ["-cp", classpath, MAIN_CLASS] };
   const clientOptions: LanguageClientOptions = {
     documentSelector: options.languages.map((language) => ({ language })),
     outputChannel: output,
@@ -102,11 +119,43 @@ async function start(context: vscode.ExtensionContext, options: ClientOptions): 
   }
 }
 
+/** The jars in server/, or in the development mode a fresh copy of the build's server jar. */
+function serverClasspath(context: vscode.ExtensionContext, options: ClientOptions): string | undefined {
+  if (!devJar) {
+    return path.join(context.asAbsolutePath("server"), "*");
+  }
+  try {
+    copy = copyJar(devJar, options.prefix);
+    return copy;
+  } catch (e) {
+    output.error(`Cannot copy the server jar: ${String(e)}`);
+    void vscode.window.showErrorMessage(
+      `${options.name}: there is no server jar ${devJar}. The server starts once a build writes it.`,
+    );
+    return undefined;
+  }
+}
+
 async function stop(): Promise<void> {
   const c = client;
   client = undefined;
   if (c) {
     await c.stop();
+  }
+  if (copy) {
+    removeCopy(copy);
+    copy = undefined;
+  }
+}
+
+/** The development mode: a build changed package.json, which VS Code reads only on a reload. */
+async function offerReload(options: ClientOptions): Promise<void> {
+  const choice = await vscode.window.showInformationMessage(
+    `${options.name}: the build changed package.json. Reload the window to use it.`,
+    "Reload Window",
+  );
+  if (choice === "Reload Window") {
+    await vscode.commands.executeCommand("workbench.action.reloadWindow");
   }
 }
 

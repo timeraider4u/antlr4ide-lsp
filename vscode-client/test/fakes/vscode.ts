@@ -17,6 +17,10 @@ export const window = {
     state.errorMessages.push(message);
     return Promise.resolve(state.nextChoice);
   },
+  showInformationMessage(message: string): Promise<string | undefined> {
+    state.infoMessages.push(message);
+    return Promise.resolve(state.nextChoice);
+  },
 };
 
 export const commands = {

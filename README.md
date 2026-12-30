@@ -57,7 +57,7 @@ checks that `vscode/package.json` has one language per pack, with the file patte
 cd vscode && npm run format      # format the extension (the same in vscode-client)
 ```
 
-`npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, go to definition, references and rename in the C grammar, go to definition in a `Kbuild` file, and the outline of a kernel `.cmd` file. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code.
+`npm run test:e2e` starts VS Code with the extension and checks errors, completion and outline in a kernel `.config`, go to definition, references and rename in the C grammar, go to definition in a `Kbuild` file, and the outline of a kernel `.cmd` file. It needs Java 25 in `JAVA_HOME` or on the `PATH`, and `VSCODE_EXECUTABLE` can point at an installed VS Code. `npm run test:dev -- ../plugin-test/build/antlr4ide/vscode-dev plugin-test.plugin-test`, after `./gradlew :plugin-test:assemble`, checks the extension of `runVsCode`: its server starts from `plugin-test/build/libs/` and restarts when the jar is written again.
 
 ## Conventions
 
@@ -156,6 +156,12 @@ same folder works the same way for a pack's language configuration.
 installed: the plug-in downloads Node from nodejs.org, checks it against the release's `SHASUMS256.txt`, and
 installs vsce from a lock file in the plug-in jar, without install scripts. Both stay in
 `~/.gradle/caches/antlr4ide-lsp/` for every later build, also with `--offline`. Publishing the `.vsix` is up to you.
+
+`./gradlew runVsCode` opens the project in a VS Code window with the extension of this build: `assemble` also writes
+it to `build/antlr4ide/vscode-dev/`, where it starts a copy of `build/libs/<project>-server.jar`. When a build
+replaces that jar, the server restarts; when it changes `package.json`, the window offers a reload. So with
+`./gradlew build --continuous` in a second terminal, the window keeps up with your grammars. VS Code is the
+`VSCODE_EXECUTABLE`, or else `code` on the `PATH`.
 
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
 and runs the tests on JUnit 5.

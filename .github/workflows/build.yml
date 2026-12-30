@@ -93,6 +93,8 @@ jobs:
       # install it.
       - run: ../gradlew :plugin-test:assemble
       - run: npm run test:install -- ../plugin-test/build/distributions/plugin-test-*.vsix plugin-test.plugin-test
+      # runVsCode's extension: the server starts from build/libs and restarts when a build writes the jar.
+      - run: xvfb-run -a npm run test:dev -- ../plugin-test/build/antlr4ide/vscode-dev plugin-test.plugin-test
       - run: npm run package
       - uses: actions/upload-artifact@v7
         with:

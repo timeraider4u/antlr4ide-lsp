@@ -25,6 +25,8 @@ import org.gradle.jvm.tasks.Jar;
  * build/antlr4ide/vscode/generated}; {@code antlr4ideVscodeExtension} puts them and the server jar
  * together as an unpacked extension in {@code build/antlr4ide/vscode/extension}; {@code
  * antlr4ideVscodePackage} packages that as {@code build/distributions/<project>-<version>.vsix}.
+ * {@code runVsCode} opens the extension in VS Code, on the server jar of the build (see {@link
+ * RunVsCodeTask}).
  */
 final class VscodeTasks {
 
@@ -92,6 +94,7 @@ final class VscodeTasks {
                       project.getLayout().getBuildDirectory().dir("antlr4ide/vscode/extension"));
                 });
     TaskProvider<VsixTask> vsix = registerPackage(project, extension);
+    RunVsCodeTask.register(project, generate, serverJar);
     project.getTasks().named("assemble", (Task assemble) -> assemble.dependsOn(extension, vsix));
   }
 

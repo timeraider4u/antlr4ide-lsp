@@ -26,6 +26,11 @@ With `prefix: "kbuild"` the commands are `kbuild.restartServer` and `kbuild.show
 it with this library into `dist/bundle/extension.js`, which the Gradle plug-in `io.github.antlr4ide.lsp` puts into
 every extension it builds, next to a generated `package.json`.
 
+For `./gradlew runVsCode` the plug-in adds `antlr4ide-dev.json` to the extension, naming the build's server jar
+relative to the extension: `{ "serverJar": "../../libs/<project>-server.jar" }`. The client then starts a copy of
+that jar instead of `server/`, so a build can replace it, restarts the server when a build has replaced it, and
+offers to reload the window when `package.json` changes.
+
 ## Build
 
 ```sh

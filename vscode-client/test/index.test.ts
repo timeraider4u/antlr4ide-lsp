@@ -26,6 +26,7 @@ const savedEnv = { JAVA_HOME: process.env.JAVA_HOME, PATH: process.env.PATH };
 function context(): vscode.ExtensionContext {
   return {
     subscriptions: [],
+    extensionPath: "/extension",
     asAbsolutePath: (p: string) => path.join("/extension", p),
   } as unknown as vscode.ExtensionContext;
 }

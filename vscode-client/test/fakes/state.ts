@@ -18,6 +18,7 @@ export const state = {
   executed: [] as unknown[][],
   /** Messages shown, and the button the user "clicks" on the next one. */
   errorMessages: [] as string[],
+  infoMessages: [] as string[],
   nextChoice: undefined as string | undefined,
   log: [] as string[],
   shown: 0,
@@ -32,6 +33,7 @@ export function reset(): void {
   state.configurationListeners.length = 0;
   state.executed.length = 0;
   state.errorMessages.length = 0;
+  state.infoMessages.length = 0;
   state.nextChoice = undefined;
   state.log.length = 0;
   state.shown = 0;
