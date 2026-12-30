@@ -4,31 +4,23 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * What {@link Generator#client} writes an editor client project from.
+ * What {@link Generator#client} writes an editor client from.
  *
  * @param editor the editor, {@code vscode}
  * @param configs the packs' config files; the grammars lie next to each
- * @param dir the client's project folder
- * @param name the extension's name, or {@code null} for {@code <first id>-vscode}
- * @param prefix the prefix of its commands and settings, or {@code null} for the first pack's id
+ * @param out the folder the generated files go to, replaced on every build
+ * @param overrides the folder of the project's own override files, such as {@code
+ *     package.override.json}; a missing {@code package.override.json} is written there
+ * @param name the extension's name, such as the project's name
+ * @param version the extension's version, such as the project's version
  */
 public record ClientRequest(
-    String editor, List<Path> configs, Path dir, String name, String prefix) {
+    String editor, List<Path> configs, Path out, Path overrides, String name, String version) {
 
-  /** The editors there is a client template for. */
+  /** The editors there is a client for. */
   public static final List<String> EDITORS = List.of("vscode");
 
   public ClientRequest {
     configs = List.copyOf(configs);
-  }
-
-  /** The same request, with the name and prefix filled in from the first pack's id. */
-  ClientRequest withDefaults(String firstId) {
-    return new ClientRequest(
-        editor,
-        configs,
-        dir,
-        name != null ? name : firstId + "-vscode",
-        prefix != null ? prefix : firstId);
   }
 }

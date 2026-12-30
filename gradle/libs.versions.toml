@@ -16,6 +16,11 @@ spotless = "8.12.0"
 google-java-format = "2.0.0"
 checkstyle = "14.5.0"
 jacoco = "0.8.16"
+# The Node that the Gradle plug-in's build downloads to bundle the VS Code extension (no Node needs
+# to be installed). Renovate reads this version through the comment.
+# renovate: datasource=node-version depName=node
+nodejs = "26.15.1"
+node-gradle = "7.1.0"
 
 [libraries]
 antlr-runtime = { module = "org.antlr:antlr4-runtime", version.ref = "antlr" }
@@ -30,3 +35,7 @@ errorprone-core = { module = "com.google.errorprone:error_prone_core", version.r
 # Gradle plug-ins used by the convention plug-ins in build-logic
 errorprone-gradle-plugin = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "errorprone-plugin" }
 spotless-gradle-plugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+
+[plugins]
+# Downloads Node and runs npm in Gradle builds.
+node-gradle = { id = "com.github.node-gradle.node", version.ref = "node-gradle" }

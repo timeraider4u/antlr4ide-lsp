@@ -101,7 +101,7 @@ final class LanguageTasks {
         project
             .getTasks()
             .register(
-                "antlr4ideGenerate" + pack.taskName(),
+                generateTask(pack),
                 JavaExec.class,
                 task -> {
                   task.setDescription(
@@ -149,12 +149,18 @@ final class LanguageTasks {
     serviceDirs.from(project.files(out.map(d -> d.dir(MAIN_RESOURCES))).builtBy(generate));
   }
 
+  /** {@code antlr4ideGenerate<Pack>}. */
+  static String generateTask(GrammarFolder pack) {
+    return "antlr4ideGenerate" + pack.taskName();
+  }
+
   /** Whether a CI build wrote the pack's config file: one that should have been committed. */
   static boolean wroteConfig(GrammarFolder pack, boolean configMissing, boolean onCi) {
     return configMissing && onCi && !configs(pack).isEmpty();
   }
 
-  private static List<File> configs(GrammarFolder pack) {
+  /** The pack's config files, once its generator run wrote a missing one. */
+  static List<File> configs(GrammarFolder pack) {
     File[] files = pack.folder().listFiles(f -> f.getName().endsWith(".antlr4ide.json"));
     return files == null ? List.of() : List.of(files);
   }

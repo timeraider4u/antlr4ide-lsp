@@ -137,21 +137,47 @@ class MainTest {
   @Test
   void client(@TempDir Path dir) throws IOException {
     Path config = ClientTest.letPack(dir, "let", "[\"*.let\"]");
-    Path client = dir.resolve("client");
+    Path out = dir.resolve("out");
+    Path overrides = dir.resolve("overrides");
     Run run =
-        run("client", "vscode", "--dir", client.toString(), "--prefix", "lets", config.toString());
+        run(
+            "client",
+            "vscode",
+            "--out",
+            out.toString(),
+            "--overrides",
+            overrides.toString(),
+            "--name",
+            "lets",
+            "--version",
+            "1.0.0",
+            config.toString());
     assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().startsWith("wrote " + client.resolve("package.json") + "\n"), run.out());
-    assertTrue(Files.readString(client.resolve("src/extension.ts")).contains("prefix: \"lets\""));
+    assertTrue(
+        run.out().startsWith("wrote " + overrides.resolve("package.override.json") + "\n"),
+        run.out());
+    assertTrue(run.out().contains("wrote " + out.resolve("package.json") + "\n"), run.out());
+    assertTrue(Files.readString(out.resolve("package.json")).contains("\"lets.java.home\""));
   }
 
   @Test
   void fileSystemErrorsAreReported(@TempDir Path dir) throws IOException {
     Path config = ClientTest.letPack(dir, "let", "[\"*.let\"]");
-    // The client folder cannot be made inside a file.
+    // The output folder cannot be made inside a file.
     Path blocked = Files.writeString(dir.resolve("blocked"), "");
     Run run =
-        run("client", "vscode", "--dir", blocked.resolve("client").toString(), config.toString());
+        run(
+            "client",
+            "vscode",
+            "--out",
+            blocked.resolve("out").toString(),
+            "--overrides",
+            dir.resolve("overrides").toString(),
+            "--name",
+            "x",
+            "--version",
+            "1",
+            config.toString());
     assertEquals(Main.FAILED, run.status());
     assertTrue(run.err().startsWith("error: "), run.err());
   }
@@ -173,18 +199,21 @@ class MainTest {
         "scaffold x.g4                         | unknown command scaffold",
         "generate --out o                      | no grammar files given",
         "generate x.g4                         | generate needs --out",
-        "generate --out o --dir d x.g4         | --dir only applies to client",
-        "generate --out o --prefix p x.g4      | --prefix only applies to client",
+        "generate --out o --overrides d x.g4   | --overrides only applies to client",
+        "generate --out o --version 1 x.g4     | --version only applies to client",
         "generate --out o --name n x.g4        | --name only applies to client",
-        "client vscode c.json                  | client needs --dir",
+        "generate --out o --dir d x.g4         | unknown option --dir",
+        "client vscode c.json                  | client needs --out",
+        "client vscode --out o --name n --version 1 c.json      | client needs --overrides",
+        "client vscode --out o --overrides d --version 1 c.json | client needs --name",
+        "client vscode --out o --overrides d --name n c.json    | client needs --version",
         "generate --out o --force x.g4         | unknown option --force",
         "generate --out o --explain x.g4       | unknown option --explain",
         "generate --out o --config c x.g4      | unknown option --config",
-        "client vscode --dir d --out o c.json  | --out only applies to generate",
-        "client vscode --dir d --package p c.json      | --package only applies to generate",
-        "client vscode --dir d --examples e c.json     | --examples only applies to generate",
-        "client vscode --dir d --own-sources s c.json  | --own-sources only applies to generate",
-        "client --dir d vscode c.json          | client needs an editor, such as: client vscode",
+        "client vscode --out o --overrides d --name n --version 1 --package p c.json  | --package only applies to generate",
+        "client vscode --out o --overrides d --name n --version 1 --examples e c.json | --examples only applies to generate",
+        "client vscode --out o --overrides d --name n --version 1 --own-sources s c.json | --own-sources only applies to generate",
+        "client --out o vscode c.json          | client needs an editor, such as: client vscode",
         "client vscode                         | no config files given",
         "client                                | client needs an editor, such as: client vscode",
         "generate x.g4 --package               | --package needs a value",

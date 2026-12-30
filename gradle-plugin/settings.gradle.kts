@@ -12,6 +12,21 @@ plugins {
 dependencyResolutionManagement {
     repositories {
         mavenCentral()
+        // Node, which build.gradle.kts downloads to bundle the VS Code extension. Declared here, as
+        // a repository of the project would replace these.
+        ivy {
+            name = "Node.js"
+            setUrl("https://nodejs.org/dist/")
+            patternLayout {
+                artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]")
+            }
+            metadataSources {
+                artifact()
+            }
+            content {
+                includeModule("org.nodejs", "node")
+            }
+        }
     }
     versionCatalogs {
         create("libs") {

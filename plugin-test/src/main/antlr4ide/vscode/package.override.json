@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json.schemastore.org/package",
+  "publisher": "plugin-test",
+  "displayName": "plugin-test"
+}

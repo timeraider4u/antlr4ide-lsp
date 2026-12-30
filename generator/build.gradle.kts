@@ -13,29 +13,14 @@ dependencies {
     implementation(libs.gson)
 }
 
-// A client project that the client command writes names these versions: the npm versions of our
-// own extension, which Renovate keeps up to date, and of the shared client library.
-val vscodePackage = rootProject.layout.projectDirectory.file("vscode/package.json").asFile
+// A generated VS Code extension needs the VS Code version that the shared client library needs.
 val clientPackage = rootProject.layout.projectDirectory.file("vscode-client/package.json").asFile
 
 @Suppress("UNCHECKED_CAST")
-fun npmPackage(file: File) = groovy.json.JsonSlurper().parse(file) as Map<String, Any>
+val clientEngines = (groovy.json.JsonSlurper().parse(clientPackage) as Map<String, Any>)["engines"] as Map<String, String>
 
-// ${npm_types_node} in generator.properties stands for the version of @types/node.
-fun placeholder(npmName: String) = "npm_" + npmName.replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
+val versions = mapOf("version" to project.version.toString(), "npm_engine_vscode" to clientEngines.getValue("vscode"))
 
-val versions = buildMap {
-    put("version", project.version.toString())
-    val vscode = npmPackage(vscodePackage)
-    @Suppress("UNCHECKED_CAST")
-    val devDependencies = vscode["devDependencies"] as Map<String, String>
-    for (name in listOf("@types/node", "@types/vscode", "@vscode/vsce", "esbuild", "typescript")) {
-        put(placeholder(name), devDependencies.getValue(name))
-    }
-    @Suppress("UNCHECKED_CAST")
-    put(placeholder("engine/vscode"), (vscode["engines"] as Map<String, String>).getValue("vscode"))
-    put(placeholder("antlr4ide-lsp-vscode-client"), npmPackage(clientPackage)["version"] as String)
-}
 tasks.processResources {
     inputs.properties(versions)
     filesMatching("**/generator.properties") {

@@ -21,15 +21,18 @@ With `prefix: "kbuild"` the commands are `kbuild.restartServer` and `kbuild.show
 `kbuild.java.home` and `kbuild.trace.server`; the extension's `package.json` contributes them. Java is looked for in
 `<prefix>.java.home`, then `JAVA_HOME`, then on the `PATH`.
 
-`antlr4ide-lsp-generator client vscode <config.antlr4ide.json>...` writes such an extension, `package.json` and
-language configurations included.
+`src/extension.ts` is such an extension for every language server: it reads the prefix and name from the
+`"antlr4ide"` field of its own `package.json`, and the languages from `contributes.languages`. `npm run bundle` bundles
+it with this library into `dist/bundle/extension.js`, which the Gradle plug-in `io.github.antlr4ide.lsp` puts into
+every extension it builds, next to a generated `package.json`.
 
 ## Build
 
 ```sh
 npm ci
-npm test          # unit tests of the Java lookup
+npm test          # unit tests of the Java lookup, the client and the generic extension
 npm run build     # writes dist/
+npm run bundle    # writes dist/bundle/extension.js, the generic extension
 ```
 
 MIT, see LICENSE.

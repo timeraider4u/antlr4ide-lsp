@@ -17,9 +17,9 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `pack-api/` | `antlr4ide-lsp-pack-api` | The interface a language pack implements |
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
-| `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and editor clients for packs |
+| `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and the VS Code client's `package.json` |
 | `gradle-plugin/` | `io.github.antlr4ide.lsp` (Gradle plug-in) | Builds a language server from one folder of grammars per pack, with the generator |
-| `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings |
+| `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings; bundled into the generic `extension.js` that the plug-in ships |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension for every pack in this repository, on `vscode-client` |
 | `antlr4-grammar-lsp/` | `antlr4-grammar-lsp` | The language server for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
 | `kefax-lsp/` | not published | The kefax language server: packs for Linux kernel `.config`, `Kbuild` and `.cmd` files (the saved compiler command lines), in one runnable jar |
@@ -141,6 +141,15 @@ flowchart LR
     config --> generator --> base
     parser --> base --> pack --> server
 ```
+
+With `antlr4ide { clients = listOf("vscode") }` in the build file, `assemble` also puts a VS Code extension together
+in `build/antlr4ide/vscode/extension/`: a generated `package.json` with one language per pack, a language
+configuration per pack, the server jar in `server/`, and the generic `extension.js` of `vscode-client`, which reads
+its commands, settings and languages from that `package.json`. Your own values go into
+`src/main/antlr4ide/vscode/package.override.json`, which the first such build writes with a publisher and a display
+name; it is merged into the generated file on every build and wins. Languages are matched by `id` and commands by
+`command`; any other list is replaced, and `null` removes a key. `language-configuration/<id>.override.json` in the
+same folder works the same way for a pack's language configuration. The `.vsix` follows in phase 5e of the plan.
 
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
 and runs the tests on JUnit 5.
