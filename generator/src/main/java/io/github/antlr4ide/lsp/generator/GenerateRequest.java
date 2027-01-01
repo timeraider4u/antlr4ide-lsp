@@ -12,9 +12,8 @@ import java.util.List;
  * @param packageName the Java package, or {@code null} for the one in the grammar's {@code @header}
  * @param outDir the one folder everything is written to: {@code main/java}, {@code main/resources}
  *     and {@code test/java} in it, and the resolved config and the guesses
- * @param examples the pack's folder of test examples, as the test class names it; written with an
- *     empty {@code valid/} if it is missing. {@code null} leaves the folder to the test kit and
- *     checks nothing
+ * @param examples the pack's folder of test examples, as the test class names it; {@code null}
+ *     leaves it to the testkit's default
  * @param ownSources source folders whose {@code <Name>Pack.java} or {@code <Name>PackTest.java}
  *     replaces the generated one, such as {@code src/main/java}
  */

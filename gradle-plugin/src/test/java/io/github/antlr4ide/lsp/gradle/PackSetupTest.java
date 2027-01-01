@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.gradle.api.Project;
@@ -88,22 +91,24 @@ class PackSetupTest {
   }
 
   @Test
-  void updateExpectedReachesTheTestsAndAlwaysRunsThem() {
-    System.setProperty(PackSetup.UPDATE_PROPERTY, "true");
-    try {
-      Project project = project();
-      var test = (org.gradle.api.tasks.testing.Test) project.getTasks().getByName("test");
-      assertEquals("true", test.getSystemProperties().get(PackSetup.UPDATE_PROPERTY));
-      assertFalse(test.getOutputs().getUpToDateSpec().isSatisfiedBy(test));
-    } finally {
-      System.clearProperty(PackSetup.UPDATE_PROPERTY);
-    }
-  }
-
-  @Test
-  void withoutUpdateExpectedTheTestsGetNoProperty() {
+  void theTestsWriteTheirActualResultsIntoAnEmptiedFolder() throws Exception {
     Project project = project();
     var test = (org.gradle.api.tasks.testing.Test) project.getTasks().getByName("test");
-    assertFalse(test.getSystemProperties().containsKey(PackSetup.UPDATE_PROPERTY));
+    File actual = project.getLayout().getBuildDirectory().dir("antlr4ide/actual").get().getAsFile();
+    var arguments = new ArrayList<String>();
+    test.getJvmArgumentProviders().forEach(p -> p.asArguments().forEach(arguments::add));
+    assertTrue(
+        arguments.contains("-D" + PackSetup.ACTUAL_PROPERTY + "=" + actual.getAbsolutePath()),
+        arguments.toString());
+    assertTrue(test.getOutputs().getFiles().getFiles().contains(actual));
+
+    // The first action, before the tests: the last run's results go, and a missing folder is fine.
+    var emptyFolder = test.getActions().get(0);
+    emptyFolder.execute(test);
+    Path stale = actual.toPath().resolve("calc/a.calc.tree");
+    Files.createDirectories(stale.getParent());
+    Files.writeString(stale, "file\n");
+    emptyFolder.execute(test);
+    assertFalse(Files.exists(actual.toPath()));
   }
 }

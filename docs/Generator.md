@@ -30,7 +30,7 @@ Everything else goes into the `--out` folder, which the plug-in sets to `build/a
 | --- | --- |
 | `--out <dir>` | The folder to write to. Required. |
 | `--package <name>` | The Java package. Without it, the package in the grammar's `@header`; a run with neither fails, and one with both fails if they differ. |
-| `--examples <dir>` | The pack's folder of test examples, which the test class names. A missing folder is written with an empty `valid/`; warnings say what looks wrong in it. Without the option the test class uses the testkit's default, `src/test/antlr4ide/<id>`, and nothing is checked. |
+| `--examples <dir>` | The pack's folder of test examples, which the test class names. Without the option the test class uses the testkit's default, `src/test/antlr4ide/<id>`. The generator writes nothing there. |
 | `--own-sources <dir>` | A source folder whose `<Id>Pack.java` or `<Id>PackTest.java`, in the pack's package, replaces the generated one. May be repeated. |
 
 The run prints one `wrote` line per file, `warning:` lines for problems that do not stop it, and `note:` lines for

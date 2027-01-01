@@ -1,0 +1,4 @@
+[
+  {"line":2,"column":1,"message":"token recognition error at: 'B'"},
+  {"line":2,"column":3,"message":"extraneous input '=' expecting {<EOF>, NAME}"}
+]

@@ -55,7 +55,7 @@ record CommandLine(
         --package <name>     generate: the Java package (default: the one in the grammar's
                              @header).
         --examples <dir>     generate: the pack's folder of test examples, which the test
-                             class names; written with an empty valid/ if it is missing.
+                             class names.
         --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
                              <Name>PackTest.java replaces the generated one. May be repeated.
         --overrides <dir>    client: the folder of the override files (required).

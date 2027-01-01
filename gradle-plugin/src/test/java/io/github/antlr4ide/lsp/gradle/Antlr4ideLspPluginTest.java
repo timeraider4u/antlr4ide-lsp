@@ -151,10 +151,10 @@ class Antlr4ideLspPluginTest {
     assertTrue(dependsOn(test).contains(ServerJar.TASK));
     List<String> jvmArgs = new ArrayList<>();
     test.getJvmArgumentProviders().forEach(p -> p.asArguments().forEach(jvmArgs::add));
-    assertEquals(
-        List.of(
+    assertTrue(
+        jvmArgs.contains(
             "-D" + Antlr4ideLspPlugin.SERVER_JAR_PROPERTY + "=" + build("libs/lang-server.jar")),
-        jvmArgs);
+        jvmArgs.toString());
   }
 
   @org.junit.jupiter.api.Test

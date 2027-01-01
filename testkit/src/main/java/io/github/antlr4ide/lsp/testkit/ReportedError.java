@@ -1,7 +1,7 @@
 package io.github.antlr4ide.lsp.testkit;
 
 /**
- * An error found in an example file, at either test level.
+ * A syntax error the server reports for an example.
  *
  * @param line 1-based line
  * @param column 1-based column, as editors show it

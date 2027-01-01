@@ -43,10 +43,4 @@ tasks.withType<Test>().configureEach {
     inputs.files(fileTree("src/test/antlr4ide"))
         .withPathSensitivity(PathSensitivity.RELATIVE)
         .withPropertyName("testSuites")
-    // -Dantlr4ide.updateExpected=true writes the testkit's golden files (decision 17).
-    val update = providers.systemProperty("antlr4ide.updateExpected")
-    if (update.isPresent) {
-        systemProperty("antlr4ide.updateExpected", update.get())
-        outputs.upToDateWhen { false }
-    }
 }

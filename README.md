@@ -79,13 +79,13 @@ A language server for a grammar you have, such as `LuaLexer.g4` and `LuaParser.g
    below.
 2. Put the grammars into a folder of their own, `src/main/antlr/lua/`. Java base classes they need go to
    `src/main/java`, with their package line added.
-3. Run `./gradlew build`. It writes the config file `src/main/antlr/lua/Lua.antlr4ide.json` with its guesses and an
-   empty folder for test examples, `src/test/antlr4ide/lua/valid/`, and builds `build/libs/<project>-server.jar`.
-   Commit both new files.
+3. Run `./gradlew build`. It writes the config file `src/main/antlr/lua/Lua.antlr4ide.json` with its guesses and
+   builds `build/libs/<project>-server.jar`. Commit the config file.
 4. Check the start rule and file patterns in the config file. Go to definition already works from guessed
    definitions; to confirm them, copy the entries from `build/antlr4ide/lua/lua.guesses.json` in place of `null` and
    correct them.
-5. Add example files to `src/test/antlr4ide/lua/valid/` and `invalid/`. Every build tests them.
+5. Add example files anywhere below `src/test/antlr4ide/lua/`. Every build tests them and writes what it found to
+   `build/antlr4ide/actual/lua/`; copy the files you want to keep next to the examples.
 
 The plug-in is published with the first release; until then the quick start only works inside
 this repository.
@@ -121,7 +121,7 @@ config file is a warning: commit it. Every build generates the rest into `build/
 
 Your own `<Id>Pack.java` in `src/main/java`, or `<Id>PackTest.java` in `src/test/java`, in the same package, replaces
 the generated one. The build writes nothing else into the project, and it never overwrites a file there; to have the
-config file or the examples folder written again, delete it. `assemble`, and so `build`, also writes
+config file written again, delete it. `assemble`, and so `build`, also writes
 `build/libs/<project>-server.jar`, the core and every pack in one runnable jar. The project's tests find it in the system property `antlr4ide.serverJar`.
 
 How the parts of one pack fit together, from the files you write (left) to the server that uses the pack:
@@ -167,12 +167,27 @@ included, is used as written: copy the entries from the guesses file and correct
 with a warning. Once a list is written, the build prints the guesses it leaves out, such as for a rule added to the
 grammar since.
 
-Test examples live in `src/test/antlr4ide/<folder>/`, one file per test, in four folders: `valid/` (must parse
-without errors), `invalid/` (must have errors; `foo.calc.errors.json` next to a file says which), `completion/` and
-`navigation/` (with caret markers and a JSON file of what must be offered or found). Any other folder there is a group
-that holds the four again, such as `half-typed/invalid/`. A first build writes `valid/.gitkeep` only if the pack's
-folder is missing. The build warns when the folder has none of the four, when a group has none of them, which catches
-a typo, and when there are no examples yet.
+Any file below `src/test/antlr4ide/<folder>/` that matches the pack's file patterns is a test example; folders only
+sort, at any depth. A file named like an example plus one of these endings says what is checked, and other files are
+ignored:
+
+| Ending | Checks |
+| --- | --- |
+| none | The example parses without syntax errors |
+| `.errors.json` | It has exactly these syntax errors: `[{"line": 2, "column": 1, "message": "missing '='"}]`, where `message` is optional and matches part of the message |
+| `.tokens.json` | Its tokens, compared as JSON: one entry per token, `{"type": "NAME", "text": "a", "line": 1, "column": 1}`, with `"channel"` for tokens off the default channel, without EOF |
+| `.tree` | Its parse tree from the start rule: one node per line, indented two spaces per level, a rule by its name and a token as `TYPE 'text'` |
+| `.highlight` | Its highlighting, one token per line: `line:column type text` |
+| `.outline` | Its outline, one symbol per line, indented two spaces per level: `name kind line:column` |
+| `.completion.json` | What must and must not be offered at each caret marker `‸` |
+| `.navigation.json` | Where go to definition leads and which references are found at each caret marker |
+
+An example with a `.completion.json` or `.navigation.json` is half-typed: its caret markers are removed before parsing,
+and its syntax errors are checked only if it has an `.errors.json`. Warnings are never checked. Each test run empties
+`build/antlr4ide/actual/` and writes each example's actual errors (where it has any), tokens, parse tree, highlighting
+and outline there, under the same paths as the examples. To keep a result, copy it next to its example; completion and
+navigation expectations are written by hand. Nothing writes into `src/test/`. A pack without examples has no tests,
+and the build prints the number of examples of each pack.
 
 The plug-in runs the generator through its internal command line, which [docs/Generator.md](docs/Generator.md)
 describes. It is not a supported way to use the generator on its own.

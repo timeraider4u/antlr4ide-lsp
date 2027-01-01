@@ -1,6 +1,7 @@
 package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -57,7 +58,8 @@ class MainTest {
   }
 
   @Test
-  void generateWritesAMissingConfigFileAndTheExamplesFolder(@TempDir Path dir) throws IOException {
+  void generateWritesAMissingConfigFileButNothingInTheExamples(@TempDir Path dir)
+      throws IOException {
     Path grammar = Files.copy(TestGrammars.let().get(0), dir.resolve("Let.g4"));
     Path out = dir.resolve("out");
     Path examples = dir.resolve("examples");
@@ -76,12 +78,10 @@ class MainTest {
     assertEquals(0, run.status(), run.err());
     Path config = dir.resolve("Let.antlr4ide.json");
     assertTrue(run.out().startsWith("wrote " + config), run.out());
-    assertTrue(run.out().contains("wrote " + examples.resolve("valid/.gitkeep")), run.out());
+    assertFalse(Files.exists(examples), "the examples folder is the user's");
     assertTrue(
         run.out().contains("note: " + config + " holds the guesses; " + out + " holds"), run.out());
-    assertEquals(
-        "warning: " + examples + ": no test examples yet; add files to valid/ and invalid/",
-        run.err().strip());
+    assertEquals("", run.err().strip());
   }
 
   @Test
