@@ -3,6 +3,7 @@ package io.github.antlr4ide.lsp.gradle;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.file.ConfigurableFileCollection;
@@ -44,9 +45,14 @@ final class LanguageTasks {
   private final SourceSet main;
   private final SourceSet test;
   private final ConfigurableFileCollection serviceDirs;
+  private final BooleanSupplier vscode;
 
-  LanguageTasks(Project project) {
+  /**
+   * @param vscode whether the build file has a {@code vscode { }} block, known once it ran
+   */
+  LanguageTasks(Project project, BooleanSupplier vscode) {
     this.project = project;
+    this.vscode = vscode;
     var sourceSets = project.getExtensions().getByType(SourceSetContainer.class);
     this.main = sourceSets.getByName("main");
     this.test = sourceSets.getByName("test");
@@ -95,7 +101,8 @@ final class LanguageTasks {
 
   /**
    * {@code antlr4ideGenerate<Pack>}: the generator writes everything of the pack into {@code
-   * build/antlr4ide/<pack>/}, the guessed settings files too.
+   * build/antlr4ide/<pack>/}, the guessed settings files too, with a {@code vscode { }} block also
+   * {@code vscode-language-configuration.json}.
    */
   private void generate(Language language) {
     String name = language.getName();
@@ -137,6 +144,7 @@ final class LanguageTasks {
                       .files(project.fileTree(examples))
                       .withPathSensitivity(PathSensitivity.RELATIVE)
                       .withPropertyName("examples");
+                  task.getInputs().property("vscode", project.provider(vscode::getAsBoolean));
                   task.getInputs()
                       .property(
                           "packageName",
@@ -193,6 +201,9 @@ final class LanguageTasks {
     var args = new ArrayList<String>();
     args.addAll(List.of("generate", "--out", path(out), "--examples", examples));
     args.addAll(List.of("--settings", project.file(SETTINGS).getPath()));
+    if (vscode.getAsBoolean()) {
+      args.add("--vscode");
+    }
     for (File dir : ownSources) {
       args.addAll(List.of("--own-sources", dir.getPath()));
     }

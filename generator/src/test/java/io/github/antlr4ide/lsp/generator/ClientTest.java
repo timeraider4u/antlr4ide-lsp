@@ -29,7 +29,15 @@ class ClientTest {
 
   private static ClientRequest request(Path dir, List<Language> languages, String version) {
     return new ClientRequest(
-        "vscode", languages, dir.resolve("out"), dir.resolve("overrides"), "Let LSP", version);
+        "vscode",
+        languages,
+        dir.resolve("out"),
+        dir.resolve("settings"),
+        "Let LSP",
+        version,
+        null,
+        null,
+        null);
   }
 
   /** Writes a client for two packs, let and other; returns the report. */
@@ -47,16 +55,19 @@ class ClientTest {
         List.of(
             "wrote " + out.resolve("package.json"),
             "wrote " + out.resolve("language-configuration/let.json"),
-            "wrote " + out.resolve("language-configuration/other.json")),
+            "wrote " + out.resolve("language-configuration/other.json"),
+            "warning: antlr4ide.vscode sets no publisher, so the extension's publisher is"
+                + " undefined-publisher; set yours before you publish it"),
         report);
 
-    // Without an override file, the build writes none into the project.
-    assertFalse(Files.exists(dir.resolve("overrides")));
+    // The build writes nothing into the project.
+    assertFalse(Files.exists(dir.resolve("settings")));
 
     JsonObject packageJson = json(out.resolve("package.json"));
     assertEquals("let-lsp", packageJson.get("name").getAsString());
-    assertEquals("let-lsp", packageJson.get("publisher").getAsString());
+    assertEquals("undefined-publisher", packageJson.get("publisher").getAsString());
     assertEquals("let-lsp", packageJson.get("displayName").getAsString());
+    assertFalse(packageJson.has("icon"));
     assertEquals("1.2.0", packageJson.get("version").getAsString());
     assertEquals("./extension.js", packageJson.get("main").getAsString());
     assertFalse(packageJson.has("$schema"));
@@ -113,45 +124,80 @@ class ClientTest {
   }
 
   @Test
-  void theOverridesAreMergedAndKept(@TempDir Path dir) throws IOException {
+  void publisherDisplayNameAndIcon(@TempDir Path dir) throws IOException {
     Language let = letPack("let", "*.let");
-    Path overrides = Files.createDirectories(dir.resolve("overrides/language-configuration"));
-    String own =
-        """
-        {"$schema": "https://json.schemastore.org/package", "publisher": "me",
-         "antlr4ide": {"prefix": "letide"}, "categories": null,
-         "contributes": {"languages": [{"id": "let", "aliases": ["Let!"]}]}}
-        """;
-    Path override = Files.writeString(dir.resolve("overrides/package.override.json"), own);
-    Files.writeString(
-        overrides.resolve("let.override.json"), "{\"comments\": {\"lineComment\": \"#\"}}");
-
-    List<String> report = new Generator().client(request(dir, List.of(let), "1.0.0"));
-    assertFalse(report.contains("wrote " + override), report.toString());
-    assertEquals(own, Files.readString(override));
+    Path icon = Files.writeString(dir.resolve("logo.png"), "png");
+    var request =
+        new ClientRequest(
+            "vscode",
+            List.of(let),
+            dir.resolve("out"),
+            null,
+            "Let LSP",
+            "1.0.0",
+            "me",
+            "Let!",
+            icon);
+    List<String> report = new Generator().client(request);
+    assertTrue(report.contains("wrote " + dir.resolve("out/icon.png")), report.toString());
+    assertTrue(report.stream().noneMatch(line -> line.startsWith("warning: ")), report.toString());
 
     JsonObject packageJson = json(dir.resolve("out/package.json"));
     assertEquals("me", packageJson.get("publisher").getAsString());
-    assertFalse(packageJson.has("categories"));
-    // The override's prefix names the commands and settings too.
+    assertEquals("Let!", packageJson.get("displayName").getAsString());
+    assertEquals("icon.png", packageJson.get("icon").getAsString());
     assertEquals(
-        JsonParser.parseString("{\"prefix\": \"letide\", \"name\": \"let-lsp\"}"),
-        packageJson.get("antlr4ide"));
-    JsonObject contributes = packageJson.getAsJsonObject("contributes");
-    assertEquals(
-        "letide.showOutput",
-        contributes
-            .getAsJsonArray("commands")
-            .get(1)
-            .getAsJsonObject()
-            .get("command")
+        "Let!",
+        packageJson
+            .getAsJsonObject("contributes")
+            .getAsJsonObject("configuration")
+            .get("title")
             .getAsString());
-    JsonObject language = contributes.getAsJsonArray("languages").get(0).getAsJsonObject();
-    assertEquals(JsonParser.parseString("[\"Let!\"]"), language.get("aliases"));
-    assertEquals(JsonParser.parseString("[\".let\"]"), language.get("extensions"));
+    // The name stays the prefix of the commands and settings.
     assertEquals(
-        "#",
-        json(dir.resolve("out/language-configuration/let.json"))
+        JsonParser.parseString("{\"prefix\": \"let-lsp\", \"name\": \"let-lsp\"}"),
+        packageJson.get("antlr4ide"));
+    assertEquals("png", Files.readString(dir.resolve("out/icon.png")));
+  }
+
+  @Test
+  void anIconWithoutAnEnding(@TempDir Path dir) throws IOException {
+    Path icon = Files.writeString(dir.resolve("logo"), "png");
+    var request =
+        new ClientRequest(
+            "vscode",
+            List.of(letPack("let", "*.let")),
+            dir.resolve("out"),
+            null,
+            "x",
+            "1",
+            "me",
+            null,
+            icon);
+    new Generator().client(request);
+    assertEquals("icon", json(dir.resolve("out/package.json")).get("icon").getAsString());
+    assertEquals("png", Files.readString(dir.resolve("out/icon")));
+  }
+
+  @Test
+  void anOwnLanguageConfigurationReplacesTheGuess(@TempDir Path dir) throws IOException {
+    Language let = letPack("let", "*.let");
+    Language other = letPack("other", "*.other");
+    // Comments are allowed, as in VS Code; the file is copied as it is.
+    String own = "// mine\n{\"comments\": {\"lineComment\": \"#\"}}\n";
+    Path file =
+        Files.writeString(
+            Files.createDirectories(dir.resolve("settings/let"))
+                .resolve("vscode-language-configuration.json"),
+            own);
+
+    new Generator().client(request(dir, List.of(let, other), "1.0.0"));
+    assertEquals(own, Files.readString(dir.resolve("out/language-configuration/let.json")));
+    assertEquals(own, Files.readString(file));
+    // The other pack keeps its guess.
+    assertEquals(
+        "//",
+        json(dir.resolve("out/language-configuration/other.json"))
             .getAsJsonObject("comments")
             .get("lineComment")
             .getAsString());
@@ -169,32 +215,32 @@ class ClientTest {
   }
 
   @Test
-  void anOverrideWithoutAPrefixKeepsTheName(@TempDir Path dir) throws IOException {
+  void anUnreadableLanguageConfigurationFails(@TempDir Path dir) throws IOException {
     Language let = letPack("let", "*.let");
-    Path override =
-        Files.createDirectories(dir.resolve("overrides")).resolve("package.override.json");
-    var generator = new Generator();
-    for (String own :
-        List.of(
-            "{\"antlr4ide\": \"x\"}",
-            "{\"antlr4ide\": {\"prefix\": \"\"}}",
-            "{\"antlr4ide\": {\"prefix\": {}}}",
-            "{\"antlr4ide\": {}}")) {
-      Files.writeString(override, own);
-      generator.client(request(dir, List.of(let), "1.0.0"));
-      String packageJson = Files.readString(dir.resolve("out/package.json"));
-      assertTrue(packageJson.contains("\"let-lsp.java.home\""), own);
-    }
-  }
-
-  @Test
-  void anUnreadableOverrideFails(@TempDir Path dir) throws IOException {
-    Language let = letPack("let", "*.let");
-    // A folder where the language configuration's override file would be.
-    Files.createDirectories(dir.resolve("overrides/language-configuration/let.override.json"));
+    // A folder where the pack's own language configuration would be.
+    Files.createDirectories(dir.resolve("settings/let/vscode-language-configuration.json"));
     assertThrows(
         UncheckedIOException.class,
         () -> new Generator().client(request(dir, List.of(let), "1.0.0")));
+  }
+
+  @Test
+  void anIconThatCannotBeCopiedFails(@TempDir Path dir) throws IOException {
+    Path icon = Files.writeString(dir.resolve("logo.png"), "png");
+    // A folder, not empty, where the icon would go.
+    Files.createDirectories(dir.resolve("out/icon.png/x"));
+    var request =
+        new ClientRequest(
+            "vscode",
+            List.of(letPack("let", "*.let")),
+            dir.resolve("out"),
+            null,
+            "x",
+            "1",
+            "me",
+            null,
+            icon);
+    assertThrows(UncheckedIOException.class, () -> new Generator().client(request));
   }
 
   @Test
@@ -207,16 +253,18 @@ class ClientTest {
   @Test
   void problems(@TempDir Path dir) throws IOException {
     Language let = letPack("let", "*.let");
+    String file = "settings/let/vscode-language-configuration.json";
     Path broken = dir.resolve("broken");
-    Files.createDirectories(broken.resolve("overrides"));
-    Files.writeString(broken.resolve("overrides/package.override.json"), "[1]");
+    Files.createDirectories(broken.resolve(file).getParent());
+    Files.writeString(broken.resolve(file), "[1]");
     Path invalid = dir.resolve("invalid");
-    Files.createDirectories(invalid.resolve("overrides"));
-    Files.writeString(invalid.resolve("overrides/package.override.json"), "{\"a\": ");
+    Files.createDirectories(invalid.resolve(file).getParent());
+    Files.writeString(invalid.resolve(file), "{\"a\": ");
+    Path missing = dir.resolve("missing.png");
     var generator = new Generator();
     Map<ClientRequest, String> cases =
         Map.of(
-            new ClientRequest("emacs", List.of(let), dir, dir, "x", "1"),
+            new ClientRequest("emacs", List.of(let), dir, "x", "1"),
             "no client template for emacs; there is one for [vscode]",
             request(dir, List.of(), "1"),
             "no languages given",
@@ -226,7 +274,9 @@ class ClientTest {
                 dir, List.of(new Language("x", List.of(dir.resolve("X.g4")), List.of("*.x"))), "1"),
             dir.resolve("X.g4") + ": no such grammar file",
             request(broken, List.of(let), "1"),
-            broken.resolve("overrides/package.override.json") + ": not a JSON object");
+            broken.resolve(file) + ": not a JSON object",
+            new ClientRequest("vscode", List.of(let), dir, null, "x", "1", null, null, missing),
+            "antlr4ide.vscode.icon: " + missing + ": no such file");
     cases.forEach((request, message) -> {
       var e = assertThrows(GeneratorException.class, () -> generator.client(request));
       assertEquals(List.of(message), e.problems());
@@ -235,8 +285,7 @@ class ClientTest {
         assertThrows(
             GeneratorException.class, () -> generator.client(request(invalid, List.of(let), "1")));
     assertTrue(
-        e.problems().get(0).startsWith(invalid.resolve("overrides/package.override.json") + ": "),
-        e.problems().toString());
+        e.problems().get(0).startsWith(invalid.resolve(file) + ": "), e.problems().toString());
   }
 
   @Test

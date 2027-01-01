@@ -17,9 +17,12 @@ import java.util.Set;
  * @param examples {@code --examples}, or {@code null}
  * @param ownSources every {@code --own-sources}
  * @param settings {@code --settings}, or {@code null}
- * @param overrides {@code --overrides}, or {@code null}
+ * @param vscode {@code --vscode}
  * @param name {@code --name}, or {@code null}
  * @param version {@code --version}, or {@code null}
+ * @param publisher {@code --publisher}, or {@code null}
+ * @param displayName {@code --display-name}, or {@code null}
+ * @param icon {@code --icon}, or {@code null}
  */
 record CommandLine(
     String command,
@@ -30,9 +33,12 @@ record CommandLine(
     Path examples,
     List<Path> ownSources,
     Path settings,
-    Path overrides,
+    boolean vscode,
     String name,
-    String version) {
+    String version,
+    String publisher,
+    String displayName,
+    Path icon) {
 
   static final String USAGE =
       """
@@ -44,8 +50,7 @@ record CommandLine(
 
       Commands:
         generate   Write one language's pack.
-        client     Write an editor client's files for one or more languages. The project's
-                   override files are merged in.
+        client     Write an editor client's files for one or more languages.
 
       A language is its entry in the build file:
         --language <id> [--file-pattern <pattern>]... [--start-rule <rule>]
@@ -56,19 +61,25 @@ record CommandLine(
         --out <dir>          the folder to write to (required). generate: main/java,
                              main/resources, test/java, and the guessed highlighting.json
                              and navigation.json.
-                             client: package.json and language-configuration/.
+                             client: package.json, language-configuration/ and the icon.
         --package <name>     generate: the Java package (default: the one in the grammar's
                              @header).
         --examples <dir>     generate: the pack's folder of test examples, which the test
                              class names.
         --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
                              <Name>PackTest.java replaces the generated one. May be repeated.
-        --settings <dir>     generate: the folder whose <id>/highlighting.json and
-                             <id>/navigation.json replace the guesses.
-        --overrides <dir>    client: the folder of the override files (required).
+        --settings <dir>     the folder whose <id>/highlighting.json, <id>/navigation.json
+                             and <id>/vscode-language-configuration.json replace the
+                             guesses.
+        --vscode             generate: write the guessed vscode-language-configuration.json
+                             too.
         --name <name>        client: the extension's name, also the prefix of its commands
-                             and settings unless the override file sets one (required).
+                             and settings (required).
         --version <version>  client: the extension's version (required).
+        --publisher <name>   client: the extension's publisher (default: a placeholder, with
+                             a warning).
+        --display-name <n>   client: the extension's display name (default: its name).
+        --icon <file>        client: the extension's icon.
       """;
 
   private static final Set<String> COMMANDS = Set.of("generate", "client");
@@ -116,17 +127,18 @@ record CommandLine(
       throw new IllegalArgumentException(command + " needs --out");
     }
     if (command.equals("client")) {
-      required(overrides != null, "--overrides");
       required(name != null, "--name");
       required(version != null, "--version");
     }
     only("generate", packageName != null, "--package");
     only("generate", examples != null, "--examples");
     only("generate", !ownSources.isEmpty(), "--own-sources");
-    only("generate", settings != null, "--settings");
-    only("client", overrides != null, "--overrides");
+    only("generate", vscode, "--vscode");
     only("client", name != null, "--name");
     only("client", version != null, "--version");
+    only("client", publisher != null, "--publisher");
+    only("client", displayName != null, "--display-name");
+    only("client", icon != null, "--icon");
   }
 
   private void required(boolean given, String option) {
@@ -152,9 +164,12 @@ record CommandLine(
     private Path out;
     private Path examples;
     private Path settings;
-    private Path overrides;
+    private boolean vscode;
     private String name;
     private String version;
+    private String publisher;
+    private String displayName;
+    private Path icon;
 
     Parser(String[] args, int first) {
       this.args = args;
@@ -170,9 +185,12 @@ record CommandLine(
           case "--examples" -> examples = Path.of(value(arg));
           case "--own-sources" -> ownSources.add(Path.of(value(arg)));
           case "--settings" -> settings = Path.of(value(arg));
-          case "--overrides" -> overrides = Path.of(value(arg));
+          case "--vscode" -> vscode = true;
           case "--name" -> name = value(arg);
           case "--version" -> version = value(arg);
+          case "--publisher" -> publisher = value(arg);
+          case "--display-name" -> displayName = value(arg);
+          case "--icon" -> icon = Path.of(value(arg));
           case "--language" -> {
             endLanguage();
             language = new LanguageArgs(value(arg));
@@ -193,9 +211,12 @@ record CommandLine(
           examples,
           List.copyOf(ownSources),
           settings,
-          overrides,
+          vscode,
           name,
-          version);
+          version,
+          publisher,
+          displayName,
+          icon);
     }
 
     private void endLanguage() {

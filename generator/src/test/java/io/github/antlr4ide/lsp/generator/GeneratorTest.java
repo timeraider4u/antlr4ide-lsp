@@ -25,7 +25,7 @@ class GeneratorTest {
   private static final String LET_PACKAGE = "com.example.let";
 
   private static GenerateRequest request(Language language, Path out, Path settings) {
-    return new GenerateRequest(language, LET_PACKAGE, out, null, List.of(), settings);
+    return new GenerateRequest(language, LET_PACKAGE, out, null, List.of(), settings, false);
   }
 
   private static LanguagePack generateLet(Path dir) throws Exception {
@@ -208,7 +208,8 @@ class GeneratorTest {
                 out,
                 null,
                 List.of(),
-                settings));
+                settings,
+                false));
     LanguagePack pack =
         Compiled.pack(grammars, "com.example.x", out.resolve("main/java"), "ExtraPack");
     // ID is 1 and WS 2 in the lexer; the parser gives EXTRA the next type.

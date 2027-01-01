@@ -32,7 +32,8 @@ class GuessedDefinitionsTest {
                 dir.resolve("out"),
                 null,
                 List.of(),
-                dir.resolve("settings")));
+                dir.resolve("settings"),
+                false));
   }
 
   @Test

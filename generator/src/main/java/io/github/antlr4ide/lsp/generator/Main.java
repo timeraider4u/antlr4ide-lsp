@@ -59,12 +59,16 @@ public final class Main {
             line.out(),
             line.examples(),
             line.ownSources(),
-            line.settings());
+            line.settings(),
+            line.vscode());
     Generator.GenerateResult result = new Generator().generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
     out.println("wrote " + result.baseClass());
     out.println("wrote " + result.highlighting());
     out.println("wrote " + result.navigation());
+    if (result.vscode() != null) {
+      out.println("wrote " + result.vscode());
+    }
     result.packFiles().forEach(file -> out.println("wrote " + file));
     result.notes().forEach(note -> out.println("note: " + note));
   }
@@ -75,9 +79,12 @@ public final class Main {
             line.editor(),
             line.languages(),
             line.out().toAbsolutePath(),
-            line.overrides().toAbsolutePath(),
+            line.settings() != null ? line.settings().toAbsolutePath() : null,
             line.name(),
-            line.version());
+            line.version(),
+            line.publisher(),
+            line.displayName(),
+            line.icon() != null ? line.icon().toAbsolutePath() : null);
     new Generator().client(request).forEach(out::println);
   }
 }

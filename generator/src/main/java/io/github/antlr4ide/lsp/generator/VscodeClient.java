@@ -7,29 +7,32 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
-import com.google.gson.JsonPrimitive;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
  * Writes the generated files of a VS Code extension for one or more packs, into a folder that every
- * build replaces: {@code package.json} with one language per pack and a language configuration per
- * pack. The project's own {@code package.override.json} and {@code
- * language-configuration/<id>.override.json} are merged into them (decision 22); without a {@code
- * package.override.json}, the publisher and display name are the extension's name. The extension's
- * code is the generic {@code extension.js} of {@code antlr4ide-lsp-vscode-client}, which reads its
- * prefix, name and languages from this {@code package.json} (decision 24).
+ * build replaces: {@code package.json} with one language per pack, a language configuration per
+ * pack and the icon. A pack's own {@code vscode-language-configuration.json} in its settings folder
+ * replaces its guessed language configuration completely; nothing is merged. Without a publisher,
+ * the extension has a placeholder and the report a warning. The extension's code is the generic
+ * {@code extension.js} of {@code antlr4ide-lsp-vscode-client}, which reads its prefix, name and
+ * languages from this {@code package.json} (decision 24).
  */
 final class VscodeClient {
 
-  static final String PACKAGE_OVERRIDE = "package.override.json";
+  /** A pack's language configuration for VS Code, guessed or its own. */
+  static final String LANGUAGE_CONFIGURATION = "vscode-language-configuration.json";
+
+  /** The publisher of an extension whose build file sets none. */
+  static final String PLACEHOLDER_PUBLISHER = "undefined-publisher";
 
   private static final Gson GSON =
       new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -68,21 +71,26 @@ final class VscodeClient {
   }
 
   private List<String> write() {
-    String name = packageName(request.name());
-    Path overrideFile = request.overrides().resolve(PACKAGE_OVERRIDE);
-    JsonObject override =
-        Files.exists(overrideFile) ? readObject(overrideFile) : defaultOverride(name);
-    write(
-        request.out().resolve("package.json"),
-        JsonMerge.merge(
-            packageJson(name, prefix(override, name)), override, JsonMerge.PACKAGE_JSON_KEYS));
+    String icon = iconName();
+    write(request.out().resolve("package.json"), packageJson(packageName(request.name()), icon));
     for (Pack pack : packs) {
-      String file = "language-configuration/" + pack.id();
-      Path own = request.overrides().resolve(file + ".override.json");
-      JsonObject generated = languageConfiguration(pack.hints());
-      write(
-          request.out().resolve(file + ".json"),
-          Files.exists(own) ? JsonMerge.merge(generated, readObject(own), Map.of()) : generated);
+      Path target = request.out().resolve("language-configuration/" + pack.id() + ".json");
+      Path own = ownLanguageConfiguration(pack.id());
+      if (own != null) {
+        readObject(own);
+        copy(own, target);
+      } else {
+        write(target, languageConfiguration(pack.hints()));
+      }
+    }
+    if (icon != null) {
+      copy(request.icon(), request.out().resolve(icon));
+    }
+    if (request.publisher() == null) {
+      report.add(
+          "warning: antlr4ide.vscode sets no publisher, so the extension's publisher is "
+              + PLACEHOLDER_PUBLISHER
+              + "; set yours before you publish it");
     }
     if (request.version().endsWith(SNAPSHOT)) {
       report.add(
@@ -95,22 +103,29 @@ final class VscodeClient {
     return List.copyOf(report);
   }
 
-  /** The prefix of the commands and settings: the override's, or else the name. */
-  private static String prefix(JsonObject override, String name) {
-    if (override.get("antlr4ide") instanceof JsonObject own
-        && own.get("prefix") instanceof JsonPrimitive prefix
-        && !prefix.getAsString().isEmpty()) {
-      return prefix.getAsString();
+  /** The pack's own language configuration, or {@code null} if it has none. */
+  private Path ownLanguageConfiguration(String id) {
+    if (request.settings() == null) {
+      return null;
     }
-    return name;
+    Path own = request.settings().resolve(id).resolve(LANGUAGE_CONFIGURATION);
+    return Files.exists(own) ? own : null;
   }
 
-  /** What the build file cannot say yet, while the project has no override file. */
-  private static JsonObject defaultOverride(String name) {
-    var json = new JsonObject();
-    json.addProperty("publisher", name);
-    json.addProperty("displayName", name);
-    return json;
+  /**
+   * The icon's name in the extension, {@code icon} with the file's ending; {@code null} if none.
+   */
+  private String iconName() {
+    Path icon = request.icon();
+    if (icon == null) {
+      return null;
+    }
+    if (!Files.isRegularFile(icon)) {
+      throw new GeneratorException("antlr4ide.vscode.icon: " + icon + ": no such file");
+    }
+    String file = icon.getFileName().toString();
+    int dot = file.lastIndexOf('.');
+    return dot > 0 ? "icon" + file.substring(dot) : "icon";
   }
 
   /** npm and VS Code want a lower-case name of letters, digits and dashes. */
@@ -127,23 +142,30 @@ final class VscodeClient {
         : version;
   }
 
-  private JsonObject packageJson(String name, String prefix) {
+  private JsonObject packageJson(String name, String icon) {
     var json = new JsonObject();
     json.addProperty("name", name);
-    json.addProperty("displayName", name);
+    json.addProperty(
+        "publisher", request.publisher() != null ? request.publisher() : PLACEHOLDER_PUBLISHER);
+    String displayName = request.displayName() != null ? request.displayName() : name;
+    json.addProperty("displayName", displayName);
     json.addProperty(
         "description",
         "Editor support for " + String.join(", ", packs.stream().map(Pack::name).toList()));
     json.addProperty("version", version());
+    if (icon != null) {
+      json.addProperty("icon", icon);
+    }
     var engines = new JsonObject();
     engines.addProperty("vscode", Templates.versions().getProperty("npm.engine/vscode"));
     json.add("engines", engines);
     json.add("categories", strings(List.of("Programming Languages")));
     json.add("activationEvents", strings(packs.stream().map(p -> "onLanguage:" + p.id()).toList()));
     json.addProperty("main", "./extension.js");
-    json.add("contributes", contributes(prefix, name));
+    // The name is the prefix of the commands and settings too.
+    json.add("contributes", contributes(name, displayName));
     var antlr4ide = new JsonObject();
-    antlr4ide.addProperty("prefix", prefix);
+    antlr4ide.addProperty("prefix", name);
     antlr4ide.addProperty("name", name);
     json.add("antlr4ide", antlr4ide);
     return json;
@@ -267,14 +289,29 @@ final class VscodeClient {
     return json;
   }
 
+  /** The JSON as the generated files have it. */
+  static String json(JsonObject json) {
+    return GSON.toJson(json) + "\n";
+  }
+
   private void write(Path file, JsonObject json) {
     try {
       Files.createDirectories(file.toAbsolutePath().getParent());
-      Files.writeString(file, GSON.toJson(json) + "\n");
+      Files.writeString(file, json(json));
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
     report.add("wrote " + file);
+  }
+
+  private void copy(Path from, Path to) {
+    try {
+      Files.createDirectories(to.toAbsolutePath().getParent());
+      Files.copy(from, to, StandardCopyOption.REPLACE_EXISTING);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    report.add("wrote " + to);
   }
 
   private static JsonObject readObject(Path file) {

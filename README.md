@@ -152,14 +152,25 @@ flowchart LR
     parser --> base --> pack --> server
 ```
 
-With `antlr4ide { clients = listOf("vscode") }` in the build file, `assemble` also puts a VS Code extension together
-in `build/antlr4ide/vscode/extension/`: a generated `package.json` with one language per pack, a language
-configuration per pack, the server jar in `server/`, and the generic `extension.js` of `vscode-client`, which reads
-its commands, settings and languages from that `package.json`. Your own values go into
-`src/main/antlr4ide/vscode/package.override.json`, which is merged into the generated file on every build and wins;
-without it, the publisher and the display name are the project's name. Languages are matched by `id` and commands by
-`command`; any other list is replaced, and `null` removes a key. `language-configuration/<id>.override.json` in the
-same folder works the same way for a pack's language configuration.
+With a `vscode { }` block in the build file, even an empty one, `assemble` also puts a VS Code extension together in
+`build/antlr4ide/vscode/extension/`: a generated `package.json` with one language per pack, a language configuration
+per pack, the server jar in `server/`, and the generic `extension.js` of `vscode-client`, which reads its commands,
+settings and languages from that `package.json`. Its settings are all optional:
+
+```kotlin
+antlr4ide {
+    vscode {
+        publisher = "my-publisher"   // without it, the placeholder undefined-publisher and a warning
+        displayName = "Calc"         // the project's name by default
+        icon = file("icon.png")
+    }
+}
+```
+
+The language configuration holds comment markers, brackets and auto-closing pairs, in VS Code's own format. Every
+build writes its guess to `build/antlr4ide/<id>/vscode-language-configuration.json`; a file of the same name in
+`src/main/antlr4ide/<id>/` replaces it completely. Menus, commands and other features of your own go into a separate,
+handwritten extension that names this one in `extensionDependencies`; it needs the real publisher.
 
 `assemble` then packages that folder as `build/distributions/<project>-<version>.vsix` with
 [vsce](https://github.com/microsoft/vscode-vsce), ready for `code --install-extension`. No Node needs to be

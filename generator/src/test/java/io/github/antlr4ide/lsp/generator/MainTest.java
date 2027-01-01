@@ -69,6 +69,28 @@ class MainTest {
   }
 
   @Test
+  void generateWithVscode(@TempDir Path dir) throws IOException {
+    Path out = dir.resolve("out");
+    Run run =
+        run(
+            "generate",
+            "--package",
+            "p",
+            "--out",
+            out.toString(),
+            "--vscode",
+            "--language",
+            "let",
+            "--file-pattern",
+            "*.let",
+            let(dir));
+    assertEquals(0, run.status(), run.err());
+    Path configuration = out.resolve("vscode-language-configuration.json");
+    assertTrue(run.out().contains("wrote " + configuration + "\n"), run.out());
+    assertTrue(Files.readString(configuration).contains("\"lineComment\": \"//\""));
+  }
+
+  @Test
   void generateWritesNothingNextToTheGrammarOrInTheExamples(@TempDir Path dir) throws IOException {
     Path grammar = Files.copy(TestGrammars.let().get(0), dir.resolve("Let.g4"));
     Path out = dir.resolve("out");
@@ -171,19 +193,26 @@ class MainTest {
   @Test
   void client(@TempDir Path dir) throws IOException {
     Path out = dir.resolve("out");
-    Path overrides = dir.resolve("overrides");
+    Path settings = dir.resolve("settings");
+    Path icon = Files.writeString(dir.resolve("logo.png"), "png");
     Run run =
         run(
             "client",
             "vscode",
             "--out",
             out.toString(),
-            "--overrides",
-            overrides.toString(),
+            "--settings",
+            settings.toString(),
             "--name",
             "lets",
             "--version",
             "1.0.0",
+            "--publisher",
+            "me",
+            "--display-name",
+            "Lets",
+            "--icon",
+            icon.toString(),
             "--language",
             "let",
             "--file-pattern",
@@ -196,8 +225,13 @@ class MainTest {
             let(dir.resolve("other")));
     assertEquals(0, run.status(), run.err());
     assertTrue(run.out().startsWith("wrote " + out.resolve("package.json") + "\n"), run.out());
-    assertFalse(Files.exists(overrides));
-    assertTrue(Files.readString(out.resolve("package.json")).contains("\"lets.java.home\""));
+    assertFalse(Files.exists(settings));
+    assertFalse(run.out().contains("warning: "), run.out());
+    String packageJson = Files.readString(out.resolve("package.json"));
+    assertTrue(packageJson.contains("\"lets.java.home\""), packageJson);
+    assertTrue(packageJson.contains("\"publisher\": \"me\""), packageJson);
+    assertTrue(packageJson.contains("\"displayName\": \"Lets\""), packageJson);
+    assertEquals("png", Files.readString(out.resolve("icon.png")));
   }
 
   @Test
@@ -210,8 +244,6 @@ class MainTest {
             "vscode",
             "--out",
             blocked.resolve("out").toString(),
-            "--overrides",
-            dir.resolve("overrides").toString(),
             "--name",
             "x",
             "--version",
@@ -248,20 +280,22 @@ class MainTest {
         "generate --out o --language x         | --language x: no grammar files given",
         "generate --out o --language x x.g4 --language y y.g4 | generate takes one --language",
         "generate --language x x.g4            | generate needs --out",
-        "generate --out o --overrides d --language x x.g4 | --overrides only applies to client",
+        "generate --out o --overrides d --language x x.g4 | unknown option --overrides",
+        "generate --out o --publisher p --language x x.g4 | --publisher only applies to client",
+        "generate --out o --display-name n --language x x.g4 | --display-name only applies to client",
+        "generate --out o --icon i --language x x.g4      | --icon only applies to client",
         "generate --out o --version 1 --language x x.g4   | --version only applies to client",
         "generate --out o --name n --language x x.g4      | --name only applies to client",
         "generate --out o --dir d x.g4         | unknown option --dir",
         "client vscode --language x x.g4       | client needs --out",
-        "client vscode --out o --name n --version 1 --language x x.g4      | client needs --overrides",
-        "client vscode --out o --overrides d --version 1 --language x x.g4 | client needs --name",
-        "client vscode --out o --overrides d --name n --language x x.g4    | client needs --version",
+        "client vscode --out o --version 1 --language x x.g4 | client needs --name",
+        "client vscode --out o --name n --language x x.g4    | client needs --version",
         "generate --out o --force x.g4         | unknown option --force",
         "generate --out o --config c x.g4      | unknown option --config",
-        "client vscode --out o --overrides d --name n --version 1 --package p --language x x.g4  | --package only applies to generate",
-        "client vscode --out o --overrides d --name n --version 1 --examples e --language x x.g4 | --examples only applies to generate",
-        "client vscode --out o --overrides d --name n --version 1 --own-sources s --language x x.g4 | --own-sources only applies to generate",
-        "client vscode --out o --overrides d --name n --version 1 --settings s --language x x.g4 | --settings only applies to generate",
+        "client vscode --out o --name n --version 1 --package p --language x x.g4  | --package only applies to generate",
+        "client vscode --out o --name n --version 1 --examples e --language x x.g4 | --examples only applies to generate",
+        "client vscode --out o --name n --version 1 --own-sources s --language x x.g4 | --own-sources only applies to generate",
+        "client vscode --out o --name n --version 1 --vscode --language x x.g4 | --vscode only applies to generate",
         "client --out o vscode x.g4            | client needs an editor, such as: client vscode",
         "client vscode                         | no --language given",
         "client                                | client needs an editor, such as: client vscode",

@@ -1,8 +1,8 @@
 package io.github.antlr4ide.lsp.gradle;
 
-import java.util.List;
+import org.gradle.api.Action;
 import org.gradle.api.NamedDomainObjectContainer;
-import org.gradle.api.provider.ListProperty;
+import org.gradle.api.tasks.Nested;
 
 /**
  * The plug-in's settings, {@code antlr4ide { ... }} in the build file.
@@ -10,9 +10,9 @@ import org.gradle.api.provider.ListProperty;
  * <pre>
  * antlr4ide {
  *     languages {
- *         "calc" { grammar = "calc/Calc.g4"; filePatterns = listOf("*.calc") }
+ *         register("calc") { grammar = "calc/Calc.g4"; filePatterns = listOf("*.calc") }
  *     }
- *     clients = listOf("vscode")
+ *     vscode { }
  * }
  * </pre>
  */
@@ -21,15 +21,26 @@ public abstract class Antlr4ideLspExtension {
   /** The extension's name in the build file. */
   public static final String NAME = "antlr4ide";
 
-  /** The editor clients there are. */
-  public static final List<String> CLIENTS = List.of("vscode");
+  private boolean vscode;
 
   /** The languages of the build, one pack each. */
   public abstract NamedDomainObjectContainer<Language> getLanguages();
 
+  /** The VS Code extension's settings. */
+  @Nested
+  public abstract VscodeSettings getVscode();
+
   /**
-   * The editor clients to build, such as {@code vscode}: each is generated into {@code build/} on
-   * every build. None by default.
+   * A {@code vscode { }} block, even an empty one, makes the build create a VS Code extension, in
+   * {@code build/} on every build.
    */
-  public abstract ListProperty<String> getClients();
+  public void vscode(Action<? super VscodeSettings> action) {
+    vscode = true;
+    action.execute(getVscode());
+  }
+
+  /** Whether the build file has a {@code vscode { }} block. */
+  boolean hasVscode() {
+    return vscode;
+  }
 }
