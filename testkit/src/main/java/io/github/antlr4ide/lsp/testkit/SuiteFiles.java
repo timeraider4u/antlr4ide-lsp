@@ -3,38 +3,42 @@ package io.github.antlr4ide.lsp.testkit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.PathMatcher;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.opentest4j.AssertionFailedError;
 
-/** Files in the suites: examples, the expectation files next to them, and golden files. */
+/** Files of the examples: finding them, the expected files next to them, and actual results. */
 final class SuiteFiles {
-
-  private static final List<String> EXPECTATION_SUFFIXES =
-      List.of(
-          ExpectedError.SUFFIX,
-          Expectations.HIGHLIGHT_SUFFIX,
-          Expectations.OUTLINE_SUFFIX,
-          Expectations.COMPLETION_SUFFIX,
-          Expectations.NAVIGATION_SUFFIX);
 
   private SuiteFiles() {}
 
-  /** The examples in a folder, sorted: every file that is not an expectation file. */
-  static Stream<Path> examples(Path dir) {
-    return list(dir).filter(Files::isRegularFile).filter(SuiteFiles::isExample);
+  /**
+   * Every file below a folder whose name matches one of the patterns, at any depth, sorted. A
+   * missing folder has none.
+   */
+  static List<Path> examples(Path root, List<String> filePatterns) throws IOException {
+    if (!Files.isDirectory(root)) {
+      return List.of();
+    }
+    var fs = FileSystems.getDefault();
+    List<PathMatcher> matchers =
+        filePatterns.stream().map(p -> fs.getPathMatcher("glob:" + p)).toList();
+    try (Stream<Path> files = Files.walk(root)) {
+      return files
+          .filter(Files::isRegularFile)
+          .filter(p -> matchers.stream().anyMatch(m -> m.matches(p.getFileName())))
+          .sorted()
+          .toList();
+    }
   }
 
-  static boolean isExample(Path p) {
-    String name = p.getFileName().toString();
-    // Dot-files such as .gitkeep only keep a folder in git.
-    return !name.startsWith(".") && EXPECTATION_SUFFIXES.stream().noneMatch(name::endsWith);
-  }
-
-  /** The file next to an example that holds one of its expectations. */
+  /** The file next to an example, or next to its actual results, with an ending added. */
   static Path sibling(Path path, String suffix) {
     return path.resolveSibling(path.getFileName() + suffix);
   }
@@ -52,19 +56,35 @@ final class SuiteFiles {
     return Files.readString(path, StandardCharsets.UTF_8);
   }
 
-  /**
-   * Compares output with a golden file, or writes the file from it in update mode.
-   *
-   * @param update whether to write the file instead of comparing
-   */
-  static void golden(Path expectedFile, List<String> actual, boolean update) throws IOException {
-    if (update) {
-      Files.writeString(
-          expectedFile,
-          actual.stream().map(l -> l + "\n").collect(Collectors.joining()),
-          StandardCharsets.UTF_8);
+  /** Writes a file, with the folders it needs. */
+  static void write(Path path, String text) throws IOException {
+    Files.createDirectories(path.toAbsolutePath().getParent());
+    Files.writeString(path, text, StandardCharsets.UTF_8);
+  }
+
+  /** Lines as a file's text: each line ends in {@code \n}. */
+  static String text(List<String> lines) {
+    return lines.stream().map(l -> l + "\n").collect(Collectors.joining());
+  }
+
+  /** Deletes a folder with everything in it, if it exists. */
+  static void deleteTree(Path dir) throws IOException {
+    if (!Files.exists(dir)) {
       return;
     }
+    try (Stream<Path> paths = Files.walk(dir)) {
+      for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) {
+        Files.delete(p);
+      }
+    }
+  }
+
+  /**
+   * Compares output with an expected file line by line; trailing empty lines do not count.
+   *
+   * @param actualFile where the actual result was written, for the message
+   */
+  static void compare(Path expectedFile, List<String> actual, Path actualFile) throws IOException {
     List<String> expected = Files.readAllLines(expectedFile, StandardCharsets.UTF_8);
     while (!expected.isEmpty() && expected.getLast().isEmpty()) {
       expected = expected.subList(0, expected.size() - 1);
@@ -72,16 +92,17 @@ final class SuiteFiles {
     if (!expected.equals(actual)) {
       String e = String.join("\n", expected);
       String a = String.join("\n", actual);
-      throw new AssertionFailedError(
-          expectedFile
-              + " does not match. Run with -D"
-              + PackTestSuite.UPDATE_PROPERTY
-              + "=true to update it if the change is intended.\nexpected:\n"
-              + e
-              + "\nbut was:\n"
-              + a,
-          e,
-          a);
+      throw new AssertionFailedError(mismatch(expectedFile, actualFile, e, a), e, a);
     }
+  }
+
+  static String mismatch(Path expectedFile, Path actualFile, String expected, String actual) {
+    return expectedFile
+        + " does not match; the actual result is in "
+        + actualFile
+        + "\nexpected:\n"
+        + expected
+        + "\nbut was:\n"
+        + actual;
   }
 }

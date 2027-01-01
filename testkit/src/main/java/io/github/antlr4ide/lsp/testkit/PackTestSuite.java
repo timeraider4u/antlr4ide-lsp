@@ -1,20 +1,17 @@
 package io.github.antlr4ide.lsp.testkit;
 
 import io.github.antlr4ide.lsp.pack.LanguagePack;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicNode;
-import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
-import org.opentest4j.AssertionFailedError;
 
 /**
- * Runs a pack's test suites. Extend it once per pack:
+ * Runs a pack's test examples. Extend it once per pack:
  *
  * <pre>
  * class DotconfigPackTest extends PackTestSuite {
@@ -25,53 +22,38 @@ import org.opentest4j.AssertionFailedError;
  * }
  * </pre>
  *
- * <p>The examples live in {@code src/test/antlr4ide/<pack id>/}, one example file per test, in four
- * folders. Any other folder there is a group that holds the four folders again, such as {@code
- * half-typed/invalid/}:
+ * <p>Any file below {@code src/test/antlr4ide/<pack id>/} whose name matches one of the pack's
+ * {@link LanguagePack#filePatterns() file patterns} is an example. Folders only sort, at any depth.
+ * A file named like an example plus one of these endings says what is checked; other files are
+ * ignored:
  *
  * <ul>
- *   <li>{@code valid/}: must parse without errors.
- *   <li>{@code invalid/}: must produce errors. If {@code foo.config.errors.json} lies next to the
- *       file, the errors must match it in order (see {@link ExpectedError}).
- *   <li>Next to any example, {@code foo.config.highlight} and {@code foo.config.outline} hold the
- *       expected highlighting and outline (see {@link Expectations}). Run the tests with {@code
- *       -Dantlr4ide.updateExpected=true} to write them from the current output: this rewrites those
- *       that exist and creates them for every file in {@code valid/}. Review the diff before
- *       committing.
- *   <li>{@code completion/}: examples with caret markers ({@code ‸} unless {@link #caretMarker()}
- *       says otherwise), each with a {@code foo.config.completion.json} that says what must and
- *       must not be offered at each marker (see {@link CompletionExpectation}). These files may
- *       contain errors; half-typed text usually does.
- *   <li>{@code navigation/}: examples with caret markers, each with a {@code
- *       foo.g4.navigation.json} that says where go to definition must lead and which references
- *       must be found (see {@link NavigationExpectation}).
+ *   <li>none: the example parses without syntax errors.
+ *   <li>{@code .errors.json}: it has exactly these syntax errors (see {@link ExpectedError}).
+ *   <li>{@code .tokens.json} and {@code .tree}: its tokens and its parse tree (see {@link
+ *       ParseView}).
+ *   <li>{@code .highlight} and {@code .outline}: its highlighting and outline (see {@link
+ *       Expectations}).
+ *   <li>{@code .completion.json}: what must and must not be offered at each caret marker ({@code ‸}
+ *       unless {@link #caretMarker()} says otherwise; see {@link CompletionExpectation}).
+ *   <li>{@code .navigation.json}: where go to definition leads and which references are found at
+ *       each marker (see {@link NavigationExpectation}).
  * </ul>
  *
- * <p>Every check runs at two levels: the core functions directly, and through the server, which is
- * what an editor receives.
+ * <p>With a {@code .completion.json} or {@code .navigation.json}, the example is half-typed: its
+ * caret markers are removed before parsing, and its syntax errors are checked only if it has an
+ * {@code .errors.json}. Warnings are never checked. Each example runs through the server, as an
+ * editor gets it; the tokens and the tree come from the pack's lexer and parser.
  *
- * <p>Gradle does not pass system properties to tests, and does not know the suites are inputs. Add
- * this to the pack's build file:
- *
- * <pre>
- * tasks.test {
- *     inputs.files(fileTree("src/test/antlr4ide")).withPathSensitivity(PathSensitivity.RELATIVE)
- *     val update = providers.systemProperty("antlr4ide.updateExpected")
- *     if (update.isPresent) {
- *         systemProperty("antlr4ide.updateExpected", update.get())
- *         outputs.upToDateWhen { false }
- *     }
- * }
- * </pre>
+ * <p>Each run empties {@code build/antlr4ide/actual/<pack id>/} and writes each example's actual
+ * errors (where it has any), tokens, parse tree, highlighting and outline there, under the same
+ * paths as the examples. Copy what you want to keep next to the example; nothing writes into {@code
+ * src/test/}. The run prints the number of examples; a pack without examples has no tests.
  */
 public abstract class PackTestSuite {
 
-  /** The system property that turns on writing the golden files. */
-  public static final String UPDATE_PROPERTY = "antlr4ide.updateExpected";
-
-  /** The folders of examples, in a pack's folder or in a group of it. */
-  public static final List<String> FOLDERS =
-      List.of("valid", "invalid", "completion", "navigation");
+  /** The system property that names the folder of actual results. */
+  public static final String ACTUAL_PROPERTY = "antlr4ide.actualDir";
 
   /** The pack under test. */
   protected abstract LanguagePack pack();
@@ -84,138 +66,70 @@ public abstract class PackTestSuite {
     return Path.of("src", "test", "antlr4ide", pack().id());
   }
 
-  /** How long the server level waits for an answer. */
+  /**
+   * The folder of actual results of all packs: the system property {@value #ACTUAL_PROPERTY}, or
+   * else {@code build/antlr4ide/actual}. The pack's results go into its sub-folder named after its
+   * id.
+   */
+  protected Path actualRoot() {
+    String dir = System.getProperty(ACTUAL_PROPERTY);
+    return dir == null ? Path.of("build", "antlr4ide", "actual") : Path.of(dir);
+  }
+
+  /** How long the server waits for an answer. */
   protected long timeoutSeconds() {
     return 10;
   }
 
-  /** The caret marker in completion examples. Choose one the language never uses. */
+  /** The caret marker in half-typed examples. Choose one the language never uses. */
   protected String caretMarker() {
     return "‸";
   }
 
-  /** Whether to write golden files instead of comparing them. */
-  protected boolean updateExpected() {
-    return Boolean.parseBoolean(System.getProperty(UPDATE_PROPERTY));
-  }
-
   @TestFactory
-  Stream<DynamicNode> parser() {
-    return suites(new DirectLevel(pack()));
-  }
-
-  @TestFactory
-  Stream<DynamicNode> server() {
-    return suites(new ServerLevel(pack(), timeoutSeconds()));
-  }
-
-  private Stream<DynamicNode> suites(Level level) {
+  Stream<DynamicNode> examples() throws IOException {
+    LanguagePack pack = pack();
     Path root = suitesRoot();
-    if (!Files.isDirectory(root)) {
-      return Stream.of(
-          DynamicTest.dynamicTest(
-              "suites folder exists",
-              () -> {
-                throw new AssertionFailedError("No suites folder at " + root.toAbsolutePath());
-              }));
+    Path actual = actualRoot().resolve(pack.id());
+    List<Path> examples = SuiteFiles.examples(root, pack.filePatterns());
+    System.out.println(
+        "antlr4ide: "
+            + examples.size()
+            + (examples.size() == 1 ? " test example for " : " test examples for ")
+            + pack.id());
+    SuiteFiles.deleteTree(actual);
+    if (examples.isEmpty()) {
+      return Stream.empty();
     }
-    Stream<DynamicNode> groups =
-        SuiteFiles.list(root)
-            .filter(Files::isDirectory)
-            .filter(dir -> !FOLDERS.contains(dir.getFileName().toString()))
-            .map(group ->
-                DynamicContainer.dynamicContainer(
-                    group.getFileName().toString(), group.toUri(), folders(group, level)));
-    return Stream.concat(folders(root, level), groups);
+    var server = new ServerLevel(pack, timeoutSeconds());
+    return children(
+        root,
+        examples,
+        p -> new Example(pack, server, caretMarker(), p, actual.resolve(root.relativize(p))));
   }
 
-  /** The containers of the four folders in the pack's folder or in a group, where they exist. */
-  private Stream<DynamicNode> folders(Path dir, Level level) {
-    return Stream.of(
-            folder(dir, "valid", p -> checks(new ExampleFile(p, true), level)),
-            folder(dir, "invalid", p -> checks(new ExampleFile(p, false), level)),
-            folder(dir, "completion", p -> completion(p, level)),
-            folder(dir, "navigation", p -> navigation(p, level)))
-        .flatMap(Stream::ofNullable);
+  /** Makes an example's tests from its path. */
+  @FunctionalInterface
+  private interface Examples {
+    Example of(Path path);
   }
 
-  /**
-   * A container with the tests of each example in a suite folder, or null if there is no such
-   * folder.
-   */
-  private static DynamicNode folder(
-      Path suite, String name, Function<Path, Stream<DynamicTest>> tests) {
-    Path dir = suite.resolve(name);
-    if (!Files.isDirectory(dir)) {
-      return null;
-    }
-    return DynamicContainer.dynamicContainer(
-        name,
-        dir.toUri(),
-        SuiteFiles.examples(dir)
-            .map(p ->
-                DynamicContainer.dynamicContainer(
-                    p.getFileName().toString(), p.toUri(), tests.apply(p))));
-  }
-
-  private Stream<DynamicTest> checks(ExampleFile file, Level level) {
-    Path path = file.path();
-    var tests = new ArrayList<DynamicTest>();
-    tests.add(
-        DynamicTest.dynamicTest(
-            "errors", path.toUri(), () -> file.check(level.errors(path, SuiteFiles.read(path)))));
-    Path highlight = SuiteFiles.sibling(path, Expectations.HIGHLIGHT_SUFFIX);
-    if (Files.exists(highlight) || (updateExpected() && file.valid())) {
-      tests.add(
-          DynamicTest.dynamicTest(
-              "highlight",
-              highlight.toUri(),
-              () ->
-                  SuiteFiles.golden(
-                      highlight, level.highlight(path, SuiteFiles.read(path)), updateExpected())));
-    }
-    Path outline = SuiteFiles.sibling(path, Expectations.OUTLINE_SUFFIX);
-    if (Files.exists(outline) || (updateExpected() && file.valid())) {
-      tests.add(
-          DynamicTest.dynamicTest(
-              "outline",
-              outline.toUri(),
-              () ->
-                  SuiteFiles.golden(
-                      outline, level.outline(path, SuiteFiles.read(path)), updateExpected())));
-    }
-    return tests.stream();
-  }
-
-  private Stream<DynamicTest> completion(Path path, Level level) {
-    return CaretTests.of(
-        path,
-        caretMarker(),
-        Expectations.COMPLETION_SUFFIX,
-        CompletionExpectation::read,
-        (text, caret, expected, name) -> {
-          String problem = expected.problem(level.completion(path, text, caret));
-          if (problem != null) {
-            throw new AssertionFailedError(name + ": " + problem);
+  /** A folder's sub-folders that hold examples and its examples, sorted, as containers. */
+  private static Stream<DynamicNode> children(Path dir, List<Path> examples, Examples make) {
+    return SuiteFiles.list(dir)
+        .flatMap(p -> {
+          String name = p.getFileName().toString();
+          if (Files.isDirectory(p)) {
+            if (examples.stream().noneMatch(e -> e.startsWith(p))) {
+              return Stream.empty();
+            }
+            return Stream.of(
+                DynamicContainer.dynamicContainer(name, p.toUri(), children(p, examples, make)));
           }
-        });
-  }
-
-  private Stream<DynamicTest> navigation(Path path, Level level) {
-    return CaretTests.of(
-        path,
-        caretMarker(),
-        Expectations.NAVIGATION_SUFFIX,
-        NavigationExpectation::read,
-        (text, caret, expected, name) -> {
-          if (expected.definition() != null) {
-            CaretTests.assertSame(
-                name + ": definition", expected.definition(), level.definition(path, text, caret));
+          if (!examples.contains(p)) {
+            return Stream.empty();
           }
-          if (expected.references() != null) {
-            CaretTests.assertSame(
-                name + ": references", expected.references(), level.references(path, text, caret));
-          }
+          return Stream.of(DynamicContainer.dynamicContainer(name, p.toUri(), make.of(p).tests()));
         });
   }
 }

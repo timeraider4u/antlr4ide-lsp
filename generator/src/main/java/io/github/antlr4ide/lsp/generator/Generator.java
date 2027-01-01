@@ -30,8 +30,7 @@ public final class Generator {
    * @param guesses {@code <id>.guesses.json}: the guessed definitions and references
    * @param writtenConfig the config file, if this run wrote it because it was missing; else {@code
    *     null}
-   * @param packFiles the pack class, service entry and test class written, and the examples' {@code
-   *     valid/.gitkeep} if this run wrote it
+   * @param packFiles the pack class, service entry and test class written
    * @param pack what the generated pack does
    * @param warnings problems that do not stop the run, in the grammars or the config file
    * @param notes guesses that the config file's lists leave out, to copy, and where to find the
@@ -59,7 +58,7 @@ public final class Generator {
    * <Name>Pack.java} under {@code main/java}, the service entry under {@code main/resources},
    * {@code <Name>PackTest.java} under {@code test/java}, the resolved config as {@code
    * <Name>.antlr4ide.resolved.json} and the guessed definitions and references as {@code
-   * <id>.guesses.json}. A missing config file is written first, and a missing folder of examples.
+   * <id>.guesses.json}. A missing config file is written first.
    *
    * @throws GeneratorException listing every problem in the grammars or the config file
    */
@@ -90,13 +89,6 @@ public final class Generator {
         new ArrayList<>(PackFilesWriter.write(request, model, pack, packageName, source));
     var warnings = new ArrayList<>(model.warnings());
     warnings.addAll(config.warnings());
-    if (request.examples() != null) {
-      TestExamples.Result examples = TestExamples.check(request.examples());
-      if (examples.written() != null) {
-        packFiles.add(examples.written());
-      }
-      warnings.addAll(examples.warnings());
-    }
     var notes = new ArrayList<>(Suggestions.notListed(model, pack, source));
     if (writtenConfig != null) {
       notes.add(

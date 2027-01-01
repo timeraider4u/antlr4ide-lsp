@@ -31,8 +31,12 @@ final class CaretTests {
 
   private CaretTests() {}
 
+  /**
+   * @param kind what is checked at the carets, such as {@code completion}, which starts each test's
+   *     name
+   */
   static <E> Stream<DynamicTest> of(
-      Path path, String marker, String suffix, Reader<E> reader, Check<E> check) {
+      Path path, String marker, String kind, String suffix, Reader<E> reader, Check<E> check) {
     CaretMarkers marked;
     try {
       marked = CaretMarkers.parse(SuiteFiles.read(path), marker);
@@ -42,7 +46,7 @@ final class CaretTests {
     if (marked.carets().isEmpty()) {
       return Stream.of(
           DynamicTest.dynamicTest(
-              "carets",
+              kind + " carets",
               path.toUri(),
               () -> {
                 throw new AssertionFailedError(path + ": no caret marker " + marker);
@@ -54,7 +58,13 @@ final class CaretTests {
       int index = i;
       Position caret = marked.carets().get(i);
       String name =
-          "caret " + (i + 1) + " at " + (caret.getLine() + 1) + ":" + (caret.getCharacter() + 1);
+          kind
+              + " caret "
+              + (i + 1)
+              + " at "
+              + (caret.getLine() + 1)
+              + ":"
+              + (caret.getCharacter() + 1);
       tests.add(
           DynamicTest.dynamicTest(
               name,

@@ -9,7 +9,8 @@ import org.eclipse.lsp4j.SemanticTokens;
 import org.eclipse.lsp4j.SemanticTokensLegend;
 
 /**
- * The text formats of the golden files. Lines and columns are 1-based, as editors show them.
+ * The text formats of the expected files for highlighting and outline. Lines and columns are
+ * 1-based, as editors show them.
  *
  * <p>{@code foo.config.highlight}, one token per line: {@code line:column type text}, for example
  * {@code 4:1 variable CONFIG_LOCALVERSION}.
@@ -23,6 +24,8 @@ public final class Expectations {
   public static final String OUTLINE_SUFFIX = ".outline";
   public static final String COMPLETION_SUFFIX = ".completion.json";
   public static final String NAVIGATION_SUFFIX = ".navigation.json";
+  public static final String TOKENS_SUFFIX = ".tokens.json";
+  public static final String TREE_SUFFIX = ".tree";
 
   private Expectations() {}
 

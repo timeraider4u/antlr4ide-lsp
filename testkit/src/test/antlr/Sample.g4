@@ -10,5 +10,5 @@ assignment : NAME '=' NUMBER ';' ;
 
 NAME    : [a-z_]+ ;
 NUMBER  : [0-9]+ ;
-COMMENT : '#' ~[\r\n]* -> skip ;
+COMMENT : '#' ~[\r\n]* -> channel(HIDDEN) ;
 WS      : [ \t\r\n]+ -> skip ;
