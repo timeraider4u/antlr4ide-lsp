@@ -59,7 +59,7 @@ final class LanguageTasks {
 
   /** The pack's package for ANTLR and the generator, or {@code null} if a grammar sets one. */
   private String packageName(Language language) {
-    if (LanguageGrammars.of(language).headerPackage() != null) {
+    if (LanguageGrammars.of(project, language).headerPackage() != null) {
       return null;
     }
     return LanguageGrammars.defaultPackage(language.getName(), String.valueOf(project.getGroup()));
@@ -77,7 +77,8 @@ final class LanguageTasks {
                 AntlrTask.class,
                 task -> {
                   task.setDescription("Generates the lexer and parser of the " + name + " pack.");
-                  task.setSource(project.provider(() -> LanguageGrammars.of(language).files()));
+                  task.setSource(
+                      project.provider(() -> LanguageGrammars.of(project, language).files()));
                   task.setOutputDirectory(parsers.get().getAsFile());
                   // The antlr plug-in gives every ANTLR task the antlr configuration.
                 });
@@ -154,7 +155,7 @@ final class LanguageTasks {
   /** The folder of the language's grammar, whole, for the grammars the grammar imports. */
   static FileCollection grammarFolder(Project project, Language language) {
     return project.files(
-        project.provider(() -> LanguageGrammars.of(language).parser().getParentFile()));
+        project.provider(() -> LanguageGrammars.of(project, language).parser().getParentFile()));
   }
 
   /** {@code antlr4ideGenerate<Pack>}. */
@@ -165,13 +166,14 @@ final class LanguageTasks {
   /** The entry's values, as inputs of a task that passes them to the generator. */
   static void entryInputs(Task task, Language language) {
     String prefix = language.getName() + ".";
+    task.getInputs().property(prefix + "grammar", language.getGrammar()).optional(true);
     task.getInputs().property(prefix + "filePatterns", language.getFilePatterns());
     task.getInputs().property(prefix + "startRule", language.getStartRule()).optional(true);
     task.getInputs().property(prefix + "openCompletionAfter", language.getOpenCompletionAfter());
   }
 
   /** The language for the generator: {@code --language <id>}, its values, its grammars. */
-  static List<String> languageArguments(Language language) {
+  static List<String> languageArguments(Project project, Language language) {
     var args = new ArrayList<String>(List.of("--language", language.getName()));
     for (String pattern : language.getFilePatterns().get()) {
       args.addAll(List.of("--file-pattern", pattern));
@@ -182,7 +184,7 @@ final class LanguageTasks {
     for (String character : language.getOpenCompletionAfter().get()) {
       args.addAll(List.of("--open-completion-after", character));
     }
-    LanguageGrammars.of(language).files().forEach(grammar -> args.add(grammar.getPath()));
+    LanguageGrammars.of(project, language).files().forEach(grammar -> args.add(grammar.getPath()));
     return args;
   }
 
@@ -198,7 +200,7 @@ final class LanguageTasks {
     if (packageName != null) {
       args.addAll(List.of("--package", packageName));
     }
-    args.addAll(languageArguments(language));
+    args.addAll(languageArguments(project, language));
     return args;
   }
 

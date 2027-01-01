@@ -54,13 +54,13 @@ class Antlr4ideLspPluginTest {
     languages.register(
         "calc",
         calc -> {
-          calc.getGrammar().set(project.file("src/main/antlr/calc/Calc.g4"));
+          calc.getGrammar().set("calc/Calc.g4");
           calc.getFilePatterns().add("*.calc");
         });
     languages.register(
         "kbuild",
         kbuild -> {
-          kbuild.getGrammar().set(project.file("src/main/antlr/kbuild/KbuildParser.g4"));
+          kbuild.getGrammar().set("kbuild/KbuildParser.g4");
           kbuild.getFilePatterns().addAll("Kbuild", "*.kbuild");
           kbuild.getStartRule().set("file");
           kbuild.getOpenCompletionAfter().addAll("=", ":");
@@ -155,6 +155,7 @@ class Antlr4ideLspPluginTest {
     Project project = project();
     var inputs =
         project.getTasks().getByName("antlr4ideGenerateKbuild").getInputs().getProperties();
+    assertEquals("kbuild/KbuildParser.g4", inputs.get("kbuild.grammar"));
     assertEquals(List.of("Kbuild", "*.kbuild"), inputs.get("kbuild.filePatterns"));
     assertEquals("file", inputs.get("kbuild.startRule"));
     assertEquals(List.of("=", ":"), inputs.get("kbuild.openCompletionAfter"));
@@ -237,16 +238,6 @@ class Antlr4ideLspPluginTest {
         project.getTasks().withType(JavaExec.class).stream()
             .map(Task::getName)
             .collect(Collectors.toSet()));
-  }
-
-  @org.junit.jupiter.api.Test
-  void theLanguagesBlockAddsEntries() {
-    Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
-    project.getPluginManager().apply("io.github.antlr4ide.lsp");
-    var settings = project.getExtensions().getByType(Antlr4ideLspExtension.class);
-    settings.languages(languages -> languages.register("lua"));
-    assertEquals(Set.of("lua"), settings.getLanguages().getNames());
-    assertTrue(project.getTasks().getNames().contains("antlr4ideGenerateLua"));
   }
 
   @org.junit.jupiter.api.Test

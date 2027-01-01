@@ -20,19 +20,21 @@ class LanguageGrammarsTest {
 
   @TempDir Path dir;
 
+  /** Writes a file below src/main/antlr. */
   private File write(String path, String text) throws IOException {
-    Files.createDirectories(dir.resolve(path).getParent());
-    return Files.writeString(dir.resolve(path), text).toFile();
+    Path file = dir.resolve(LanguageGrammars.GRAMMARS).resolve(path);
+    Files.createDirectories(file.getParent());
+    return Files.writeString(file, text).toFile();
   }
 
-  /** A language entry named {@code name} with this grammar, or none if {@code null}. */
-  private Language language(String name, File grammar) {
+  /** The grammars of an entry named {@code name} with this grammar, or none if {@code null}. */
+  private LanguageGrammars grammars(String name, String grammar) {
     Project project = ProjectBuilder.builder().withProjectDir(dir.toFile()).build();
     Language language = project.getObjects().domainObjectContainer(Language.class).create(name);
     if (grammar != null) {
       language.getGrammar().set(grammar);
     }
-    return language;
+    return LanguageGrammars.of(project, language);
   }
 
   @Test
@@ -40,7 +42,7 @@ class LanguageGrammarsTest {
     File grammar = write("calc/Calc.g4", "grammar Calc;\n@header {\n  package com.example.a;\n}\n");
     // Other grammars in the folder are not the language's.
     write("calc/Other.g4", "grammar Other;\n");
-    LanguageGrammars grammars = LanguageGrammars.of(language("calc", grammar));
+    LanguageGrammars grammars = grammars("calc", "calc/Calc.g4");
     assertEquals(List.of(grammar), grammars.files());
     assertNull(grammars.lexer());
     assertEquals("com.example.a", grammars.headerPackage());
@@ -64,7 +66,7 @@ class LanguageGrammarsTest {
             "kbuild/KbuildLexer.g4",
             "lexer grammar KbuildLexer;\n@lexer::header { package com.example.b; }\n");
     write("kbuild/OldLexer.g4", "lexer grammar OldLexer;\n");
-    LanguageGrammars grammars = LanguageGrammars.of(language("kbuild", parser));
+    LanguageGrammars grammars = grammars("kbuild", "kbuild/KbuildParser.g4");
     assertEquals(List.of(parser, lexer), grammars.files());
     // The lexer's @header sets the package when the parser's does not.
     assertEquals("com.example.b", grammars.headerPackage());
@@ -72,28 +74,23 @@ class LanguageGrammarsTest {
 
   @Test
   void noHeaderPackage() throws IOException {
-    File grammar = write("c/C.g4", "grammar C;\n@members { int packages; }\n");
-    assertNull(LanguageGrammars.of(language("c", grammar)).headerPackage());
+    write("c/C.g4", "grammar C;\n@members { int packages; }\n");
+    assertNull(grammars("c", "c/C.g4").headerPackage());
   }
 
   @Test
   void problems() throws IOException {
     assertEquals(
         "antlr4ide.languages.x: grammar is not set",
-        assertThrows(GradleException.class, () -> LanguageGrammars.of(language("x", null)))
-            .getMessage());
-    File missing = dir.resolve("X.g4").toFile();
+        assertThrows(GradleException.class, () -> grammars("x", null)).getMessage());
     assertEquals(
-        "antlr4ide.languages.x: the grammar " + missing + " does not exist",
-        assertThrows(GradleException.class, () -> LanguageGrammars.of(language("x", missing)))
-            .getMessage());
-    File parser =
-        write("y/YParser.g4", "parser grammar YParser;\noptions { tokenVocab = YLexer; }\n");
+        "antlr4ide.languages.x: the grammar x/X.g4 does not exist in src/main/antlr/",
+        assertThrows(GradleException.class, () -> grammars("x", "x/X.g4")).getMessage());
+    write("y/YParser.g4", "parser grammar YParser;\noptions { tokenVocab = YLexer; }\n");
     assertEquals(
         "antlr4ide.languages.y: YParser.g4 takes its tokens from YLexer, but there is no"
             + " YLexer.g4 next to it",
-        assertThrows(GradleException.class, () -> LanguageGrammars.of(language("y", parser)))
-            .getMessage());
+        assertThrows(GradleException.class, () -> grammars("y", "y/YParser.g4")).getMessage());
   }
 
   @Test

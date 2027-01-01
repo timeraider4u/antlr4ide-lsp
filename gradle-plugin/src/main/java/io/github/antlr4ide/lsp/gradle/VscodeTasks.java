@@ -58,7 +58,8 @@ final class VscodeTasks {
                   task.getMainClass().set(LanguageTasks.MAIN_CLASS);
                   for (Language language : languages) {
                     task.getInputs()
-                        .files(project.provider(() -> LanguageGrammars.of(language).files()))
+                        .files(
+                            project.provider(() -> LanguageGrammars.of(project, language).files()))
                         .withPathSensitivity(PathSensitivity.RELATIVE)
                         .withPropertyName(language.getName() + ".grammars");
                     LanguageTasks.entryInputs(task, language);
@@ -140,7 +141,7 @@ final class VscodeTasks {
     args.addAll(List.of("client", "vscode", "--out", out.get().getAsFile().getPath()));
     args.addAll(List.of("--overrides", overrides.getPath()));
     args.addAll(List.of("--name", project.getName(), "--version", version(project)));
-    languages.forEach(language -> args.addAll(LanguageTasks.languageArguments(language)));
+    languages.forEach(language -> args.addAll(LanguageTasks.languageArguments(project, language)));
     return args;
   }
 

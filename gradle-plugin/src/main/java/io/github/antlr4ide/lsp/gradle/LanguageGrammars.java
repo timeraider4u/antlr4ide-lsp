@@ -10,10 +10,12 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.gradle.api.GradleException;
+import org.gradle.api.Project;
 
 /**
- * A language's grammars: the parser or combined grammar its entry names, and the lexer grammar that
- * the parser's {@code tokenVocab} names, in the same folder (decision 44).
+ * A language's grammars: the parser or combined grammar its entry names in {@code src/main/antlr},
+ * and the lexer grammar that the parser's {@code tokenVocab} names, in the same folder (decision
+ * 44).
  *
  * @param name the language id, such as {@code kbuild}
  * @param parser the parser or combined grammar
@@ -27,19 +29,24 @@ record LanguageGrammars(String name, File parser, File lexer, String headerPacka
   private static final Pattern TOKEN_VOCAB =
       Pattern.compile("\\boptions\\s*\\{[^}]*?\\btokenVocab\\s*=\\s*(\\w+)\\s*;");
 
+  /** The folder that an entry's {@code grammar} is relative to. */
+  static final String GRAMMARS = "src/main/antlr";
+
   /**
    * Reads the entry's grammar, and its lexer grammar if it names one.
    *
    * @throws GradleException if the grammar is not set or a grammar file is missing
    */
-  static LanguageGrammars of(Language language) {
+  static LanguageGrammars of(Project project, Language language) {
     String entry = "antlr4ide.languages." + language.getName();
     if (!language.getGrammar().isPresent()) {
       throw new GradleException(entry + ": grammar is not set");
     }
-    File parser = language.getGrammar().get().getAsFile();
+    String grammar = language.getGrammar().get();
+    File parser = new File(project.file(GRAMMARS), grammar);
     if (!parser.isFile()) {
-      throw new GradleException(entry + ": the grammar " + parser + " does not exist");
+      throw new GradleException(
+          entry + ": the grammar " + grammar + " does not exist in " + GRAMMARS + "/");
     }
     String parserText = read(parser);
     File lexer = null;

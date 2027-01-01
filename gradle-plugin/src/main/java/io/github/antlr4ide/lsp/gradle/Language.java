@@ -1,7 +1,6 @@
 package io.github.antlr4ide.lsp.gradle;
 
 import org.gradle.api.Named;
-import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
 
@@ -13,10 +12,7 @@ import org.gradle.api.provider.Property;
  * <pre>
  * antlr4ide {
  *     languages {
- *         register("kbuild") {
- *             grammar = file("src/main/antlr/kbuild/KbuildParser.g4")
- *             filePatterns = listOf("Kbuild", "*.kbuild")
- *         }
+ *         "kbuild" { grammar = "kbuild/KbuildParser.g4"; filePatterns = listOf("Kbuild", "*.kbuild") }
  *     }
  * }
  * </pre>
@@ -28,10 +24,11 @@ public abstract class Language implements Named {
   public abstract String getName();
 
   /**
-   * The parser or combined grammar; required. A separate lexer grammar is the one its {@code
-   * tokenVocab} option names, in the same folder.
+   * The parser or combined grammar, relative to {@code src/main/antlr}, such as {@code
+   * kbuild/KbuildParser.g4}; required. A separate lexer grammar is the one its {@code tokenVocab}
+   * option names, in the same folder.
    */
-  public abstract RegularFileProperty getGrammar();
+  public abstract Property<String> getGrammar();
 
   /** The file names or globs of the language, such as {@code *.kbuild}; required. */
   public abstract ListProperty<String> getFilePatterns();

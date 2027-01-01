@@ -16,14 +16,8 @@ base.archivesName = project.name
 // and packages it as build/distributions/plugin-test-<version>.vsix, which CI installs in VS Code.
 antlr4ide {
     languages {
-        register("calc") {
-            grammar = file("src/main/antlr/calc/Calc.g4")
-            filePatterns = listOf("*.calc")
-        }
-        register("greet") {
-            grammar = file("src/main/antlr/greet/Greet.g4")
-            filePatterns = listOf("*.greet")
-        }
+        register("calc") { grammar = "calc/Calc.g4"; filePatterns = listOf("*.calc") }
+        register("greet") { grammar = "greet/Greet.g4"; filePatterns = listOf("*.greet") }
     }
     clients = listOf("vscode")
 }

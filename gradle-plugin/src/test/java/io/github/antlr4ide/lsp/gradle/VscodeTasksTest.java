@@ -44,13 +44,13 @@ class VscodeTasksTest {
     var settings = project.getExtensions().getByType(Antlr4ideLspExtension.class);
     settings.getClients().set(clients);
     for (String name : List.of("calc", "greet")) {
-      String grammar = "src/main/antlr/" + name + "/" + LanguageGrammars.taskName(name) + ".g4";
+      String grammar = name + "/" + LanguageGrammars.taskName(name) + ".g4";
       settings
           .getLanguages()
           .register(
               name,
               language -> {
-                language.getGrammar().set(project.file(grammar));
+                language.getGrammar().set(grammar);
                 language.getFilePatterns().add("*." + name);
               });
     }

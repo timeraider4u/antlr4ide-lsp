@@ -106,20 +106,18 @@ group = "com.example" // the packs' Java package is the group plus the language 
 
 antlr4ide {
     languages {
-        register("lua") {
-            grammar = file("src/main/antlr/lua/LuaParser.g4")
-            filePatterns = listOf("*.lua")
-        }
+        register("lua") { grammar = "lua/LuaParser.g4"; filePatterns = listOf("*.lua") }
     }
 }
 ```
 
 Each entry of `languages` is one pack; its name is the language id, which also names the pack's folders. `grammar`
-is the parser or combined grammar. A separate lexer grammar is the one the parser's `tokenVocab` option names, such
-as `LuaLexer.g4`, in the same folder; the build fails if it is missing. `filePatterns` are the file names or globs of
-the language. Two settings are optional: `startRule`, the parser rule that matches a whole file (by default the
-grammar's first parser rule), and `openCompletionAfter`, the characters after which suggestions open by themselves,
-such as `listOf("=")`. A build with no entries builds an empty server; grammars without an entry are left out.
+is the parser or combined grammar, as a path relative to `src/main/antlr`. A separate lexer grammar is the one the
+parser's `tokenVocab` option names, such as `LuaLexer.g4`, in the same folder; the build fails if it is missing.
+`filePatterns` are the file names or globs of the language. Two settings are optional: `startRule`, the parser rule
+that matches a whole file (by default the grammar's first parser rule), and `openCompletionAfter`, the characters
+after which suggestions open by themselves, such as `listOf("=")`. A build with no entries builds an empty server;
+grammars without an entry are left out.
 
 Every build generates everything into `build/`, the pack's own files into `build/antlr4ide/<id>/`:
 

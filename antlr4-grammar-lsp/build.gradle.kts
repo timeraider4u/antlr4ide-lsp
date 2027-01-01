@@ -14,9 +14,6 @@ base.archivesName = project.name
 
 antlr4ide {
     languages {
-        register("antlr4") {
-            grammar = file("src/main/antlr/antlr4/ANTLRv4Parser.g4")
-            filePatterns = listOf("*.g4")
-        }
+        register("antlr4") { grammar = "antlr4/ANTLRv4Parser.g4"; filePatterns = listOf("*.g4") }
     }
 }

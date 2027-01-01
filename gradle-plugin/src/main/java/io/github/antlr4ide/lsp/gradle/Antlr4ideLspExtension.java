@@ -1,7 +1,6 @@
 package io.github.antlr4ide.lsp.gradle;
 
 import java.util.List;
-import org.gradle.api.Action;
 import org.gradle.api.NamedDomainObjectContainer;
 import org.gradle.api.provider.ListProperty;
 
@@ -11,10 +10,7 @@ import org.gradle.api.provider.ListProperty;
  * <pre>
  * antlr4ide {
  *     languages {
- *         register("calc") {
- *             grammar = file("src/main/antlr/calc/Calc.g4")
- *             filePatterns = listOf("*.calc")
- *         }
+ *         "calc" { grammar = "calc/Calc.g4"; filePatterns = listOf("*.calc") }
  *     }
  *     clients = listOf("vscode")
  * }
@@ -30,11 +26,6 @@ public abstract class Antlr4ideLspExtension {
 
   /** The languages of the build, one pack each. */
   public abstract NamedDomainObjectContainer<Language> getLanguages();
-
-  /** Configures the languages. */
-  public void languages(Action<? super NamedDomainObjectContainer<Language>> action) {
-    action.execute(getLanguages());
-  }
 
   /**
    * The editor clients to build, such as {@code vscode}: each is generated into {@code build/} on

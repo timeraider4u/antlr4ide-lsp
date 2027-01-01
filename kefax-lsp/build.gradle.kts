@@ -15,17 +15,11 @@ base.archivesName = project.name
 antlr4ide {
     languages {
         register("dotconfig") {
-            grammar = file("src/main/antlr/dotconfig/DotconfigParser.g4")
+            grammar = "dotconfig/DotconfigParser.g4"
             filePatterns = listOf(".config", ".config.old", "defconfig", "*_defconfig", "config-[0-9]*")
             openCompletionAfter = listOf("=")
         }
-        register("kbuild") {
-            grammar = file("src/main/antlr/kbuild/KbuildParser.g4")
-            filePatterns = listOf("Kbuild", "*.kbuild")
-        }
-        register("cmdargs") {
-            grammar = file("src/main/antlr/cmdargs/CmdArgsParser.g4")
-            filePatterns = listOf("*.cmd")
-        }
+        register("kbuild") { grammar = "kbuild/KbuildParser.g4"; filePatterns = listOf("Kbuild", "*.kbuild") }
+        register("cmdargs") { grammar = "cmdargs/CmdArgsParser.g4"; filePatterns = listOf("*.cmd") }
     }
 }
