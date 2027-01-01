@@ -1,0 +1,17 @@
+{
+  "COLON": "operator",
+  "MINUS": "operator",
+  "ASSIGN": "operator",
+  "DOLLAR": "operator",
+  "KW_DEFINE": "keyword",
+  "KW_INCDIR": "keyword",
+  "KW_OUTPUT": "keyword",
+  "KW_LANG": "keyword",
+  "KW_NOSTDINC": "keyword",
+  "KW_INCSYS": "keyword",
+  "KW_INCLUDE": "keyword",
+  "QUOTE": "operator",
+  "HASH2": "operator",
+  "BACKSLASH": "operator",
+  "LINE_COMMENT": "comment"
+}

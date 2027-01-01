@@ -81,9 +81,9 @@ A language server for a grammar you have, such as `LuaLexer.g4` and `LuaParser.g
    `src/main/java`, with their package line added.
 3. Run `./gradlew build`. It writes the config file `src/main/antlr/lua/Lua.antlr4ide.json` with its guesses and
    builds `build/libs/<project>-server.jar`. Commit the config file.
-4. Check the start rule and file patterns in the config file. Go to definition already works from guessed
-   definitions; to confirm them, copy the entries from `build/antlr4ide/lua/lua.guesses.json` in place of `null` and
-   correct them.
+4. Check the start rule and file patterns in the config file. Highlighting and go to definition already work from
+   the guesses in `build/antlr4ide/lua/highlighting.json` and `navigation.json`; to correct them, copy a file to
+   `src/main/antlr4ide/lua/` and edit it there.
 5. Add example files anywhere below `src/test/antlr4ide/lua/`. Every build tests them and writes what it found to
    `build/antlr4ide/actual/lua/`; copy the files you want to keep next to the examples.
 
@@ -114,8 +114,8 @@ config file is a warning: commit it. Every build generates the rest into `build/
 
 - the lexer and parser (`generate<Pack>GrammarSource`), in the grammar's `@header` package, or else in
   `<group>.<folder>`;
-- `<Id>PackBase` and an empty `<Id>Pack` extending it (`antlr4ideGenerate<Pack>`), the guessed definitions and
-  references, `<id>.guesses.json`, and the config with every guess filled in, `<Name>.antlr4ide.resolved.json`;
+- `<Id>PackBase` and an empty `<Id>Pack` extending it (`antlr4ideGenerate<Pack>`), and the guesses as
+  `highlighting.json` and `navigation.json`;
 - the `META-INF/services` entry for every pack;
 - a JUnit test class, `<Id>PackTest`, that runs the examples in `src/test/antlr4ide/<folder>/`.
 
@@ -129,7 +129,8 @@ How the parts of one pack fit together, from the files you write (left) to the s
 ```mermaid
 flowchart LR
     grammar["calc/CalcLexer.g4<br/>calc/CalcParser.g4"]
-    config["calc/Calc.antlr4ide.json<br/>id, file patterns, start rule,<br/>definitions, references"]
+    config["calc/Calc.antlr4ide.json<br/>id, file patterns, start rule"]
+    settings["src/main/antlr4ide/calc/<br/>highlighting.json, navigation.json<br/>optional"]
     antlr["ANTLR<br/>generateCalcGrammarSource"]
     generator["generator<br/>antlr4ideGenerateCalc"]
     parser["CalcLexer, CalcParser"]
@@ -139,6 +140,7 @@ flowchart LR
     grammar --> antlr --> parser
     grammar --> generator
     config --> generator --> base
+    settings --> generator
     parser --> base --> pack --> server
 ```
 
@@ -161,11 +163,28 @@ The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit a
 and runs the tests on JUnit 5.
 
 The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
-literals; the file lists only exceptions. Definitions and references are guessed from rule names (such as `*Decl` and
-`*Ref`) while the file says `"definitions": null` and `"references": null`, as a new config file does. A list, `[]`
-included, is used as written: copy the entries from the guesses file and correct them. A missing key counts as `null`,
-with a warning. Once a list is written, the build prints the guesses it leaves out, such as for a rule added to the
-grammar since.
+literals, definitions and references from rule names (such as `*Decl` and `*Ref`). Every build writes the guesses to
+`build/antlr4ide/<folder>/highlighting.json` and `navigation.json`, even when you have your own. A file of the same
+name in `src/main/antlr4ide/<id>/` replaces the generated one completely; nothing is merged, so a token your
+`highlighting.json` leaves out is not highlighted. The build fails if a file names a rule, token, highlight or kind
+that does not exist. While you have your own `navigation.json`, the build prints the guesses it leaves out, such as
+for a rule added to the grammar since.
+
+```json
+{
+  "definitions": [
+    { "rule": "letDecl", "name": "ID", "kind": "variable" }
+  ],
+  "references": [
+    { "rule": "varRef", "name": "ID", "to": ["variable"] }
+  ]
+}
+```
+
+A definition can also take `"namePattern"`, a regular expression whose first group picks the name out of the token's
+text, and `"each": true`, for a rule whose every name token is a name of its own. `highlighting.json` maps a token name
+or literal to one of `keyword`, `name`, `string`, `number`, `comment`, `operator`, `function` and `type`, such as
+`{"'let'": "keyword", "ID": "name"}`.
 
 Any file below `src/test/antlr4ide/<folder>/` that matches the pack's file patterns is a test example; folders only
 sort, at any depth. A file named like an example plus one of these endings says what is checked, and other files are

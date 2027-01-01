@@ -60,6 +60,22 @@ final class TestGrammars {
     return List.of(Files.copy(let().get(0), dir.resolve("Let.g4")));
   }
 
+  /** The test settings files: {@code let/highlighting.json} and {@code let/navigation.json}. */
+  static Path settings() {
+    return resource("settings");
+  }
+
+  /**
+   * Writes a settings file to {@code dir/settings/<id>/<name>}.
+   *
+   * @return {@code dir/settings}, the folder a request names
+   */
+  static Path settings(Path dir, String id, String name, String json) throws IOException {
+    Path folder = Files.createDirectories(dir.resolve("settings").resolve(id));
+    Files.writeString(folder.resolve(name), json);
+    return folder.getParent();
+  }
+
   static GrammarModel letModel() {
     return new GrammarReader().read(let());
   }

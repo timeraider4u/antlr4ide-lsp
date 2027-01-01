@@ -20,16 +20,22 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Parser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GeneratorTest {
 
   private static final String LET_PACKAGE = "com.example.let";
 
+  private static GenerateRequest request(List<Path> grammars, Path out, Path settings) {
+    return new GenerateRequest(grammars, LET_PACKAGE, out, null, List.of(), settings);
+  }
+
   private static LanguagePack generateLet(Path dir) throws Exception {
     List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
     Path out = dir.resolve("out");
     Generator.GenerateResult result =
-        new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
+        new Generator().generate(request(grammars, out, TestGrammars.settings()));
     Path sources = out.resolve("main/java");
     assertEquals(sources.resolve("com/example/let/LetPackBase.java"), result.baseClass());
     assertNull(result.writtenConfig());
@@ -38,7 +44,7 @@ class GeneratorTest {
   }
 
   @Test
-  void generatedPackHoldsTheConfig(@TempDir Path dir) throws Exception {
+  void generatedPackHoldsTheConfigAndTheSettings(@TempDir Path dir) throws Exception {
     LanguagePack pack = generateLet(dir);
     assertEquals("let", pack.id());
     assertEquals(List.of("*.let"), pack.filePatterns());
@@ -75,13 +81,17 @@ class GeneratorTest {
   void namePatternAndEachAreWritten(@TempDir Path dir) throws Exception {
     List<Path> grammars =
         TestGrammars.let(
+            dir, "{\"id\": \"let-lang\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}");
+    Path settings =
+        TestGrammars.settings(
             dir,
-            "{\"id\": \"let-lang\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-                + " \"definitions\": [{\"rule\": \"letDecl\", \"name\": \"ID\","
+            "let-lang",
+            "navigation.json",
+            "{\"definitions\": [{\"rule\": \"letDecl\", \"name\": \"ID\","
                 + " \"kind\": \"constant\", \"each\": true, \"namePattern\": \"\\\"(\\\\w+)\"}],"
                 + " \"references\": []}");
     Path out = dir.resolve("out");
-    new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
+    new Generator().generate(request(grammars, out, settings));
     LanguagePack pack =
         Compiled.pack(grammars, LET_PACKAGE, out.resolve("main/java"), "LetLangPack");
     Definition definition = pack.definitions().get(0);
@@ -91,18 +101,29 @@ class GeneratorTest {
   }
 
   @Test
-  void resolvedConfigIsAConfigFileItself(@TempDir Path dir) throws IOException {
+  void generatedSettingsFilesHoldTheGuesses(@TempDir Path dir) throws IOException {
     List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
     Path out = dir.resolve("out");
+    // Written even though the pack has settings files of its own.
     Generator.GenerateResult result =
-        new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, out));
-    assertEquals(out.resolve("Let.antlr4ide.resolved.json"), result.resolvedConfig());
-    PackConfig again = new ConfigReader().read(result.resolvedConfig());
+        new Generator().generate(request(grammars, out, TestGrammars.settings()));
+    assertEquals(out.resolve("highlighting.json"), result.highlighting());
+    assertEquals(out.resolve("navigation.json"), result.navigation());
+    String highlighting = Files.readString(result.highlighting());
+    assertTrue(highlighting.contains("\"'print'\": \"keyword\""), highlighting);
+    assertTrue(highlighting.contains("\"'='\": \"operator\""), highlighting);
+    // As the pack's own files, they give the same pack as the guesses.
+    Path copies = Files.createDirectories(dir.resolve("copies/let"));
+    Files.copy(result.highlighting(), copies.resolve("highlighting.json"));
+    Files.copy(result.navigation(), copies.resolve("navigation.json"));
     GrammarModel model = TestGrammars.letModel();
-    assertEquals(result.pack(), Resolver.resolve(model, again, "resolved"));
-    String text = Files.readString(result.resolvedConfig());
-    assertTrue(text.contains("\"'print'\": \"function\""), text);
-    assertTrue(text.contains("\"'='\": \"none\""), text);
+    PackConfig config =
+        new ConfigReader().read(grammars.get(0).resolveSibling("Let.antlr4ide.json"));
+    ResolvedPack guessed = Resolver.resolve(model, config, "config", PackSettings.NONE);
+    ResolvedPack own = Resolver.resolve(model, config, "config", new SettingsReader().read(copies));
+    assertEquals(guessed.highlights(), own.highlights());
+    assertEquals(guessed.definitions(), own.definitions());
+    assertEquals(guessed.references(), own.references());
   }
 
   @Test
@@ -119,8 +140,18 @@ class GeneratorTest {
             result.writtenConfig()
                 + " holds the guesses; "
                 + out
-                + " holds the resolved config and the guessed definitions and references"),
+                + " holds the guessed highlighting.json and navigation.json"),
         result.notes());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"\"id\": \"../let\", ", ""})
+  void noSettingsFolderWithoutAValidId(String id, @TempDir Path dir) throws IOException {
+    List<Path> grammars =
+        TestGrammars.let(dir, "{" + id + "\"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}");
+    var request = request(grammars, dir.resolve("out"), TestGrammars.settings());
+    var e = assertThrows(GeneratorException.class, () -> new Generator().generate(request));
+    assertTrue(e.getMessage().startsWith("Let.antlr4ide.json: id: "), e.getMessage());
   }
 
   @Test
@@ -179,10 +210,12 @@ class GeneratorTest {
                 TestGrammars.resource("extra/ExtraLexer.g4")));
     Files.writeString(
         dir.resolve("Extra.antlr4ide.json"),
-        "{\"id\": \"extra\", \"filePatterns\": [\"*.x\"], \"startRule\": \"prog\","
-            + " \"highlights\": {\"EXTRA\": \"keyword\"}}");
+        "{\"id\": \"extra\", \"filePatterns\": [\"*.x\"], \"startRule\": \"prog\"}");
+    Path settings =
+        TestGrammars.settings(dir, "extra", "highlighting.json", "{\"EXTRA\": \"keyword\"}");
     Path out = dir.resolve("out");
-    new Generator().generate(new GenerateRequest(grammars, "com.example.x", out));
+    new Generator()
+        .generate(new GenerateRequest(grammars, "com.example.x", out, null, List.of(), settings));
     LanguagePack pack =
         Compiled.pack(grammars, "com.example.x", out.resolve("main/java"), "ExtraPack");
     // ID is 1 and WS 2 in the lexer; the parser gives EXTRA the next type.

@@ -1,7 +1,9 @@
 package io.github.antlr4ide.lsp.generator;
 
-import io.github.antlr4ide.lsp.generator.PackConfig.DefinitionConfig;
-import io.github.antlr4ide.lsp.generator.PackConfig.ReferenceConfig;
+import io.github.antlr4ide.lsp.generator.PackSettings.DefinitionConfig;
+import io.github.antlr4ide.lsp.generator.PackSettings.Highlighting;
+import io.github.antlr4ide.lsp.generator.PackSettings.Navigation;
+import io.github.antlr4ide.lsp.generator.PackSettings.ReferenceConfig;
 import io.github.antlr4ide.lsp.generator.ResolvedPack.DefinitionSpec;
 import io.github.antlr4ide.lsp.generator.ResolvedPack.ReferenceSpec;
 import io.github.antlr4ide.lsp.pack.DefinitionKind;
@@ -19,35 +21,43 @@ import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
 /**
- * Checks a config file against the grammar and fills in the guessed highlights, and the guessed
- * definitions and references where the file says {@code null} for them. Every problem is reported
- * at once: a name the grammar lacks, an unknown kind or highlight, a reference to a kind that no
- * definition has.
+ * Checks a config file and the pack's settings files against the grammar, and fills in the guessed
+ * highlights, definitions and references where a settings file is missing. Every problem is
+ * reported at once: a name the grammar lacks, an unknown kind or highlight, a reference to a kind
+ * that no definition has.
  */
 public final class Resolver {
 
   private static final Pattern ID = Pattern.compile("[a-z][a-z0-9-]*");
 
   private final GrammarModel model;
-  private final String source;
   private final List<String> problems = new ArrayList<>();
 
-  private Resolver(GrammarModel model, String source) {
+  /** The file that problems are reported for, as the checks go from one file to the next. */
+  private String source;
+
+  private Resolver(GrammarModel model) {
     this.model = model;
-    this.source = source;
   }
 
   /**
-   * Checks the config against the grammar and fills in the guesses.
+   * Checks the config and the settings files against the grammar and fills in the guesses.
    *
    * @param source the config file's name, for messages
    * @throws GeneratorException listing every problem
    */
-  public static ResolvedPack resolve(GrammarModel model, PackConfig config, String source) {
-    return new Resolver(model, source).resolve(config);
+  public static ResolvedPack resolve(
+      GrammarModel model, PackConfig config, String source, PackSettings settings) {
+    return new Resolver(model).resolve(config, source, settings);
   }
 
-  private ResolvedPack resolve(PackConfig config) {
+  /** Whether the id is valid, and so can name the folder of the pack's settings files. */
+  static boolean validId(String id) {
+    return id != null && ID.matcher(id).matches();
+  }
+
+  private ResolvedPack resolve(PackConfig config, String configSource, PackSettings settings) {
+    source = configSource;
     checkId(config.id());
     checkFilePatterns(config.filePatterns());
     checkStartRule(config.startRule());
@@ -56,15 +66,21 @@ public final class Resolver {
         problem("completionTriggerCharacters", "must not hold an empty string");
       }
     }
-    Map<TokenInfo, Highlight> highlights = highlights(config.highlights());
-    boolean definitionsGuessed = config.definitions() == null;
-    List<DefinitionSpec> definitions =
-        definitionsGuessed ? Suggestions.definitions(model) : definitions(config.definitions());
-    boolean referencesGuessed = config.references() == null;
-    List<ReferenceSpec> references =
-        referencesGuessed
-            ? Suggestions.references(model)
-            : references(config.references(), definitions);
+    Map<TokenInfo, Highlight> highlights =
+        settings.highlighting() == null
+            ? Guesses.highlights(model)
+            : highlights(settings.highlighting());
+    Navigation navigation = settings.navigation();
+    List<DefinitionSpec> definitions;
+    List<ReferenceSpec> references;
+    if (navigation == null) {
+      definitions = Suggestions.definitions(model);
+      references = Suggestions.references(model);
+    } else {
+      source = navigation.source();
+      definitions = definitions(navigation.definitions());
+      references = references(navigation.references(), definitions);
+    }
     if (!problems.isEmpty()) {
       throw new GeneratorException(problems);
     }
@@ -76,14 +92,13 @@ public final class Resolver {
         highlights,
         definitions,
         references,
-        definitionsGuessed,
-        referencesGuessed);
+        navigation == null);
   }
 
   private void checkId(String id) {
     if (id == null) {
       problem("id", "missing; for example \"" + Guesses.id(model) + "\"");
-    } else if (!ID.matcher(id).matches()) {
+    } else if (!validId(id)) {
       problem("id", "must be lower case letters, digits and '-', starting with a letter");
     }
   }
@@ -106,25 +121,23 @@ public final class Resolver {
     }
   }
 
-  private Map<TokenInfo, Highlight> highlights(Map<String, String> overrides) {
-    // A token mapped to null has its guess switched off with "none".
+  /** The tokens the highlighting file lists, and only those, in token type order. */
+  private Map<TokenInfo, Highlight> highlights(Highlighting file) {
+    source = file.source();
     var chosen = new LinkedHashMap<TokenInfo, Highlight>();
-    overrides.forEach((key, value) -> {
-      Optional<TokenInfo> token = model.token(key);
-      if (token.isEmpty()) {
-        problem("highlights." + key, "no such token in the grammar");
-      } else if (value.equals(PackConfig.NO_HIGHLIGHT)) {
-        chosen.put(token.get(), null);
-      } else {
-        highlightValue("highlights." + key, value).ifPresent(h -> chosen.put(token.get(), h));
-      }
-    });
+    file.highlights()
+        .forEach((key, value) -> {
+          Optional<TokenInfo> token = model.token(key);
+          if (token.isEmpty()) {
+            problem(key, "no such token in the grammar");
+          } else {
+            highlightValue(key, value).ifPresent(h -> chosen.put(token.get(), h));
+          }
+        });
     var highlights = new LinkedHashMap<TokenInfo, Highlight>();
     for (TokenInfo token : model.tokens()) {
-      Highlight highlight =
-          chosen.containsKey(token) ? chosen.get(token) : Guesses.highlight(token).orElse(null);
-      if (highlight != null) {
-        highlights.put(token, highlight);
+      if (chosen.containsKey(token)) {
+        highlights.put(token, chosen.get(token));
       }
     }
     return highlights;
@@ -135,12 +148,7 @@ public final class Resolver {
     if (highlight.isEmpty()) {
       problem(
           path,
-          "unknown highlight \""
-              + value
-              + "\"; expected one of "
-              + choices(Highlight.values())
-              + " or "
-              + PackConfig.NO_HIGHLIGHT);
+          "unknown highlight \"" + value + "\"; expected one of " + choices(Highlight.values()));
     }
     return highlight;
   }
@@ -237,7 +245,7 @@ public final class Resolver {
     return kind;
   }
 
-  /** Config files write enum values in lower case, such as {@code enum_member}. */
+  /** Settings files write enum values in lower case, such as {@code enum_member}. */
   static String configName(Enum<?> value) {
     return value.name().toLowerCase(Locale.ROOT);
   }

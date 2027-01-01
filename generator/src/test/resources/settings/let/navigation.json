@@ -1,0 +1,9 @@
+{
+  "definitions": [
+    { "rule": "letDecl", "name": "ID", "kind": "variable" }
+  ],
+  "references": [
+    { "rule": "varRef", "name": "ID", "to": ["variable"] },
+    { "rule": "expr", "name": "ID" }
+  ]
+}

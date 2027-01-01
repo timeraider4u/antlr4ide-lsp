@@ -1,0 +1,21 @@
+{
+  "COMMENT": "comment",
+  "OBJ_Y": "keyword",
+  "OBJ_M": "keyword",
+  "OBJ": "keyword",
+  "IFEQ": "keyword",
+  "IFNEQ": "keyword",
+  "IFNDEF": "keyword",
+  "ELSE": "keyword",
+  "ENDIF": "keyword",
+  "Y": "keyword",
+  "M": "keyword",
+  "INCLUDE": "keyword",
+  "STRING": "string",
+  "SHELL_CHAR": "operator",
+  "DOLLAR": "operator",
+  "PLUS": "operator",
+  "COLON": "operator",
+  "EQ": "operator",
+  "SLASH": "operator"
+}

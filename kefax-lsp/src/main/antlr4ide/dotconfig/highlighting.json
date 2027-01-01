@@ -1,0 +1,13 @@
+{
+  "NOT_SET": "comment",
+  "COMMENT": "comment",
+  "NAME": "name",
+  "EQ": "operator",
+  "Y": "keyword",
+  "N": "keyword",
+  "M": "keyword",
+  "HEX": "number",
+  "INT": "number",
+  "STRING": "string",
+  "VALUE_COMMENT": "comment"
+}

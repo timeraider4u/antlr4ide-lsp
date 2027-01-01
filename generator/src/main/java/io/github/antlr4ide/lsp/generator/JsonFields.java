@@ -105,18 +105,6 @@ final class JsonFields {
     return List.copyOf(values);
   }
 
-  JsonObject object(JsonObject parent, String key) {
-    JsonElement value = parent.get(key);
-    if (value == null || value.isJsonNull()) {
-      return null;
-    }
-    if (value.isJsonObject()) {
-      return value.getAsJsonObject();
-    }
-    problem(key, "must be an object");
-    return null;
-  }
-
   List<JsonObject> objects(JsonObject parent, String key) {
     JsonElement value = parent.get(key);
     if (value == null || value.isJsonNull()) {

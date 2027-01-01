@@ -8,12 +8,13 @@ below is internal to the plug-in, and its commands and options may change in any
 ## generate
 
 ```sh
-generate --out <dir> [--package <name>] [--examples <dir>] [--own-sources <dir>]... <grammar.g4>...
+generate --out <dir> [--package <name>] [--examples <dir>] [--own-sources <dir>]... [--settings <dir>] <grammar.g4>...
 ```
 
 Writes one pack from its grammars. The config file is `<Name>.antlr4ide.json` next to the parser grammar, where
 `<Name>` is the grammar's name without `Parser`. A missing config file is written first, with the guessed id, file
-patterns and start rule, and `"definitions": null` and `"references": null`. An existing one is never changed.
+patterns and start rule. An existing one is never changed. The pack's own `highlighting.json` and `navigation.json`,
+in the `<id>/` folder of `--settings`, replace the guesses completely where they exist.
 
 Everything else goes into the `--out` folder, which the plug-in sets to `build/antlr4ide/<pack>/`:
 
@@ -23,8 +24,8 @@ Everything else goes into the `--out` folder, which the plug-in sets to `build/a
 | `main/java/<package>/<Id>Pack.java` | An empty class extending the base class |
 | `main/resources/META-INF/services/io.github.antlr4ide.lsp.pack.LanguagePack` | The pack class's name |
 | `test/java/<package>/<Id>PackTest.java` | A test class that runs the examples with the testkit |
-| `<Name>.antlr4ide.resolved.json` | The config with every guess filled in |
-| `<id>.guesses.json` | The guessed definitions and references, in the config file's format |
+| `highlighting.json` | The guessed highlights, in the format of the pack's own file |
+| `navigation.json` | The guessed definitions and references, in the format of the pack's own file |
 
 | Option | Meaning |
 | --- | --- |
@@ -32,10 +33,12 @@ Everything else goes into the `--out` folder, which the plug-in sets to `build/a
 | `--package <name>` | The Java package. Without it, the package in the grammar's `@header`; a run with neither fails, and one with both fails if they differ. |
 | `--examples <dir>` | The pack's folder of test examples, which the test class names. Without the option the test class uses the testkit's default, `src/test/antlr4ide/<id>`. The generator writes nothing there. |
 | `--own-sources <dir>` | A source folder whose `<Id>Pack.java` or `<Id>PackTest.java`, in the pack's package, replaces the generated one. May be repeated. |
+| `--settings <dir>` | The folder whose `<id>/highlighting.json` and `<id>/navigation.json` replace the guesses; the plug-in sets it to `src/main/antlr4ide`. Without it, the pack uses the guesses. |
 
-The run prints one `wrote` line per file, `warning:` lines for problems that do not stop it, and `note:` lines for
-guesses that a confirmed list in the config file leaves out. Problems in the grammars or the config file are printed as
-`error:` lines and end the run with status 1; a wrong command line ends it with status 2.
+The run prints one `wrote` line per file, `warning:` lines for problems in the grammars that do not stop it, and
+`note:` lines for guesses that the pack's own `navigation.json` leaves out. Problems in the grammars, the config file
+or the settings files are printed as `error:` lines and end the run with status 1; a wrong command line ends it with
+status 2.
 
 ## client
 

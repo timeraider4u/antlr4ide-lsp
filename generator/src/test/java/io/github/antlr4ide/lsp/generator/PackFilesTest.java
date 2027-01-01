@@ -22,7 +22,9 @@ class PackFilesTest {
       throws IOException {
     List<Path> grammars = TestGrammars.copy(dir.resolve("antlr"), TestGrammars.let());
     return new Generator()
-        .generate(new GenerateRequest(grammars, LET_PACKAGE, dir.resolve("out"), examples, own));
+        .generate(
+            new GenerateRequest(
+                grammars, LET_PACKAGE, dir.resolve("out"), examples, own, TestGrammars.settings()));
   }
 
   @Test

@@ -2,17 +2,19 @@ package io.github.antlr4ide.lsp.generator;
 
 import io.github.antlr4ide.lsp.pack.Highlight;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * What the generator assumes where the config file says nothing. Highlights are guessed on every
- * run, so tokens added to the grammar later are covered too; the rest only fills in the config file
- * that the first build writes.
+ * What the generator assumes where nobody wrote anything. Highlights are guessed on every run, so
+ * tokens added to the grammar later are covered while the pack has no highlighting file of its own;
+ * the rest only fills in the config file that the first build writes.
  */
 final class Guesses {
 
@@ -50,6 +52,15 @@ final class Guesses {
         .filter(name -> !used.contains(name))
         .findFirst()
         .or(() -> model.rules().stream().map(ParserRule::name).findFirst());
+  }
+
+  /** Every token that a guess highlights, in token type order. */
+  static Map<TokenInfo, Highlight> highlights(GrammarModel model) {
+    var highlights = new LinkedHashMap<TokenInfo, Highlight>();
+    for (TokenInfo token : model.tokens()) {
+      highlight(token).ifPresent(h -> highlights.put(token, h));
+    }
+    return highlights;
   }
 
   /**

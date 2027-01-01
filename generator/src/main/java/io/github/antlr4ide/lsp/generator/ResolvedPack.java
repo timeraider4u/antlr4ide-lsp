@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The config file checked against the grammar, with every guess filled in: what the generated pack
- * does.
+ * The config file and the settings files checked against the grammar, with every guess filled in:
+ * what the generated pack does.
  *
  * @param id the pack's id
  * @param filePatterns the file names or globs the pack handles
@@ -16,9 +16,8 @@ import java.util.Map;
  * @param highlights every highlighted token, in token type order
  * @param definitions the rules that define names
  * @param references the rules that use names
- * @param definitionsGuessed whether the definitions are guesses, as the config file says {@code
- *     null}
- * @param referencesGuessed whether the references are guesses
+ * @param navigationGuessed whether the definitions and references are guesses, as the pack has no
+ *     navigation file of its own
  */
 public record ResolvedPack(
     String id,
@@ -28,8 +27,7 @@ public record ResolvedPack(
     Map<TokenInfo, Highlight> highlights,
     List<DefinitionSpec> definitions,
     List<ReferenceSpec> references,
-    boolean definitionsGuessed,
-    boolean referencesGuessed) {
+    boolean navigationGuessed) {
 
   public ResolvedPack {
     filePatterns = List.copyOf(filePatterns);

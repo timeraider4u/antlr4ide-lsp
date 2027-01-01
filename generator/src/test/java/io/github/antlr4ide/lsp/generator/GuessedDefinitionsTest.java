@@ -13,7 +13,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** {@code "definitions": null}, the guesses file and the config file a run writes (decision 21). */
+/**
+ * Guessed definitions and references, the generated navigation file and the written config file.
+ */
 class GuessedDefinitionsTest {
 
   private static final String LET_PACKAGE = "com.example.let";
@@ -25,8 +27,19 @@ class GuessedDefinitionsTest {
   }
 
   private static Generator.GenerateResult generate(List<Path> grammars, Path dir) {
-    return new Generator().generate(new GenerateRequest(grammars, LET_PACKAGE, dir.resolve("out")));
+    return new Generator()
+        .generate(
+            new GenerateRequest(
+                grammars,
+                LET_PACKAGE,
+                dir.resolve("out"),
+                null,
+                List.of(),
+                dir.resolve("settings")));
   }
+
+  private static final String CONFIG =
+      "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}";
 
   @Test
   void writesAMissingConfigFileOnce(@TempDir Path dir) throws IOException {
@@ -41,14 +54,11 @@ class GuessedDefinitionsTest {
           "filePatterns": [
             "*.let"
           ],
-          "startRule": "prog",
-          "definitions": null,
-          "references": null
+          "startRule": "prog"
         }
         """,
         Files.readString(config));
-    assertTrue(first.pack().definitionsGuessed());
-    assertTrue(first.pack().referencesGuessed());
+    assertTrue(first.pack().navigationGuessed());
     assertEquals(List.of(), first.warnings());
 
     Files.writeString(config, Files.readString(config).replace("*.let", "*.lets"));
@@ -58,7 +68,7 @@ class GuessedDefinitionsTest {
   }
 
   @Test
-  void nullUsesTheGuesses(@TempDir Path dir) throws Exception {
+  void withoutANavigationFileTheGuesses(@TempDir Path dir) throws Exception {
     Generator.GenerateResult result = generate(letIn(dir.resolve("antlr")), dir);
     GrammarModel model = TestGrammars.letModel();
     assertEquals(Suggestions.definitions(model), result.pack().definitions());
@@ -70,59 +80,49 @@ class GuessedDefinitionsTest {
   }
 
   @Test
-  void writesTheGuessesFile(@TempDir Path dir) throws IOException {
+  void theGeneratedNavigationFileHoldsTheGuesses(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Path config = dir.resolve("Let.antlr4ide.json");
-    Files.writeString(
-        config,
-        "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-            + " \"definitions\": [], \"references\": []}");
+    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
+    TestGrammars.settings(
+        dir, "let", "navigation.json", "{\"definitions\": [], \"references\": []}");
     Generator.GenerateResult result = generate(grammars, dir);
-    assertEquals(dir.resolve("out/let.guesses.json"), result.guesses());
-    String guesses = Files.readString(result.guesses());
+    assertEquals(dir.resolve("out/navigation.json"), result.navigation());
+    String guesses = Files.readString(result.navigation());
     assertTrue(guesses.contains("\"rule\": \"letDecl\""), guesses);
     assertTrue(guesses.contains("\"rule\": \"varRef\""), guesses);
-    // Confirmed lists, even empty ones, are used as written.
-    assertFalse(result.pack().definitionsGuessed());
+    // The pack's own file, even with empty lists, is used as written.
+    assertFalse(result.pack().navigationGuessed());
     assertEquals(List.of(), result.pack().definitions());
   }
 
   @Test
-  void notesGuessesThatAConfirmedListLeavesOut(@TempDir Path dir) throws IOException {
+  void notesGuessesThatTheNavigationFileLeavesOut(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Path config = dir.resolve("Let.antlr4ide.json");
-    Files.writeString(
-        config,
-        "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-            + " \"definitions\": [], \"references\": [{\"rule\": \"varRef\", \"name\": \"ID\"}]}");
+    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
+    Path settings =
+        TestGrammars.settings(
+            dir,
+            "let",
+            "navigation.json",
+            "{\"references\": [{\"rule\": \"varRef\", \"name\": \"ID\"}]}");
     Generator.GenerateResult result = generate(grammars, dir);
     assertEquals(1, result.notes().size());
     String note = result.notes().get(0);
-    assertTrue(note.startsWith("Let.antlr4ide.json: guesses that its lists leave out"), note);
+    assertTrue(
+        note.startsWith(settings.resolve("let/navigation.json") + ": guesses that it leaves out"),
+        note);
     assertTrue(note.contains("\"rule\": \"letDecl\""), note);
     assertTrue(note.contains("\"rule\": \"expr\""), note);
     assertFalse(note.contains("\"rule\": \"varRef\""), note);
   }
 
   @Test
-  void aMissingKeyIsAWarning(@TempDir Path dir) throws IOException {
+  void noNoteWhenTheNavigationFileListsEveryGuess(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Path config = dir.resolve("Let.antlr4ide.json");
-    Files.writeString(
-        config,
-        "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-            + " \"definitions\": []}");
-    Generator.GenerateResult result = generate(grammars, dir);
-    assertEquals(
-        List.of(
-            config
-                + ": references: missing, so the guessed ones are used; write"
-                + " \"references\": null to say so, or list them"),
-        result.warnings());
-    assertTrue(result.pack().referencesGuessed());
-    // Guessed references are in use, so only the definition the empty list leaves out is noted.
-    String note = String.join("\n", result.notes());
-    assertTrue(note.contains("\"rule\": \"letDecl\""), note);
-    assertFalse(note.contains("\"rule\": \"varRef\""), note);
+    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
+    Generator.GenerateResult guessed = generate(grammars, dir);
+    Path folder = Files.createDirectories(dir.resolve("settings/let"));
+    Files.copy(guessed.navigation(), folder.resolve("navigation.json"));
+    assertEquals(List.of(), generate(grammars, dir).notes());
   }
 }

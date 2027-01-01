@@ -48,8 +48,8 @@ class MainTest {
         String.join(
             "\n",
             "wrote " + main.resolve("LetPackBase.java"),
-            "wrote " + out.resolve("Let.antlr4ide.resolved.json"),
-            "wrote " + out.resolve("let.guesses.json"),
+            "wrote " + out.resolve("highlighting.json"),
+            "wrote " + out.resolve("navigation.json"),
             "wrote " + main.resolve("LetPack.java"),
             "wrote " + out.resolve("main/resources/" + PackFilesWriter.SERVICE_FILE),
             "wrote " + out.resolve("test/java/com/example/let/LetPackTest.java"),
@@ -88,9 +88,8 @@ class MainTest {
   void generatePrintsNotes(@TempDir Path dir) throws IOException {
     List<Path> grammars =
         TestGrammars.let(
-            dir,
-            "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\","
-                + " \"definitions\": [], \"references\": []}");
+            dir, "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}");
+    Path settings = TestGrammars.settings(dir, "let", "navigation.json", "{}");
     Run run =
         run(
             "generate",
@@ -98,9 +97,13 @@ class MainTest {
             "p",
             "--out",
             dir.resolve("out").toString(),
+            "--settings",
+            settings.toString(),
             grammars.get(0).toString());
     assertEquals(0, run.status(), run.err());
-    assertTrue(run.out().contains("note: Let.antlr4ide.json: guesses that its lists"), run.out());
+    Path navigation = settings.resolve("let/navigation.json");
+    assertTrue(
+        run.out().contains("note: " + navigation + ": guesses that it leaves out"), run.out());
   }
 
   @Test
@@ -213,6 +216,7 @@ class MainTest {
         "client vscode --out o --overrides d --name n --version 1 --package p c.json  | --package only applies to generate",
         "client vscode --out o --overrides d --name n --version 1 --examples e c.json | --examples only applies to generate",
         "client vscode --out o --overrides d --name n --version 1 --own-sources s c.json | --own-sources only applies to generate",
+        "client vscode --out o --overrides d --name n --version 1 --settings s c.json | --settings only applies to generate",
         "client --out o vscode c.json          | client needs an editor, such as: client vscode",
         "client vscode                         | no config files given",
         "client                                | client needs an editor, such as: client vscode",
