@@ -26,6 +26,7 @@ public final class Generator {
    * @param baseClass {@code <Name>PackBase.java}
    * @param highlighting the generated {@code highlighting.json}: the guessed highlights
    * @param navigation the generated {@code navigation.json}: the guessed definitions and references
+   * @param vscode the generated {@code vscode/language-configuration.json}, or {@code null}
    * @param packFiles the pack class, service entry and test class written
    * @param pack what the generated pack does
    * @param warnings problems that do not stop the run, in the grammars
@@ -35,6 +36,7 @@ public final class Generator {
       Path baseClass,
       Path highlighting,
       Path navigation,
+      Path vscode,
       List<Path> packFiles,
       ResolvedPack pack,
       List<String> warnings,
@@ -51,8 +53,9 @@ public final class Generator {
    * Writes the pack into the request's output folder: {@code <Name>PackBase.java} and {@code
    * <Name>Pack.java} under {@code main/java}, the service entry under {@code main/resources},
    * {@code <Name>PackTest.java} under {@code test/java}, and the guesses as {@code
-   * highlighting.json} and {@code navigation.json}. The pack's own settings files, where there are
-   * any, replace the guesses.
+   * highlighting.json} and {@code navigation.json}, and if asked {@code
+   * vscode/language-configuration.json}. The pack's own settings files, where there are any,
+   * replace the guesses.
    *
    * @throws GeneratorException listing every problem in the grammars, the language's entry or the
    *     settings files
@@ -79,6 +82,11 @@ public final class Generator {
     write(
         navigation,
         SettingsJson.navigation(Suggestions.definitions(model), Suggestions.references(model)));
+    Path vscode = null;
+    if (request.vscode()) {
+      vscode = out.resolve(VscodeClient.LANGUAGE_CONFIGURATION);
+      write(vscode, VscodeClient.json(VscodeClient.languageConfiguration(model.editorHints())));
+    }
     var packFiles =
         new ArrayList<>(PackFilesWriter.write(request, model, pack, packageName, source));
     var notes = new ArrayList<String>();
@@ -86,12 +94,12 @@ public final class Generator {
       notes.addAll(Suggestions.notListed(model, pack, settings.navigation().source()));
     }
     return new GenerateResult(
-        baseClass, highlighting, navigation, packFiles, pack, model.warnings(), notes);
+        baseClass, highlighting, navigation, vscode, packFiles, pack, model.warnings(), notes);
   }
 
   /**
    * Writes an editor client's files for the languages the request names into the output folder,
-   * merged with the project's override files.
+   * with the packs' own language configurations where they have one.
    *
    * @return one line per file written, and notes
    * @throws GeneratorException if a language's grammars or entry have errors

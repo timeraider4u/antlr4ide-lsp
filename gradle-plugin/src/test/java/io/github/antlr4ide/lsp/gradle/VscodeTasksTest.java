@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.gradle.api.GradleException;
+import org.gradle.api.Action;
 import org.gradle.api.Project;
 import org.gradle.api.Task;
 import org.gradle.api.internal.project.ProjectInternal;
@@ -34,15 +34,17 @@ class VscodeTasksTest {
     Files.writeString(dir.resolve(path), text);
   }
 
-  /** Two languages, calc and greet. */
-  private Project project(List<String> clients) throws IOException {
+  /** Two languages, calc and greet; a {@code vscode { }} block unless {@code vscode} is null. */
+  private Project project(Action<VscodeSettings> vscode) throws IOException {
     write("src/main/antlr/calc/Calc.g4", "grammar Calc;\n");
     write("src/main/antlr/greet/Greet.g4", "grammar Greet;\n");
     Project project =
         ProjectBuilder.builder().withProjectDir(dir.toFile()).withName("lang").build();
     project.getPluginManager().apply("io.github.antlr4ide.lsp");
     var settings = project.getExtensions().getByType(Antlr4ideLspExtension.class);
-    settings.getClients().set(clients);
+    if (vscode != null) {
+      settings.vscode(vscode);
+    }
     for (String name : List.of("calc", "greet")) {
       String grammar = name + "/" + LanguageGrammars.taskName(name) + ".g4";
       settings
@@ -73,15 +75,45 @@ class VscodeTasksTest {
   }
 
   @Test
-  void noClientsNoTasks() throws IOException {
-    Project project = project(List.of());
+  void noBlockNoTasks() throws IOException {
+    Project project = project(null);
     assertTrue(project.getTasks().findByName(VscodeTasks.GENERATE) == null);
     assertTrue(project.getTasks().findByName(VscodeTasks.EXTENSION) == null);
+    var pack = (JavaExec) project.getTasks().getByName("antlr4ideGenerateCalc");
+    assertFalse(arguments(pack).contains("--vscode"), arguments(pack).toString());
+    assertEquals(false, pack.getInputs().getProperties().get("vscode"));
+  }
+
+  @Test
+  void theBlocksSettingsGoToTheGenerator() throws IOException {
+    write("icon.png", "png");
+    Project project =
+        project(vscode -> {
+          vscode.getPublisher().set("me");
+          vscode.getDisplayName().set("Lang!");
+          vscode.getIcon().set(dir.resolve("icon.png").toFile());
+        });
+    var generate = (JavaExec) project.getTasks().getByName(VscodeTasks.GENERATE);
+    List<String> args = arguments(generate);
+    String icon = dir.resolve("icon.png").toString();
+    assertEquals(
+        List.of("--publisher", "me", "--display-name", "Lang!", "--icon", icon),
+        args.subList(args.indexOf("--publisher"), args.indexOf("--language")));
+    assertEquals("me", generate.getInputs().getProperties().get("publisher"));
+    assertEquals("Lang!", generate.getInputs().getProperties().get("displayName"));
+  }
+
+  @Test
+  void anEmptyBlockMakesThePacksGuessTheLanguageConfiguration() throws IOException {
+    Project project = project(vscode -> {});
+    var pack = (JavaExec) project.getTasks().getByName("antlr4ideGenerateCalc");
+    assertTrue(arguments(pack).contains("--vscode"), arguments(pack).toString());
+    assertEquals(true, pack.getInputs().getProperties().get("vscode"));
   }
 
   @Test
   void theVscodeClientIsGeneratedAndPutTogether() throws IOException {
-    Project project = project(List.of("vscode"));
+    Project project = project(vscode -> {});
     var generate = (JavaExec) project.getTasks().getByName(VscodeTasks.GENERATE);
     assertEquals(LanguageTasks.MAIN_CLASS, generate.getMainClass().get());
     // The client needs no pack's generator run.
@@ -101,8 +133,8 @@ class VscodeTasksTest {
             "vscode",
             "--out",
             generated,
-            "--overrides",
-            dir.resolve(VscodeTasks.OVERRIDES).toString(),
+            "--settings",
+            dir.resolve(LanguageTasks.SETTINGS).toString(),
             "--name",
             "lang",
             "--version",
@@ -146,7 +178,7 @@ class VscodeTasksTest {
 
   @Test
   void theGenerateTaskStartsEmptyAndAddsTheScript() throws IOException {
-    Project project = project(List.of("vscode"));
+    Project project = project(vscode -> {});
     var generate = (JavaExec) project.getTasks().getByName(VscodeTasks.GENERATE);
     write("build/antlr4ide/vscode/generated/stale.json", "{}\n");
     generate.getActions().get(0).execute(generate);
@@ -158,18 +190,9 @@ class VscodeTasksTest {
 
   @Test
   void theProjectVersionIsTheExtensionsVersion() throws IOException {
-    Project project = project(List.of("vscode"));
+    Project project = project(vscode -> {});
     project.setVersion("1.4.0");
     assertEquals("1.4.0", VscodeTasks.version(project));
-  }
-
-  @Test
-  void anUnknownClientFails() {
-    var e =
-        assertThrows(
-            GradleException.class,
-            () -> Antlr4ideLspPlugin.clients(null, List.of("vscode", "emacs"), List.of(), null));
-    assertEquals("antlr4ide.clients: there is no client emacs; there is vscode", e.getMessage());
   }
 
   @Test

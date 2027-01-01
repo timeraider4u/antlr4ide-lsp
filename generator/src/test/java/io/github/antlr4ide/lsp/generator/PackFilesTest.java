@@ -29,7 +29,8 @@ class PackFilesTest {
                 dir.resolve("out"),
                 examples,
                 own,
-                TestGrammars.settings()));
+                TestGrammars.settings(),
+                false));
   }
 
   @Test

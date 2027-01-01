@@ -17,6 +17,7 @@ import java.util.List;
  *     replaces the generated one, such as {@code src/main/java}
  * @param settings the folder whose sub-folder {@code <id>/} holds the pack's own settings files,
  *     such as {@code src/main/antlr4ide}; {@code null} uses the guesses
+ * @param vscode whether to write the guessed {@code vscode/language-configuration.json} too
  */
 public record GenerateRequest(
     Language language,
@@ -24,7 +25,8 @@ public record GenerateRequest(
     Path outDir,
     Path examples,
     List<Path> ownSources,
-    Path settings) {
+    Path settings,
+    boolean vscode) {
 
   /** The source folder of the pack's classes in {@code outDir}. */
   public static final String MAIN_JAVA = "main/java";
@@ -41,6 +43,6 @@ public record GenerateRequest(
 
   /** A request without examples, own sources and settings files. */
   public GenerateRequest(Language language, String packageName, Path outDir) {
-    this(language, packageName, outDir, null, List.of(), null);
+    this(language, packageName, outDir, null, List.of(), null, false);
   }
 }

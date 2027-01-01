@@ -92,7 +92,7 @@ jobs:
       # The plug-in packages plugin-test's .vsix with vsce, on a Node it downloads; VS Code must
       # install it.
       - run: ../gradlew :plugin-test:assemble
-      - run: npm run test:install -- ../plugin-test/build/distributions/plugin-test-*.vsix plugin-test.plugin-test
+      - run: npm run test:install -- ../plugin-test/build/distributions/plugin-test-*.vsix undefined-publisher.plugin-test
       - run: npm run package
       - uses: actions/upload-artifact@v7
         with:
