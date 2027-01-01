@@ -6,9 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
- * Writes {@code <Name>PackBase}: every value of the resolved config, baked in as Java. It is
- * replaced on every run; custom code goes into {@code <Name>Pack}, which extends it. The layout is
- * in {@code pack-base.stg}; this class only computes the Java names and quotes the strings.
+ * Writes {@code <Name>PackBase}: every value of the resolved pack, baked in as Java. It is replaced
+ * on every run; custom code goes into {@code <Name>Pack}, which extends it. The layout is in {@code
+ * pack-base.stg}; this class only computes the Java names and quotes the strings.
  */
 final class PackBaseWriter {
 

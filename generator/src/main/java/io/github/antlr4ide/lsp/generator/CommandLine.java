@@ -6,12 +6,12 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The parsed command line: a command, options and files. It is internal to the Gradle plug-in,
+ * The parsed command line: a command, options and languages. It is internal to the Gradle plug-in,
  * which runs it on every build; its options may change between versions (decision 15).
  *
  * @param command "generate" or "client"
  * @param editor for the "client" command, the editor, such as "vscode"; otherwise {@code null}
- * @param files the {@code .g4} files, or for the "client" command the packs' config files
+ * @param languages the languages, one for "generate", each with its grammars
  * @param packageName {@code --package}, or {@code null}
  * @param out {@code --out}, or {@code null}
  * @param examples {@code --examples}, or {@code null}
@@ -24,7 +24,7 @@ import java.util.Set;
 record CommandLine(
     String command,
     String editor,
-    List<Path> files,
+    List<Language> languages,
     String packageName,
     Path out,
     Path examples,
@@ -36,19 +36,21 @@ record CommandLine(
 
   static final String USAGE =
       """
-      Usage: antlr4ide-lsp-generator generate [options] <grammar.g4>...
-             antlr4ide-lsp-generator client vscode [options] <config.antlr4ide.json>...
+      Usage: antlr4ide-lsp-generator generate [options] <language>
+             antlr4ide-lsp-generator client vscode [options] <language>...
 
-      The Gradle plug-in io.github.antlr4ide.lsp runs this on every build. The options are
-      internal to it and may change between versions.
+      The Gradle plug-in io.github.antlr4ide.lsp runs this on every build, with the languages
+      of its build file. The options are internal to it and may change between versions.
 
       Commands:
-        generate   Write the pack from the grammars and their config file,
-                   <Name>.antlr4ide.json next to the parser grammar, which is written first
-                   if it is missing.
-        client     Write an editor client's files for one or more packs, given by their
-                   config files; the grammars lie next to each. The project's override files
-                   are merged in; a missing package.override.json is written first.
+        generate   Write one language's pack.
+        client     Write an editor client's files for one or more languages. The project's
+                   override files are merged in.
+
+      A language is its entry in the build file:
+        --language <id> [--file-pattern <pattern>]... [--start-rule <rule>]
+            [--open-completion-after <character>]... <grammar.g4>...
+        The grammars are the parser or combined grammar and its lexer grammar.
 
       Options:
         --out <dir>          the folder to write to (required). generate: main/java,
@@ -98,9 +100,17 @@ record CommandLine(
   }
 
   private void check() {
-    if (files.isEmpty()) {
-      throw new IllegalArgumentException(
-          command.equals("client") ? "no config files given" : "no grammar files given");
+    if (languages.isEmpty()) {
+      throw new IllegalArgumentException("no --language given");
+    }
+    if (command.equals("generate") && languages.size() > 1) {
+      throw new IllegalArgumentException("generate takes one --language");
+    }
+    for (Language language : languages) {
+      if (language.grammars().isEmpty()) {
+        throw new IllegalArgumentException(
+            "--language " + language.id() + ": no grammar files given");
+      }
     }
     if (out == null) {
       throw new IllegalArgumentException(command + " needs --out");
@@ -135,8 +145,9 @@ record CommandLine(
   private static final class Parser {
     private final String[] args;
     private int next;
-    private final List<Path> files = new ArrayList<>();
+    private final List<Language> languages = new ArrayList<>();
     private final List<Path> ownSources = new ArrayList<>();
+    private LanguageArgs language;
     private String packageName;
     private Path out;
     private Path examples;
@@ -162,13 +173,21 @@ record CommandLine(
           case "--overrides" -> overrides = Path.of(value(arg));
           case "--name" -> name = value(arg);
           case "--version" -> version = value(arg);
+          case "--language" -> {
+            endLanguage();
+            language = new LanguageArgs(value(arg));
+          }
+          case "--file-pattern" -> current(arg).filePatterns.add(value(arg));
+          case "--start-rule" -> current(arg).startRule = value(arg);
+          case "--open-completion-after" -> current(arg).openCompletionAfter.add(value(arg));
           default -> file(arg);
         }
       }
+      endLanguage();
       return new CommandLine(
           command,
           editor,
-          List.copyOf(files),
+          List.copyOf(languages),
           packageName,
           out,
           examples,
@@ -179,11 +198,24 @@ record CommandLine(
           version);
     }
 
+    private void endLanguage() {
+      if (language != null) {
+        languages.add(language.toLanguage());
+      }
+    }
+
+    private LanguageArgs current(String arg) {
+      if (language == null) {
+        throw new IllegalArgumentException(arg + " needs a --language before it");
+      }
+      return language;
+    }
+
     private void file(String arg) {
       if (arg.startsWith("-")) {
         throw new IllegalArgumentException("unknown option " + arg);
       }
-      files.add(Path.of(arg));
+      current(arg).grammars.add(Path.of(arg));
     }
 
     private String value(String option) {
@@ -191,6 +223,23 @@ record CommandLine(
         throw new IllegalArgumentException(option + " needs a value");
       }
       return args[next++];
+    }
+  }
+
+  /** The arguments of one {@code --language}, as they come. */
+  private static final class LanguageArgs {
+    private final String id;
+    private final List<Path> grammars = new ArrayList<>();
+    private final List<String> filePatterns = new ArrayList<>();
+    private final List<String> openCompletionAfter = new ArrayList<>();
+    private String startRule;
+
+    LanguageArgs(String id) {
+      this.id = id;
+    }
+
+    Language toLanguage() {
+      return new Language(id, grammars, filePatterns, startRule, openCompletionAfter);
     }
   }
 }

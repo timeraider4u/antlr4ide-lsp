@@ -23,7 +23,7 @@ final class PackFilesWriter {
   /**
    * Writes the pack class, service entry and test class into the request's output folder.
    *
-   * @param source the config file's name, for the files' comments
+   * @param source what the pack comes from, for the files' comments
    * @return the files written
    */
   static List<Path> write(

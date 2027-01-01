@@ -1,5 +1,0 @@
-{
-  "id": "kbuild",
-  "filePatterns": ["Kbuild", "*.kbuild"],
-  "startRule": "file"
-}

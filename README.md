@@ -17,20 +17,21 @@ Turns an ANTLR 4 grammar into editor support for any editor that speaks the Lang
 | `pack-api/` | `antlr4ide-lsp-pack-api` | The interface a language pack implements |
 | `core/` | `antlr4ide-lsp-core` | The server: protocol, documents, common features |
 | `testkit/` | `antlr4ide-lsp-testkit` | Test suites for packs, one JUnit 5 test per example file |
-| `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a config file, and the VS Code client's `package.json` |
-| `gradle-plugin/` | `io.github.antlr4ide.lsp` (Gradle plug-in) | Builds a language server from one folder of grammars per pack, with the generator |
+| `generator/` | `antlr4ide-lsp-generator` | Creates a pack from `.g4` grammars and a language's entry in the build file, and the VS Code client's `package.json` |
+| `gradle-plugin/` | `io.github.antlr4ide.lsp` (Gradle plug-in) | Builds a language server from the languages in its build file, with the generator |
 | `vscode-client/` | `antlr4ide-lsp-vscode-client` (npm) | Library for VS Code extensions: finds Java, starts the server, adds the commands and settings; bundled into the generic `extension.js` that the plug-in ships |
 | `vscode/` | `antlr4ide-lsp-vscode` | VS Code extension for every pack in this repository, on `vscode-client` |
 | `antlr4-grammar-lsp/` | `antlr4-grammar-lsp` | The language server for ANTLR 4 grammars (`.g4`), on the grammar from grammars-v4 |
 | `kefax-lsp/` | not published | The kefax language server: packs for Linux kernel `.config`, `Kbuild` and `.cmd` files (the saved compiler command lines), in one runnable jar |
 | `plugin-test/` | not published | A build test for the plug-in: two small packs, one with its package in the grammar's `@header` and one without |
 
-`antlr4-grammar-lsp` and `kefax-lsp` are built with `io.github.antlr4ide.lsp`. `antlr4-grammar-lsp` has one pack,
-`src/main/antlr/antlr4/`, in the package `io.github.antlr4ide.antlr4`; `./gradlew :antlr4-grammar-lsp:assemble` builds
+`antlr4-grammar-lsp` and `kefax-lsp` are built with `io.github.antlr4ide.lsp`. `antlr4-grammar-lsp` has one language,
+`antlr4`, in the package `io.github.antlr4ide.antlr4`; `./gradlew :antlr4-grammar-lsp:assemble` builds
 `antlr4-grammar-lsp/build/libs/antlr4-grammar-lsp-server.jar`. `kefax-lsp` belongs to
-[kefax](https://github.com/timeraider4u/kefax) and moves there later. It has one folder of `src/main/antlr` per pack
-(`dotconfig`, `kbuild`, `cmdargs`), with their test examples in `src/test/antlr4ide/<pack>/`. `./gradlew
-:kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar` (`java -jar` runs it).
+[kefax](https://github.com/timeraider4u/kefax) and moves there later. Its build file has three languages
+(`dotconfig`, `kbuild`, `cmdargs`), with their grammars in `src/main/antlr/<id>/` and their test examples in
+`src/test/antlr4ide/<id>/`. `./gradlew :kefax-lsp:assemble` builds `kefax-lsp/build/libs/kefax-lsp-server.jar`
+(`java -jar` runs it).
 
 The server offers syntax errors, highlighting, outline, completion, go to definition, find references, occurrence highlighting and rename for every pack. Navigation works within one file.
 
@@ -50,7 +51,7 @@ formatting with Spotless and google-java-format (Google style), and size and com
 Checkstyle. Coverage reports land in `*/build/reports/jacoco/`; `./gradlew testCodeCoverageReport`
 writes one report for all modules to `build/reports/jacoco/testCodeCoverageReport/`. In `vscode-client/` and `vscode/`,
 `npm run lint` runs oxlint with type-aware rules and `npm run format:check` runs Prettier. `./gradlew build` also
-checks that `vscode/package.json` has one language per pack, with the file patterns of the pack's config file.
+checks that `vscode/package.json` has one language per pack, with the file patterns of the language's entry.
 
 ```sh
 ./gradlew spotlessApply          # format the Java code
@@ -76,15 +77,13 @@ A language server for a grammar you have, such as `LuaLexer.g4` and `LuaParser.g
 [grammars-v4](https://github.com/antlr/grammars-v4):
 
 1. In a new folder, run `gradle init --type basic --dsl kotlin`, and replace `build.gradle.kts` with the build file
-   below.
-2. Put the grammars into a folder of their own, `src/main/antlr/lua/`. Java base classes they need go to
-   `src/main/java`, with their package line added.
-3. Run `./gradlew build`. It writes the config file `src/main/antlr/lua/Lua.antlr4ide.json` with its guesses and
-   builds `build/libs/<project>-server.jar`. Commit the config file.
-4. Check the start rule and file patterns in the config file. Highlighting and go to definition already work from
-   the guesses in `build/antlr4ide/lua/highlighting.json` and `navigation.json`; to correct them, copy a file to
-   `src/main/antlr4ide/lua/` and edit it there.
-5. Add example files anywhere below `src/test/antlr4ide/lua/`. Every build tests them and writes what it found to
+   below. Its entry `lua` names the parser grammar and the file patterns.
+2. Put the grammars into `src/main/antlr/lua/`. Java base classes they need go to `src/main/java`, with their
+   package line added.
+3. Run `./gradlew build`. It builds `build/libs/<project>-server.jar`. Highlighting and go to definition already
+   work from the guesses in `build/antlr4ide/lua/highlighting.json` and `navigation.json`; to correct them, copy a
+   file to `src/main/antlr4ide/lua/` and edit it there.
+4. Add example files anywhere below `src/test/antlr4ide/lua/`. Every build tests them and writes what it found to
    `build/antlr4ide/actual/lua/`; copy the files you want to keep next to the examples.
 
 The plug-in is published with the first release; until then the quick start only works inside
@@ -103,25 +102,36 @@ repositories {
     mavenCentral()
 }
 
-group = "com.example" // the packs' Java package is the group plus the folder's name
+group = "com.example" // the packs' Java package is the group plus the language id
+
+antlr4ide {
+    languages {
+        register("lua") {
+            grammar = file("src/main/antlr/lua/LuaParser.g4")
+            filePatterns = listOf("*.lua")
+        }
+    }
+}
 ```
 
-Each folder of `src/main/antlr` with `.g4` grammars is one pack, such as `src/main/antlr/calc/CalcLexer.g4` and
-`CalcParser.g4`. A build with no folders builds an empty server. The first build after a folder is added writes its
-config file, `calc/Calc.antlr4ide.json`, with the guesses; the build never overwrites it. On CI (`CI` set) a written
-config file is a warning: commit it. Every build generates the rest into `build/`, the pack's own files into
-`build/antlr4ide/<folder>/`:
+Each entry of `languages` is one pack; its name is the language id, which also names the pack's folders. `grammar`
+is the parser or combined grammar. A separate lexer grammar is the one the parser's `tokenVocab` option names, such
+as `LuaLexer.g4`, in the same folder; the build fails if it is missing. `filePatterns` are the file names or globs of
+the language. Two settings are optional: `startRule`, the parser rule that matches a whole file (by default the
+grammar's first parser rule), and `openCompletionAfter`, the characters after which suggestions open by themselves,
+such as `listOf("=")`. A build with no entries builds an empty server; grammars without an entry are left out.
+
+Every build generates everything into `build/`, the pack's own files into `build/antlr4ide/<id>/`:
 
 - the lexer and parser (`generate<Pack>GrammarSource`), in the grammar's `@header` package, or else in
-  `<group>.<folder>`;
+  `<group>.<id>`;
 - `<Id>PackBase` and an empty `<Id>Pack` extending it (`antlr4ideGenerate<Pack>`), and the guesses as
   `highlighting.json` and `navigation.json`;
 - the `META-INF/services` entry for every pack;
-- a JUnit test class, `<Id>PackTest`, that runs the examples in `src/test/antlr4ide/<folder>/`.
+- a JUnit test class, `<Id>PackTest`, that runs the examples in `src/test/antlr4ide/<id>/`.
 
 Your own `<Id>Pack.java` in `src/main/java`, or `<Id>PackTest.java` in `src/test/java`, in the same package, replaces
-the generated one. The build writes nothing else into the project, and it never overwrites a file there; to have the
-config file written again, delete it. `assemble`, and so `build`, also writes
+the generated one. The build writes nothing into `src/`. `assemble`, and so `build`, also writes
 `build/libs/<project>-server.jar`, the core and every pack in one runnable jar. The project's tests find it in the system property `antlr4ide.serverJar`.
 
 How the parts of one pack fit together, from the files you write (left) to the server that uses the pack:
@@ -129,7 +139,7 @@ How the parts of one pack fit together, from the files you write (left) to the s
 ```mermaid
 flowchart LR
     grammar["calc/CalcLexer.g4<br/>calc/CalcParser.g4"]
-    config["calc/Calc.antlr4ide.json<br/>id, file patterns, start rule"]
+    config["build.gradle.kts<br/>languages: calc<br/>grammar, file patterns"]
     settings["src/main/antlr4ide/calc/<br/>highlighting.json, navigation.json<br/>optional"]
     antlr["ANTLR<br/>generateCalcGrammarSource"]
     generator["generator<br/>antlr4ideGenerateCalc"]
@@ -148,8 +158,8 @@ With `antlr4ide { clients = listOf("vscode") }` in the build file, `assemble` al
 in `build/antlr4ide/vscode/extension/`: a generated `package.json` with one language per pack, a language
 configuration per pack, the server jar in `server/`, and the generic `extension.js` of `vscode-client`, which reads
 its commands, settings and languages from that `package.json`. Your own values go into
-`src/main/antlr4ide/vscode/package.override.json`, which the first such build writes with a publisher and a display
-name; it is merged into the generated file on every build and wins. Languages are matched by `id` and commands by
+`src/main/antlr4ide/vscode/package.override.json`, which is merged into the generated file on every build and wins;
+without it, the publisher and the display name are the project's name. Languages are matched by `id` and commands by
 `command`; any other list is replaced, and `null` removes a key. `language-configuration/<id>.override.json` in the
 same folder works the same way for a pack's language configuration.
 
@@ -162,9 +172,9 @@ installs vsce from a lock file in the plug-in jar, without install scripts. Both
 The plug-in applies `java-library` and `antlr`, adds the pack API, the testkit and the generator at its own version,
 and runs the tests on JUnit 5.
 
-The config file names the language's id, file patterns and start rule. Highlighting is guessed from token names and
-literals, definitions and references from rule names (such as `*Decl` and `*Ref`). Every build writes the guesses to
-`build/antlr4ide/<folder>/highlighting.json` and `navigation.json`, even when you have your own. A file of the same
+Highlighting is guessed from token names and literals, definitions and references from rule names (such as `*Decl`
+and `*Ref`). Every build writes the guesses to `build/antlr4ide/<id>/highlighting.json` and `navigation.json`, even
+when you have your own. A file of the same
 name in `src/main/antlr4ide/<id>/` replaces the generated one completely; nothing is merged, so a token your
 `highlighting.json` leaves out is not highlighted. The build fails if a file names a rule, token, highlight or kind
 that does not exist. While you have your own `navigation.json`, the build prints the guesses it leaves out, such as

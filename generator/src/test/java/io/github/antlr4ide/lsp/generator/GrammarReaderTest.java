@@ -24,8 +24,7 @@ class GrammarReaderTest {
     assertEquals(
         List.of("prog", "stmt", "letDecl", "deleteStmt", "printStmt", "varRef", "expr"),
         model.rules().stream().map(ParserRule::name).toList());
-    assertEquals(
-        model.parserGrammar().resolveSibling("Let.antlr4ide.json"), model.defaultConfigFile());
+    assertEquals("Let.g4", model.parserGrammar().getFileName().toString());
   }
 
   @Test

@@ -1,6 +1,0 @@
-{
-  "id": "dotconfig",
-  "filePatterns": [".config", ".config.old", "defconfig", "*_defconfig", "config-[0-9]*"],
-  "startRule": "file",
-  "completionTriggerCharacters": ["="]
-}

@@ -34,15 +34,26 @@ class VscodeTasksTest {
     Files.writeString(dir.resolve(path), text);
   }
 
-  /** Two packs, calc with a config file and greet still without one. */
+  /** Two languages, calc and greet. */
   private Project project(List<String> clients) throws IOException {
     write("src/main/antlr/calc/Calc.g4", "grammar Calc;\n");
-    write("src/main/antlr/calc/Calc.antlr4ide.json", "{}\n");
     write("src/main/antlr/greet/Greet.g4", "grammar Greet;\n");
     Project project =
         ProjectBuilder.builder().withProjectDir(dir.toFile()).withName("lang").build();
     project.getPluginManager().apply("io.github.antlr4ide.lsp");
-    project.getExtensions().getByType(Antlr4ideLspExtension.class).getClients().set(clients);
+    var settings = project.getExtensions().getByType(Antlr4ideLspExtension.class);
+    settings.getClients().set(clients);
+    for (String name : List.of("calc", "greet")) {
+      String grammar = "src/main/antlr/" + name + "/" + LanguageGrammars.taskName(name) + ".g4";
+      settings
+          .getLanguages()
+          .register(
+              name,
+              language -> {
+                language.getGrammar().set(project.file(grammar));
+                language.getFilePatterns().add("*." + name);
+              });
+    }
     ((ProjectInternal) project).evaluate();
     return project;
   }
@@ -73,14 +84,16 @@ class VscodeTasksTest {
     Project project = project(List.of("vscode"));
     var generate = (JavaExec) project.getTasks().getByName(VscodeTasks.GENERATE);
     assertEquals(LanguageTasks.MAIN_CLASS, generate.getMainClass().get());
+    // The client needs no pack's generator run.
     assertEquals(
-        Set.of("antlr4ideGenerateCalc", "antlr4ideGenerateGreet"),
+        Set.of(),
         dependsOn(generate).stream()
             .filter(t -> t.startsWith("antlr4ideGenerate"))
             .collect(Collectors.toSet()));
     assertEquals("lang", generate.getInputs().getProperties().get("name"));
     assertEquals("0.0.0", generate.getInputs().getProperties().get("version"));
-    // Only the config files that exist when the task runs.
+    assertEquals(
+        List.of("*.greet"), generate.getInputs().getProperties().get("greet.filePatterns"));
     String generated = dir.resolve("build/antlr4ide/vscode/generated").toString();
     assertEquals(
         List.of(
@@ -94,7 +107,16 @@ class VscodeTasksTest {
             "lang",
             "--version",
             "0.0.0",
-            dir.resolve("src/main/antlr/calc/Calc.antlr4ide.json").toString()),
+            "--language",
+            "calc",
+            "--file-pattern",
+            "*.calc",
+            dir.resolve("src/main/antlr/calc/Calc.g4").toString(),
+            "--language",
+            "greet",
+            "--file-pattern",
+            "*.greet",
+            dir.resolve("src/main/antlr/greet/Greet.g4").toString()),
         arguments(generate));
 
     var extension = (Sync) project.getTasks().getByName(VscodeTasks.EXTENSION);

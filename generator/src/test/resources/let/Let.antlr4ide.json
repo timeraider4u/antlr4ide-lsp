@@ -1,6 +1,0 @@
-{
-  "id": "let",
-  "filePatterns": ["*.let"],
-  "startRule": "prog",
-  "completionTriggerCharacters": ["="]
-}

@@ -1,5 +1,0 @@
-{
-  "id": "antlr4",
-  "filePatterns": ["*.g4"],
-  "startRule": "grammarSpec"
-}

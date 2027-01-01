@@ -4,6 +4,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import org.gradle.api.Project;
+import org.gradle.api.Task;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.Directory;
 import org.gradle.api.file.FileCollection;
@@ -18,8 +19,8 @@ import org.gradle.api.tasks.testing.Test;
 import org.gradle.jvm.tasks.Jar;
 
 /**
- * The plug-in's tasks: for each pack an ANTLR task and a generator run, then one file of service
- * entries for all of them.
+ * The plug-in's tasks: for each language an ANTLR task and a generator run, then one file of
+ * service entries for all of them.
  */
 final class LanguageTasks {
 
@@ -57,69 +58,69 @@ final class LanguageTasks {
   }
 
   /** The pack's package for ANTLR and the generator, or {@code null} if a grammar sets one. */
-  private String packageName(GrammarFolder pack) {
-    if (pack.headerPackage() != null) {
+  private String packageName(Language language) {
+    if (LanguageGrammars.of(language).headerPackage() != null) {
       return null;
     }
-    return pack.defaultPackage(String.valueOf(project.getGroup()));
+    return LanguageGrammars.defaultPackage(language.getName(), String.valueOf(project.getGroup()));
   }
 
   /** {@code generate<Pack>GrammarSource} and {@code antlr4ideGenerate<Pack>}. */
-  void pack(GrammarFolder pack) {
-    Provider<Directory> parsers = build("generated-src/antlr/" + pack.name());
+  void pack(Language language) {
+    String name = language.getName();
+    Provider<Directory> parsers = build("generated-src/antlr/" + name);
     TaskProvider<AntlrTask> antlr =
         project
             .getTasks()
             .register(
-                "generate" + pack.taskName() + "GrammarSource",
+                "generate" + LanguageGrammars.taskName(name) + "GrammarSource",
                 AntlrTask.class,
                 task -> {
-                  task.setDescription(
-                      "Generates the lexer and parser of the " + pack.name() + " pack.");
-                  task.setSource(project.fileTree(pack.folder(), tree -> tree.include("*.g4")));
+                  task.setDescription("Generates the lexer and parser of the " + name + " pack.");
+                  task.setSource(project.provider(() -> LanguageGrammars.of(language).files()));
                   task.setOutputDirectory(parsers.get().getAsFile());
                   // The antlr plug-in gives every ANTLR task the antlr configuration.
                 });
-    // ANTLR takes plain arguments: the group is known once the build file ran.
+    // ANTLR takes plain arguments: the group and the grammar are known once the build file ran.
     project.afterEvaluate(p -> {
-      String packageName = packageName(pack);
+      String packageName = packageName(language);
       if (packageName != null) {
         antlr.configure(task -> task.getArguments().addAll(List.of("-package", packageName)));
       }
     });
     main.getJava().srcDir(antlr);
-    generate(pack);
+    generate(language);
   }
 
   /**
    * {@code antlr4ideGenerate<Pack>}: the generator writes everything of the pack into {@code
-   * build/antlr4ide/<pack>/}, the guessed settings files too, and a missing config file into the
-   * project.
+   * build/antlr4ide/<pack>/}, the guessed settings files too.
    */
-  private void generate(GrammarFolder pack) {
-    Provider<Directory> out = build("antlr4ide/" + pack.name());
-    String examples = EXAMPLES + "/" + pack.name();
+  private void generate(Language language) {
+    String name = language.getName();
+    Provider<Directory> out = build("antlr4ide/" + name);
+    String examples = EXAMPLES + "/" + name;
     List<File> ownSources = List.of(project.file("src/main/java"), project.file("src/test/java"));
-    var ci = project.getProviders().environmentVariable("CI");
     TaskProvider<JavaExec> generate =
         project
             .getTasks()
             .register(
-                generateTask(pack),
+                generateTask(name),
                 JavaExec.class,
                 task -> {
                   task.setDescription(
                       "Writes the "
-                          + pack.name()
-                          + " pack's classes from its grammars and config"
-                          + " file, and the config file first if it is missing.");
+                          + name
+                          + " pack's classes from its grammars, its entry in the build file and"
+                          + " its settings files.");
                   task.setGroup("build");
                   task.setClasspath(project.getConfigurations().getByName(PackSetup.GENERATOR));
                   task.getMainClass().set(MAIN_CLASS);
                   task.getInputs()
-                      .dir(pack.folder())
+                      .files(grammarFolder(project, language))
                       .withPathSensitivity(PathSensitivity.RELATIVE)
                       .withPropertyName("grammars");
+                  entryInputs(task, language);
                   // A class of one's own replaces the generated one.
                   task.getInputs()
                       .files(ownSources)
@@ -137,56 +138,67 @@ final class LanguageTasks {
                       .withPropertyName("examples");
                   task.getInputs()
                       .property(
-                          "packageName", project.provider(() -> String.valueOf(packageName(pack))));
+                          "packageName",
+                          project.provider(() -> String.valueOf(packageName(language))));
                   task.getOutputs().dir(out).withPropertyName("pack");
                   // Files of an earlier id or package would still be compiled.
                   task.doFirst(t -> project.delete(out));
-                  boolean configMissing = configs(pack).isEmpty();
-                  task.doLast(t -> {
-                    if (wroteConfig(pack, configMissing, ci.isPresent())) {
-                      t.getLogger()
-                          .warn(
-                              "{}: no config file was committed, so this build wrote one with the"
-                                  + " guesses; commit it",
-                              pack.folder());
-                    }
-                  });
-                  task.getArgumentProviders().add(() -> arguments(pack, out, examples, ownSources));
+                  task.getArgumentProviders()
+                      .add(() -> arguments(language, out, examples, ownSources));
                 });
     main.getJava().srcDir(project.files(out.map(d -> d.dir(MAIN_JAVA))).builtBy(generate));
     test.getJava().srcDir(project.files(out.map(d -> d.dir(TEST_JAVA))).builtBy(generate));
     serviceDirs.from(project.files(out.map(d -> d.dir(MAIN_RESOURCES))).builtBy(generate));
   }
 
+  /** The folder of the language's grammar, whole, for the grammars the grammar imports. */
+  static FileCollection grammarFolder(Project project, Language language) {
+    return project.files(
+        project.provider(() -> LanguageGrammars.of(language).parser().getParentFile()));
+  }
+
   /** {@code antlr4ideGenerate<Pack>}. */
-  static String generateTask(GrammarFolder pack) {
-    return "antlr4ideGenerate" + pack.taskName();
+  static String generateTask(String name) {
+    return "antlr4ideGenerate" + LanguageGrammars.taskName(name);
   }
 
-  /** Whether a CI build wrote the pack's config file: one that should have been committed. */
-  static boolean wroteConfig(GrammarFolder pack, boolean configMissing, boolean onCi) {
-    return configMissing && onCi && !configs(pack).isEmpty();
+  /** The entry's values, as inputs of a task that passes them to the generator. */
+  static void entryInputs(Task task, Language language) {
+    String prefix = language.getName() + ".";
+    task.getInputs().property(prefix + "filePatterns", language.getFilePatterns());
+    task.getInputs().property(prefix + "startRule", language.getStartRule()).optional(true);
+    task.getInputs().property(prefix + "openCompletionAfter", language.getOpenCompletionAfter());
   }
 
-  /** The pack's config files, once its generator run wrote a missing one. */
-  static List<File> configs(GrammarFolder pack) {
-    File[] files = pack.folder().listFiles(f -> f.getName().endsWith(".antlr4ide.json"));
-    return files == null ? List.of() : List.of(files);
+  /** The language for the generator: {@code --language <id>}, its values, its grammars. */
+  static List<String> languageArguments(Language language) {
+    var args = new ArrayList<String>(List.of("--language", language.getName()));
+    for (String pattern : language.getFilePatterns().get()) {
+      args.addAll(List.of("--file-pattern", pattern));
+    }
+    if (language.getStartRule().isPresent()) {
+      args.addAll(List.of("--start-rule", language.getStartRule().get()));
+    }
+    for (String character : language.getOpenCompletionAfter().get()) {
+      args.addAll(List.of("--open-completion-after", character));
+    }
+    LanguageGrammars.of(language).files().forEach(grammar -> args.add(grammar.getPath()));
+    return args;
   }
 
   private List<String> arguments(
-      GrammarFolder pack, Provider<Directory> out, String examples, List<File> ownSources) {
+      Language language, Provider<Directory> out, String examples, List<File> ownSources) {
     var args = new ArrayList<String>();
     args.addAll(List.of("generate", "--out", path(out), "--examples", examples));
     args.addAll(List.of("--settings", project.file(SETTINGS).getPath()));
     for (File dir : ownSources) {
       args.addAll(List.of("--own-sources", dir.getPath()));
     }
-    String packageName = packageName(pack);
+    String packageName = packageName(language);
     if (packageName != null) {
       args.addAll(List.of("--package", packageName));
     }
-    pack.grammars().forEach(grammar -> args.add(grammar.getPath()));
+    args.addAll(languageArguments(language));
     return args;
   }
 

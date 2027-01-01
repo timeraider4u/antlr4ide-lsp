@@ -2,7 +2,7 @@ package io.github.antlr4ide.lsp.generator;
 
 import java.util.List;
 
-/** The generator cannot go on: the grammar, the config file or the options are wrong. */
+/** The generator cannot go on: the grammar, an entry, a settings file or the options are wrong. */
 public final class GeneratorException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;

@@ -10,22 +10,13 @@ import io.github.antlr4ide.lsp.pack.Highlight;
 import java.util.List;
 import java.util.Map;
 
-/** Writes the first config file and the generated settings files. */
-final class ConfigJson {
+/** Writes the generated settings files. */
+final class SettingsJson {
 
   private static final Gson GSON =
       new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-  private ConfigJson() {}
-
-  /** The first config file for the grammar, with the guessed id, file patterns and start rule. */
-  static String first(GrammarModel model) {
-    var json = new JsonObject();
-    json.addProperty("id", Guesses.id(model));
-    json.add("filePatterns", strings(Guesses.filePatterns(model)));
-    json.addProperty("startRule", Guesses.startRule(model).orElse("file"));
-    return GSON.toJson(json) + "\n";
-  }
+  private SettingsJson() {}
 
   /** A {@code highlighting.json}: every highlighted token, in token type order. */
   static String highlighting(Map<TokenInfo, Highlight> highlights) {

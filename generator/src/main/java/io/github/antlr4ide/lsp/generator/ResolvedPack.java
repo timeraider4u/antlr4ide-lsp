@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The config file and the settings files checked against the grammar, with every guess filled in:
- * what the generated pack does.
+ * A language's entry and its settings files checked against the grammar, with every default filled
+ * in: what the generated pack does.
  *
  * @param id the pack's id
  * @param filePatterns the file names or globs the pack handles
