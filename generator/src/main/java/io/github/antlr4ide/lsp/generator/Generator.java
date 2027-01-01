@@ -26,7 +26,7 @@ public final class Generator {
    * @param baseClass {@code <Name>PackBase.java}
    * @param highlighting the generated {@code highlighting.json}: the guessed highlights
    * @param navigation the generated {@code navigation.json}: the guessed definitions and references
-   * @param vscode the generated {@code vscode-language-configuration.json}, or {@code null}
+   * @param vscode the generated {@code vscode/language-configuration.json}, or {@code null}
    * @param packFiles the pack class, service entry and test class written
    * @param pack what the generated pack does
    * @param warnings problems that do not stop the run, in the grammars
@@ -54,7 +54,7 @@ public final class Generator {
    * <Name>Pack.java} under {@code main/java}, the service entry under {@code main/resources},
    * {@code <Name>PackTest.java} under {@code test/java}, and the guesses as {@code
    * highlighting.json} and {@code navigation.json}, and if asked {@code
-   * vscode-language-configuration.json}. The pack's own settings files, where there are any,
+   * vscode/language-configuration.json}. The pack's own settings files, where there are any,
    * replace the guesses.
    *
    * @throws GeneratorException listing every problem in the grammars, the language's entry or the

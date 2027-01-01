@@ -187,8 +187,8 @@ class ClientTest {
     String own = "// mine\n{\"comments\": {\"lineComment\": \"#\"}}\n";
     Path file =
         Files.writeString(
-            Files.createDirectories(dir.resolve("settings/let"))
-                .resolve("vscode-language-configuration.json"),
+            Files.createDirectories(dir.resolve("settings/let/vscode"))
+                .resolve("language-configuration.json"),
             own);
 
     new Generator().client(request(dir, List.of(let, other), "1.0.0"));
@@ -218,7 +218,7 @@ class ClientTest {
   void anUnreadableLanguageConfigurationFails(@TempDir Path dir) throws IOException {
     Language let = letPack("let", "*.let");
     // A folder where the pack's own language configuration would be.
-    Files.createDirectories(dir.resolve("settings/let/vscode-language-configuration.json"));
+    Files.createDirectories(dir.resolve("settings/let/vscode/language-configuration.json"));
     assertThrows(
         UncheckedIOException.class,
         () -> new Generator().client(request(dir, List.of(let), "1.0.0")));
@@ -253,7 +253,7 @@ class ClientTest {
   @Test
   void problems(@TempDir Path dir) throws IOException {
     Language let = letPack("let", "*.let");
-    String file = "settings/let/vscode-language-configuration.json";
+    String file = "settings/let/vscode/language-configuration.json";
     Path broken = dir.resolve("broken");
     Files.createDirectories(broken.resolve(file).getParent());
     Files.writeString(broken.resolve(file), "[1]");

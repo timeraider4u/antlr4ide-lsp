@@ -69,9 +69,9 @@ record CommandLine(
         --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
                              <Name>PackTest.java replaces the generated one. May be repeated.
         --settings <dir>     the folder whose <id>/highlighting.json, <id>/navigation.json
-                             and <id>/vscode-language-configuration.json replace the
+                             and <id>/vscode/language-configuration.json replace the
                              guesses.
-        --vscode             generate: write the guessed vscode-language-configuration.json
+        --vscode             generate: write the guessed vscode/language-configuration.json
                              too.
         --name <name>        client: the extension's name, also the prefix of its commands
                              and settings (required).

@@ -35,7 +35,7 @@ Everything goes into the `--out` folder, which the plug-in sets to `build/antlr4
 | `test/java/<package>/<Id>PackTest.java` | A test class that runs the examples with the testkit |
 | `highlighting.json` | The guessed highlights, in the format of the pack's own file |
 | `navigation.json` | The guessed definitions and references, in the format of the pack's own file |
-| `vscode-language-configuration.json` | With `--vscode`: the guessed comment markers, brackets and auto-closing pairs, in VS Code's format |
+| `vscode/language-configuration.json` | With `--vscode`: the guessed comment markers, brackets and auto-closing pairs, in VS Code's format |
 
 | Option | Meaning |
 | --- | --- |
@@ -44,7 +44,7 @@ Everything goes into the `--out` folder, which the plug-in sets to `build/antlr4
 | `--examples <dir>` | The pack's folder of test examples, which the test class names. Without the option the test class uses the testkit's default, `src/test/antlr4ide/<id>`. The generator writes nothing there. |
 | `--own-sources <dir>` | A source folder whose `<Id>Pack.java` or `<Id>PackTest.java`, in the pack's package, replaces the generated one. May be repeated. |
 | `--settings <dir>` | The folder whose `<id>/highlighting.json` and `<id>/navigation.json` replace the guesses; the plug-in sets it to `src/main/antlr4ide`. Without it, the pack uses the guesses. |
-| `--vscode` | Also write the guessed `vscode-language-configuration.json`; the plug-in sets it with a `vscode { }` block. |
+| `--vscode` | Also write the guessed `vscode/language-configuration.json`; the plug-in sets it with a `vscode { }` block. |
 
 The run prints one `wrote` line per file, `warning:` lines for problems in the grammars that do not stop it, and
 `note:` lines for guesses that the pack's own `navigation.json` leaves out. Problems in the grammars, the entry or the
@@ -60,7 +60,7 @@ client vscode --out <dir> [--settings <dir>] --name <name> --version <version> [
 
 Writes the generated files of a VS Code extension for one or more languages. Into `--out` go `package.json`, with one
 language per pack, `language-configuration/<id>.json` per pack and the icon as `icon.<ending>`. A pack's own
-`vscode-language-configuration.json`, in the `<id>/` folder of `--settings`, is copied as its language configuration
+`vscode/language-configuration.json`, in the `<id>/` folder of `--settings`, is copied as its language configuration
 and replaces the guess completely; nothing is merged, and nothing is written into `--settings`. `--name` is the
 extension's name and the prefix of its commands and settings, such as `<name>.java.home`. Without `--publisher`, the
 publisher is the placeholder `undefined-publisher` and the run prints a `warning:` line; without `--display-name`, the

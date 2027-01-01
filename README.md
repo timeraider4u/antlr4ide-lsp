@@ -168,8 +168,8 @@ antlr4ide {
 ```
 
 The language configuration holds comment markers, brackets and auto-closing pairs, in VS Code's own format. Every
-build writes its guess to `build/antlr4ide/<id>/vscode-language-configuration.json`; a file of the same name in
-`src/main/antlr4ide/<id>/` replaces it completely. Menus, commands and other features of your own go into a separate,
+build writes its guess to `build/antlr4ide/<id>/vscode/language-configuration.json`; your own
+`src/main/antlr4ide/<id>/vscode/language-configuration.json` replaces it completely. Menus, commands and other features of your own go into a separate,
 handwritten extension that names this one in `extensionDependencies`; it needs the real publisher.
 
 `assemble` then packages that folder as `build/distributions/<project>-<version>.vsix` with

@@ -85,7 +85,7 @@ class MainTest {
             "*.let",
             let(dir));
     assertEquals(0, run.status(), run.err());
-    Path configuration = out.resolve("vscode-language-configuration.json");
+    Path configuration = out.resolve("vscode/language-configuration.json");
     assertTrue(run.out().contains("wrote " + configuration + "\n"), run.out());
     assertTrue(Files.readString(configuration).contains("\"lineComment\": \"//\""));
   }

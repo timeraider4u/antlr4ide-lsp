@@ -102,7 +102,7 @@ final class LanguageTasks {
   /**
    * {@code antlr4ideGenerate<Pack>}: the generator writes everything of the pack into {@code
    * build/antlr4ide/<pack>/}, the guessed settings files too, with a {@code vscode { }} block also
-   * {@code vscode-language-configuration.json}.
+   * {@code vscode/language-configuration.json}.
    */
   private void generate(Language language) {
     String name = language.getName();

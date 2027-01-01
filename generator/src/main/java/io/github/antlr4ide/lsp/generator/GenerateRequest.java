@@ -17,7 +17,7 @@ import java.util.List;
  *     replaces the generated one, such as {@code src/main/java}
  * @param settings the folder whose sub-folder {@code <id>/} holds the pack's own settings files,
  *     such as {@code src/main/antlr4ide}; {@code null} uses the guesses
- * @param vscode whether to write the guessed {@code vscode-language-configuration.json} too
+ * @param vscode whether to write the guessed {@code vscode/language-configuration.json} too
  */
 public record GenerateRequest(
     Language language,

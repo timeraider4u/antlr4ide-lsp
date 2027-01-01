@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * Writes the generated files of a VS Code extension for one or more packs, into a folder that every
  * build replaces: {@code package.json} with one language per pack, a language configuration per
- * pack and the icon. A pack's own {@code vscode-language-configuration.json} in its settings folder
+ * pack and the icon. A pack's own {@code vscode/language-configuration.json} in its settings folder
  * replaces its guessed language configuration completely; nothing is merged. Without a publisher,
  * the extension has a placeholder and the report a warning. The extension's code is the generic
  * {@code extension.js} of {@code antlr4ide-lsp-vscode-client}, which reads its prefix, name and
@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
 final class VscodeClient {
 
   /** A pack's language configuration for VS Code, guessed or its own. */
-  static final String LANGUAGE_CONFIGURATION = "vscode-language-configuration.json";
+  static final String LANGUAGE_CONFIGURATION = "vscode/language-configuration.json";
 
   /** The publisher of an extension whose build file sets none. */
   static final String PLACEHOLDER_PUBLISHER = "undefined-publisher";

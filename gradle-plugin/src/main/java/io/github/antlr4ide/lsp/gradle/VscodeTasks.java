@@ -96,7 +96,7 @@ final class VscodeTasks {
 
   /** The block's settings and the packs' own language configurations, as inputs. */
   static void settingsInputs(Task task, VscodeSettings vscode, FileCollection settings) {
-    // A pack's own vscode-language-configuration.json replaces the guess.
+    // A pack's own vscode/language-configuration.json replaces the guess.
     task.getInputs()
         .files(settings)
         .withPathSensitivity(PathSensitivity.RELATIVE)
