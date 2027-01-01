@@ -92,6 +92,8 @@ class Antlr4ideLspPluginTest {
             build("antlr4ide/calc"),
             "--examples",
             "src/test/antlr4ide/calc",
+            "--settings",
+            dir.resolve("src/main/antlr4ide").toString(),
             "--own-sources",
             dir.resolve("src/main/java").toString(),
             "--own-sources",

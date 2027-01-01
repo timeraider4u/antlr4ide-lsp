@@ -1,0 +1,9 @@
+{
+  "'let'": "keyword",
+  "'delete'": "keyword",
+  "'print'": "function",
+  "ID": "name",
+  "NUMBER": "number",
+  "STRING": "string",
+  "LINE_COMMENT": "comment"
+}

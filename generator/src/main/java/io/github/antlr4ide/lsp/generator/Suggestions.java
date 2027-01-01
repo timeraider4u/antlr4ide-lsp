@@ -13,10 +13,10 @@ import java.util.regex.Pattern;
 
 /**
  * Guessed definitions and references, found from rule names. A grammar cannot say whether a name is
- * defined or used, so a pack uses them only while its config file says {@code null} for them, and
- * they are written to the guesses file for a person to check and copy; they never enter the config
- * file by themselves. Where a rule's name and its shape disagree, nothing is guessed: an entry left
- * out is added by hand, while a wrong one misleads.
+ * defined or used, so a pack uses them only while it has no {@code navigation.json} of its own.
+ * Every build writes them to the generated {@code navigation.json} for a person to check and copy.
+ * Where a rule's name and its shape disagree, nothing is guessed: an entry left out is added by
+ * hand, while a wrong one misleads.
  */
 final class Suggestions {
 
@@ -31,29 +31,25 @@ final class Suggestions {
   }
 
   /**
-   * Guesses that a confirmed list leaves out, such as for a rule added to the grammar since: a note
-   * with the entries to copy, or nothing.
+   * Guesses that the pack's own navigation file leaves out, such as for a rule added to the grammar
+   * since: a note with the entries to copy, or nothing.
    */
-  static List<String> notListed(GrammarModel model, ResolvedPack pack, String configFile) {
+  static List<String> notListed(GrammarModel model, ResolvedPack pack, String navigationFile) {
     Set<String> defined = new HashSet<>();
     pack.definitions().forEach(d -> defined.add(d.rule()));
     Set<String> used = new HashSet<>();
     pack.references().forEach(r -> used.add(r.rule()));
     List<DefinitionSpec> definitions =
-        pack.definitionsGuessed()
-            ? List.of()
-            : definitions(model).stream().filter(d -> !defined.contains(d.rule())).toList();
+        definitions(model).stream().filter(d -> !defined.contains(d.rule())).toList();
     List<ReferenceSpec> references =
-        pack.referencesGuessed()
-            ? List.of()
-            : references(model).stream().filter(r -> !used.contains(r.rule())).toList();
+        references(model).stream().filter(r -> !used.contains(r.rule())).toList();
     if (definitions.isEmpty() && references.isEmpty()) {
       return List.of();
     }
     return List.of(
-        configFile
-            + ": guesses that its lists leave out; copy those that fit:\n"
-            + ConfigJson.entries(definitions, references));
+        navigationFile
+            + ": guesses that it leaves out; copy those that fit:\n"
+            + ConfigJson.navigation(definitions, references));
   }
 
   /**

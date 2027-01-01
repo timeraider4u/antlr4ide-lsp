@@ -54,15 +54,20 @@ public final class Main {
   private static void generate(CommandLine line, PrintStream out, PrintStream err) {
     var request =
         new GenerateRequest(
-            line.files(), line.packageName(), line.out(), line.examples(), line.ownSources());
+            line.files(),
+            line.packageName(),
+            line.out(),
+            line.examples(),
+            line.ownSources(),
+            line.settings());
     Generator.GenerateResult result = new Generator().generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
     if (result.writtenConfig() != null) {
       out.println("wrote " + result.writtenConfig());
     }
     out.println("wrote " + result.baseClass());
-    out.println("wrote " + result.resolvedConfig());
-    out.println("wrote " + result.guesses());
+    out.println("wrote " + result.highlighting());
+    out.println("wrote " + result.navigation());
     result.packFiles().forEach(file -> out.println("wrote " + file));
     result.notes().forEach(note -> out.println("note: " + note));
   }

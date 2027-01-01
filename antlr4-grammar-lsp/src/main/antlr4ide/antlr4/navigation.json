@@ -1,0 +1,15 @@
+{
+  "definitions": [
+    { "rule": "grammarDecl", "name": ["RULE_REF", "TOKEN_REF"], "kind": "module" },
+    { "rule": "parserRuleSpec", "name": "RULE_REF", "kind": "function" },
+    { "rule": "lexerRuleSpec", "name": "TOKEN_REF", "kind": "constant" },
+    { "rule": "modeSpec", "name": ["RULE_REF", "TOKEN_REF"], "kind": "class" },
+    { "rule": "tokensSpec", "name": ["RULE_REF", "TOKEN_REF"], "kind": "constant", "each": true },
+    { "rule": "channelsSpec", "name": ["RULE_REF", "TOKEN_REF"], "kind": "enum_member", "each": true }
+  ],
+  "references": [
+    { "rule": "ruleref", "name": "RULE_REF", "to": ["function"] },
+    { "rule": "terminalDef", "name": "TOKEN_REF", "to": ["constant"] },
+    { "rule": "lexerCommandExpr", "name": ["RULE_REF", "TOKEN_REF"], "to": ["constant", "class", "enum_member"] }
+  ]
+}

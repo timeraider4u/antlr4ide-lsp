@@ -16,6 +16,7 @@ import java.util.Set;
  * @param out {@code --out}, or {@code null}
  * @param examples {@code --examples}, or {@code null}
  * @param ownSources every {@code --own-sources}
+ * @param settings {@code --settings}, or {@code null}
  * @param overrides {@code --overrides}, or {@code null}
  * @param name {@code --name}, or {@code null}
  * @param version {@code --version}, or {@code null}
@@ -28,6 +29,7 @@ record CommandLine(
     Path out,
     Path examples,
     List<Path> ownSources,
+    Path settings,
     Path overrides,
     String name,
     String version) {
@@ -50,7 +52,8 @@ record CommandLine(
 
       Options:
         --out <dir>          the folder to write to (required). generate: main/java,
-                             main/resources, test/java, the resolved config and the guesses.
+                             main/resources, test/java, and the guessed highlighting.json
+                             and navigation.json.
                              client: package.json and language-configuration/.
         --package <name>     generate: the Java package (default: the one in the grammar's
                              @header).
@@ -58,6 +61,8 @@ record CommandLine(
                              class names.
         --own-sources <dir>  generate: a source folder whose <Name>Pack.java or
                              <Name>PackTest.java replaces the generated one. May be repeated.
+        --settings <dir>     generate: the folder whose <id>/highlighting.json and
+                             <id>/navigation.json replace the guesses.
         --overrides <dir>    client: the folder of the override files (required).
         --name <name>        client: the extension's name, also the prefix of its commands
                              and settings unless the override file sets one (required).
@@ -108,6 +113,7 @@ record CommandLine(
     only("generate", packageName != null, "--package");
     only("generate", examples != null, "--examples");
     only("generate", !ownSources.isEmpty(), "--own-sources");
+    only("generate", settings != null, "--settings");
     only("client", overrides != null, "--overrides");
     only("client", name != null, "--name");
     only("client", version != null, "--version");
@@ -134,6 +140,7 @@ record CommandLine(
     private String packageName;
     private Path out;
     private Path examples;
+    private Path settings;
     private Path overrides;
     private String name;
     private String version;
@@ -151,6 +158,7 @@ record CommandLine(
           case "--out" -> out = Path.of(value(arg));
           case "--examples" -> examples = Path.of(value(arg));
           case "--own-sources" -> ownSources.add(Path.of(value(arg)));
+          case "--settings" -> settings = Path.of(value(arg));
           case "--overrides" -> overrides = Path.of(value(arg));
           case "--name" -> name = value(arg);
           case "--version" -> version = value(arg);
@@ -165,6 +173,7 @@ record CommandLine(
           out,
           examples,
           List.copyOf(ownSources),
+          settings,
           overrides,
           name,
           version);

@@ -1,9 +1,5 @@
 {
   "id": "calc",
-  "filePatterns": [
-    "*.calc"
-  ],
-  "startRule": "file",
-  "definitions": null,
-  "references": null
+  "filePatterns": ["*.calc"],
+  "startRule": "file"
 }

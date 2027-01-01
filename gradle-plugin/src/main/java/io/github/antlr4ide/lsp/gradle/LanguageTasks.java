@@ -31,6 +31,9 @@ final class LanguageTasks {
   /** The folder of every pack's test examples, one sub-folder per pack (decision 23). */
   static final String EXAMPLES = "src/test/antlr4ide";
 
+  /** The folder of the packs' own settings files, one sub-folder per pack id. */
+  static final String SETTINGS = "src/main/antlr4ide";
+
   // The folders in build/antlr4ide/<pack>/ that the generator writes.
   static final String MAIN_JAVA = "main/java";
   static final String MAIN_RESOURCES = "main/resources";
@@ -90,7 +93,8 @@ final class LanguageTasks {
 
   /**
    * {@code antlr4ideGenerate<Pack>}: the generator writes everything of the pack into {@code
-   * build/antlr4ide/<pack>/}, and a missing config file and examples folder into the project.
+   * build/antlr4ide/<pack>/}, the guessed settings files too, and a missing config file into the
+   * project.
    */
   private void generate(GrammarFolder pack) {
     Provider<Directory> out = build("antlr4ide/" + pack.name());
@@ -121,6 +125,11 @@ final class LanguageTasks {
                       .files(ownSources)
                       .withPathSensitivity(PathSensitivity.RELATIVE)
                       .withPropertyName("ownSources");
+                  // A pack's own highlighting.json and navigation.json replace the guesses.
+                  task.getInputs()
+                      .files(project.fileTree(SETTINGS))
+                      .withPathSensitivity(PathSensitivity.RELATIVE)
+                      .withPropertyName("settings");
                   // The generator warns about what looks wrong among the examples.
                   task.getInputs()
                       .files(project.fileTree(examples))
@@ -169,6 +178,7 @@ final class LanguageTasks {
       GrammarFolder pack, Provider<Directory> out, String examples, List<File> ownSources) {
     var args = new ArrayList<String>();
     args.addAll(List.of("generate", "--out", path(out), "--examples", examples));
+    args.addAll(List.of("--settings", project.file(SETTINGS).getPath()));
     for (File dir : ownSources) {
       args.addAll(List.of("--own-sources", dir.getPath()));
     }
