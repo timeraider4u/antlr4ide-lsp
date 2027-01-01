@@ -3,7 +3,6 @@ package io.github.antlr4ide.lsp.generator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.github.antlr4ide.lsp.pack.Highlight;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -50,50 +49,7 @@ class GuessesTest {
   }
 
   @Test
-  void startRuleEndsInEof() {
-    assertEquals(Optional.of("prog"), Guesses.startRule(TestGrammars.letModel()));
-  }
-
-  @Test
-  void startRuleUsedByNoOtherRule() {
-    // CalcParser has no EOF: sums is the only rule no other rule uses.
-    assertEquals(Optional.of("sums"), Guesses.startRule(TestGrammars.calcModel()));
-  }
-
-  @Test
-  void startRuleWhenEveryRuleIsUsed() {
-    var model =
-        model(
-            List.of(
-                new ParserRule("a", List.of("b"), List.of(), List.of(), false),
-                new ParserRule("b", List.of("a"), List.of(), List.of(), false)));
-    assertEquals(Optional.of("a"), Guesses.startRule(model));
-  }
-
-  @Test
-  void idAndFilePatterns() {
-    assertEquals("let", Guesses.id(TestGrammars.letModel()));
+  void filePatterns() {
     assertEquals(List.of("*.let"), Guesses.filePatterns(TestGrammars.letModel()));
-    assertEquals("antlrv4", Guesses.id(named("ANTLRv4")));
-    assertEquals("c-sharp", Guesses.id(named("C_Sharp")));
-    assertEquals("language", Guesses.id(named("42")));
-  }
-
-  private static GrammarModel named(String name) {
-    return new GrammarModel(
-        name,
-        Path.of(name + ".g4"),
-        "P",
-        "L",
-        null,
-        List.of(),
-        List.of(),
-        List.of(),
-        EditorHints.NONE);
-  }
-
-  private static GrammarModel model(List<ParserRule> rules) {
-    return new GrammarModel(
-        "X", Path.of("X.g4"), "P", "L", null, rules, List.of(), List.of(), EditorHints.NONE);
   }
 }

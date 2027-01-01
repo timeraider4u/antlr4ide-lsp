@@ -5,12 +5,12 @@ import java.io.UncheckedIOException;
 
 /**
  * The generator's internal entry point, which the Gradle plug-in runs in a separate process: {@code
- * generate [options] <grammar.g4>...} and {@code client vscode [options]
- * <config.antlr4ide.json>...}. Its options may change between versions (decision 15).
+ * generate [options] <language>} and {@code client vscode [options] <language>...}, each language
+ * as its entry in the build file says. Its options may change between versions (decision 15).
  */
 public final class Main {
 
-  /** Exit status when the grammars or the config file are wrong. */
+  /** Exit status when the grammars, an entry or a settings file are wrong. */
   static final int FAILED = 1;
 
   /** Exit status when the command line is wrong. */
@@ -54,7 +54,7 @@ public final class Main {
   private static void generate(CommandLine line, PrintStream out, PrintStream err) {
     var request =
         new GenerateRequest(
-            line.files(),
+            line.languages().get(0),
             line.packageName(),
             line.out(),
             line.examples(),
@@ -62,9 +62,6 @@ public final class Main {
             line.settings());
     Generator.GenerateResult result = new Generator().generate(request);
     result.warnings().forEach(warning -> err.println("warning: " + warning));
-    if (result.writtenConfig() != null) {
-      out.println("wrote " + result.writtenConfig());
-    }
     out.println("wrote " + result.baseClass());
     out.println("wrote " + result.highlighting());
     out.println("wrote " + result.navigation());
@@ -76,7 +73,7 @@ public final class Main {
     var request =
         new ClientRequest(
             line.editor(),
-            line.files(),
+            line.languages(),
             line.out().toAbsolutePath(),
             line.overrides().toAbsolutePath(),
             line.name(),

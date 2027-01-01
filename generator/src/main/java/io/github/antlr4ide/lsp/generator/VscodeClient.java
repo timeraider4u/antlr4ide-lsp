@@ -22,15 +22,14 @@ import java.util.regex.Pattern;
  * Writes the generated files of a VS Code extension for one or more packs, into a folder that every
  * build replaces: {@code package.json} with one language per pack and a language configuration per
  * pack. The project's own {@code package.override.json} and {@code
- * language-configuration/<id>.override.json} are merged into them (decision 22); a missing {@code
- * package.override.json} is written first. The extension's code is the generic {@code extension.js}
- * of {@code antlr4ide-lsp-vscode-client}, which reads its prefix, name and languages from this
- * {@code package.json} (decision 24).
+ * language-configuration/<id>.override.json} are merged into them (decision 22); without a {@code
+ * package.override.json}, the publisher and display name are the extension's name. The extension's
+ * code is the generic {@code extension.js} of {@code antlr4ide-lsp-vscode-client}, which reads its
+ * prefix, name and languages from this {@code package.json} (decision 24).
  */
 final class VscodeClient {
 
   static final String PACKAGE_OVERRIDE = "package.override.json";
-  static final String SCHEMA = "https://json.schemastore.org/package";
 
   private static final Gson GSON =
       new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -42,7 +41,7 @@ final class VscodeClient {
   /**
    * A pack the client serves.
    *
-   * @param id the language id, as in the config file
+   * @param id the language id, the entry's name in the build file
    * @param name the grammar's language name, such as {@code Kbuild}, shown in VS Code
    * @param filePatterns the pack's file patterns
    * @param hints comment markers, brackets and quotes
@@ -71,10 +70,8 @@ final class VscodeClient {
   private List<String> write() {
     String name = packageName(request.name());
     Path overrideFile = request.overrides().resolve(PACKAGE_OVERRIDE);
-    var projectFiles = new ProjectFiles();
-    projectFiles.write(overrideFile, GSON.toJson(initialOverride(name)) + "\n");
-    report.addAll(projectFiles.report().stream().filter(line -> line.startsWith("wrote")).toList());
-    JsonObject override = readObject(overrideFile);
+    JsonObject override =
+        Files.exists(overrideFile) ? readObject(overrideFile) : defaultOverride(name);
     write(
         request.out().resolve("package.json"),
         JsonMerge.merge(
@@ -108,10 +105,9 @@ final class VscodeClient {
     return name;
   }
 
-  /** What the configs cannot know, written once for people to change. */
-  private static JsonObject initialOverride(String name) {
+  /** What the build file cannot say yet, while the project has no override file. */
+  private static JsonObject defaultOverride(String name) {
     var json = new JsonObject();
-    json.addProperty("$schema", SCHEMA);
     json.addProperty("publisher", name);
     json.addProperty("displayName", name);
     return json;

@@ -2,7 +2,6 @@ package io.github.antlr4ide.lsp.generator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.antlr4ide.lsp.pack.LanguagePack;
@@ -13,14 +12,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Guessed definitions and references, the generated navigation file and the written config file.
- */
+/** Guessed definitions and references, and the generated navigation file. */
 class GuessedDefinitionsTest {
 
   private static final String LET_PACKAGE = "com.example.let";
 
-  /** Let.g4 alone in a folder, so that its config file is written there. */
+  /** Let.g4 alone in a folder. */
   private static List<Path> letIn(Path dir) throws IOException {
     Files.createDirectories(dir);
     return List.of(Files.copy(TestGrammars.let().get(0), dir.resolve("Let.g4")));
@@ -30,41 +27,12 @@ class GuessedDefinitionsTest {
     return new Generator()
         .generate(
             new GenerateRequest(
-                grammars,
+                TestGrammars.let(grammars),
                 LET_PACKAGE,
                 dir.resolve("out"),
                 null,
                 List.of(),
                 dir.resolve("settings")));
-  }
-
-  private static final String CONFIG =
-      "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}";
-
-  @Test
-  void writesAMissingConfigFileOnce(@TempDir Path dir) throws IOException {
-    List<Path> grammars = letIn(dir.resolve("antlr"));
-    Generator.GenerateResult first = generate(grammars, dir);
-    Path config = dir.resolve("antlr/Let.antlr4ide.json");
-    assertEquals(config, first.writtenConfig());
-    assertEquals(
-        """
-        {
-          "id": "let",
-          "filePatterns": [
-            "*.let"
-          ],
-          "startRule": "prog"
-        }
-        """,
-        Files.readString(config));
-    assertTrue(first.pack().navigationGuessed());
-    assertEquals(List.of(), first.warnings());
-
-    Files.writeString(config, Files.readString(config).replace("*.let", "*.lets"));
-    Generator.GenerateResult second = generate(grammars, dir);
-    assertNull(second.writtenConfig());
-    assertEquals(List.of("*.lets"), second.pack().filePatterns());
   }
 
   @Test
@@ -82,7 +50,6 @@ class GuessedDefinitionsTest {
   @Test
   void theGeneratedNavigationFileHoldsTheGuesses(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
     TestGrammars.settings(
         dir, "let", "navigation.json", "{\"definitions\": [], \"references\": []}");
     Generator.GenerateResult result = generate(grammars, dir);
@@ -98,7 +65,6 @@ class GuessedDefinitionsTest {
   @Test
   void notesGuessesThatTheNavigationFileLeavesOut(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
     Path settings =
         TestGrammars.settings(
             dir,
@@ -119,7 +85,6 @@ class GuessedDefinitionsTest {
   @Test
   void noNoteWhenTheNavigationFileListsEveryGuess(@TempDir Path dir) throws IOException {
     List<Path> grammars = letIn(dir);
-    Files.writeString(dir.resolve("Let.antlr4ide.json"), CONFIG);
     Generator.GenerateResult guessed = generate(grammars, dir);
     Path folder = Files.createDirectories(dir.resolve("settings/let"));
     Files.copy(guessed.navigation(), folder.resolve("navigation.json"));

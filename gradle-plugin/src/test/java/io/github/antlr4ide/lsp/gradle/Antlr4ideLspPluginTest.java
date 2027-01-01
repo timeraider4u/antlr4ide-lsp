@@ -33,17 +33,38 @@ class Antlr4ideLspPluginTest {
     Files.writeString(dir.resolve(path), text);
   }
 
-  /** Two packs: kbuild sets its package in the grammar, calc does not. */
+  /**
+   * Two languages: kbuild sets its package in the grammar and has every setting, calc has neither.
+   */
   private Project project() throws IOException {
     write("src/main/antlr/calc/Calc.g4", "grammar Calc;\n");
     write(
         "src/main/antlr/kbuild/KbuildParser.g4",
-        "parser grammar KbuildParser;\n@header { package at.example.kbuild; }\n");
+        """
+        parser grammar KbuildParser;
+        options { tokenVocab = KbuildLexer; }
+        @header { package at.example.kbuild; }
+        """);
     write("src/main/antlr/kbuild/KbuildLexer.g4", "lexer grammar KbuildLexer;\n");
     Project project =
         ProjectBuilder.builder().withProjectDir(dir.toFile()).withName("lang").build();
     project.getPluginManager().apply("io.github.antlr4ide.lsp");
     project.setGroup("com.example");
+    var languages = project.getExtensions().getByType(Antlr4ideLspExtension.class).getLanguages();
+    languages.register(
+        "calc",
+        calc -> {
+          calc.getGrammar().set("calc/Calc.g4");
+          calc.getFilePatterns().add("*.calc");
+        });
+    languages.register(
+        "kbuild",
+        kbuild -> {
+          kbuild.getGrammar().set("kbuild/KbuildParser.g4");
+          kbuild.getFilePatterns().addAll("Kbuild", "*.kbuild");
+          kbuild.getStartRule().set("file");
+          kbuild.getOpenCompletionAfter().addAll("=", ":");
+        });
     ((ProjectInternal) project).evaluate();
     return project;
   }
@@ -100,10 +121,51 @@ class Antlr4ideLspPluginTest {
             dir.resolve("src/test/java").toString(),
             "--package",
             "com.example.calc",
+            "--language",
+            "calc",
+            "--file-pattern",
+            "*.calc",
             dir.resolve("src/main/antlr/calc/Calc.g4").toString()),
         arguments(generate));
     var kbuild = (JavaExec) project.getTasks().getByName("antlr4ideGenerateKbuild");
-    assertFalse(arguments(kbuild).contains("--package"));
+    List<String> kbuildArgs = arguments(kbuild);
+    assertFalse(kbuildArgs.contains("--package"));
+    String antlr = dir.resolve("src/main/antlr/kbuild").toString();
+    assertEquals(
+        List.of(
+            "--language",
+            "kbuild",
+            "--file-pattern",
+            "Kbuild",
+            "--file-pattern",
+            "*.kbuild",
+            "--start-rule",
+            "file",
+            "--open-completion-after",
+            "=",
+            "--open-completion-after",
+            ":",
+            antlr + File.separator + "KbuildParser.g4",
+            antlr + File.separator + "KbuildLexer.g4"),
+        kbuildArgs.subList(kbuildArgs.indexOf("--language"), kbuildArgs.size()));
+  }
+
+  @org.junit.jupiter.api.Test
+  void theEntryIsAnInputOfTheGenerator() throws IOException {
+    Project project = project();
+    var inputs =
+        project.getTasks().getByName("antlr4ideGenerateKbuild").getInputs().getProperties();
+    assertEquals("kbuild/KbuildParser.g4", inputs.get("kbuild.grammar"));
+    assertEquals(List.of("Kbuild", "*.kbuild"), inputs.get("kbuild.filePatterns"));
+    assertEquals("file", inputs.get("kbuild.startRule"));
+    assertEquals(List.of("=", ":"), inputs.get("kbuild.openCompletionAfter"));
+    var calc = project.getTasks().getByName("antlr4ideGenerateCalc").getInputs().getProperties();
+    assertEquals(null, calc.get("calc.startRule"));
+    var languages = project.getExtensions().getByType(Antlr4ideLspExtension.class).getLanguages();
+    // The whole folder of the grammar, for the grammars it imports.
+    assertEquals(
+        Set.of(dir.resolve("src/main/antlr/kbuild").toFile()),
+        LanguageTasks.grammarFolder(project, languages.getByName("kbuild")).getFiles());
   }
 
   @org.junit.jupiter.api.Test
@@ -179,8 +241,9 @@ class Antlr4ideLspPluginTest {
   }
 
   @org.junit.jupiter.api.Test
-  void looseGrammarsAreLeftOut() throws IOException {
+  void grammarsWithoutAnEntryAreLeftOut() throws IOException {
     write("src/main/antlr/Loose.g4", "grammar Loose;\n");
+    write("src/main/antlr/other/Other.g4", "grammar Other;\n");
     Project project = project();
     assertEquals(
         Set.of("antlr4ideGenerateCalc", "antlr4ideGenerateKbuild"),
@@ -206,22 +269,10 @@ class Antlr4ideLspPluginTest {
     assertEquals("com.example.calc", generate.getInputs().getProperties().get("packageName"));
     Path stale = dir.resolve("build/antlr4ide/calc/main/java/Stale.java");
     write("build/antlr4ide/calc/main/java/Stale.java", "class Stale {}\n");
-    // The first action, before the generator runs; the last one, after it, writes no file.
+    // The first action, before the generator runs.
     generate.getActions().get(0).execute(generate);
     assertFalse(Files.exists(stale));
-    generate.getActions().get(generate.getActions().size() - 1).execute(generate);
     var kbuild = (JavaExec) project.getTasks().getByName("antlr4ideGenerateKbuild");
     assertEquals("null", kbuild.getInputs().getProperties().get("packageName"));
-  }
-
-  @org.junit.jupiter.api.Test
-  void onlyACiBuildThatWroteTheConfigWarns() throws IOException {
-    write("src/main/antlr/calc/Calc.g4", "grammar Calc;\n");
-    GrammarFolder calc = GrammarFolder.find(dir.resolve("src/main/antlr").toFile()).get(0);
-    assertFalse(LanguageTasks.wroteConfig(calc, true, true));
-    write("src/main/antlr/calc/Calc.antlr4ide.json", "{}\n");
-    assertTrue(LanguageTasks.wroteConfig(calc, true, true));
-    assertFalse(LanguageTasks.wroteConfig(calc, false, true));
-    assertFalse(LanguageTasks.wroteConfig(calc, true, false));
   }
 }

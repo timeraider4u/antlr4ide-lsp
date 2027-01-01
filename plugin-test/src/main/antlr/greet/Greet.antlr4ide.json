@@ -1,5 +1,0 @@
-{
-  "id": "greet",
-  "filePatterns": ["*.greet"],
-  "startRule": "greeting"
-}

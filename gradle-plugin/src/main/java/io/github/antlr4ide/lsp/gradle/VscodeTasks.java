@@ -40,7 +40,7 @@ final class VscodeTasks {
 
   private VscodeTasks() {}
 
-  static void register(Project project, List<GrammarFolder> packs, TaskProvider<Jar> serverJar) {
+  static void register(Project project, List<Language> languages, TaskProvider<Jar> serverJar) {
     Provider<Directory> generated =
         project.getLayout().getBuildDirectory().dir("antlr4ide/vscode/generated");
     File overrides = project.file(OVERRIDES);
@@ -56,13 +56,13 @@ final class VscodeTasks {
                   task.setGroup("build");
                   task.setClasspath(project.getConfigurations().getByName(PackSetup.GENERATOR));
                   task.getMainClass().set(LanguageTasks.MAIN_CLASS);
-                  // The packs' config files must exist: their generator runs write missing ones.
-                  packs.forEach(pack -> task.dependsOn(LanguageTasks.generateTask(pack)));
-                  for (GrammarFolder pack : packs) {
+                  for (Language language : languages) {
                     task.getInputs()
-                        .dir(pack.folder())
+                        .files(
+                            project.provider(() -> LanguageGrammars.of(project, language).files()))
                         .withPathSensitivity(PathSensitivity.RELATIVE)
-                        .withPropertyName("pack " + pack.name());
+                        .withPropertyName(language.getName() + ".grammars");
+                    LanguageTasks.entryInputs(task, language);
                   }
                   task.getInputs()
                       .files(project.fileTree(overrides))
@@ -74,7 +74,7 @@ final class VscodeTasks {
                   task.doFirst(t -> project.delete(generated));
                   task.doLast(t -> writeScript(generated.get().getAsFile().toPath()));
                   task.getArgumentProviders()
-                      .add(() -> arguments(project, packs, generated, overrides));
+                      .add(() -> arguments(project, languages, generated, overrides));
                 });
     TaskProvider<Sync> extension =
         project
@@ -136,14 +136,12 @@ final class VscodeTasks {
   }
 
   static List<String> arguments(
-      Project project, List<GrammarFolder> packs, Provider<Directory> out, File overrides) {
+      Project project, List<Language> languages, Provider<Directory> out, File overrides) {
     var args = new ArrayList<String>();
     args.addAll(List.of("client", "vscode", "--out", out.get().getAsFile().getPath()));
     args.addAll(List.of("--overrides", overrides.getPath()));
     args.addAll(List.of("--name", project.getName(), "--version", version(project)));
-    for (GrammarFolder pack : packs) {
-      LanguageTasks.configs(pack).forEach(config -> args.add(config.getPath()));
-    }
+    languages.forEach(language -> args.addAll(LanguageTasks.languageArguments(project, language)));
     return args;
   }
 

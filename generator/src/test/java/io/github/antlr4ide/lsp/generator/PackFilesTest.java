@@ -24,7 +24,12 @@ class PackFilesTest {
     return new Generator()
         .generate(
             new GenerateRequest(
-                grammars, LET_PACKAGE, dir.resolve("out"), examples, own, TestGrammars.settings()));
+                TestGrammars.let(grammars),
+                LET_PACKAGE,
+                dir.resolve("out"),
+                examples,
+                own,
+                TestGrammars.settings()));
   }
 
   @Test
@@ -84,13 +89,26 @@ class PackFilesTest {
               "a",
               "--own-sources",
               "b",
+              "--language",
+              "x",
+              "--file-pattern",
+              "*.x",
+              "--file-pattern",
+              "X",
+              "--start-rule",
+              "file",
+              "--open-completion-after",
+              "=",
               "x.g4"
             });
     assertEquals(Path.of("o"), line.out());
     assertEquals("p", line.packageName());
     assertEquals(Path.of("src/test/antlr4ide/x"), line.examples());
     assertEquals(List.of(Path.of("a"), Path.of("b")), line.ownSources());
-    assertEquals(List.of(Path.of("x.g4")), line.files());
+    assertEquals(
+        List.of(
+            new Language("x", List.of(Path.of("x.g4")), List.of("*.x", "X"), "file", List.of("="))),
+        line.languages());
   }
 
   @Test

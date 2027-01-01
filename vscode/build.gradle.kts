@@ -32,23 +32,28 @@ tasks.register<Sync>("copyServer") {
     into(layout.projectDirectory.dir("server"))
 }
 
-// The packs' config files say which files they serve; package.json says it again in VS Code's
-// terms (extensions, file names, patterns). Written by hand; this check keeps the two equal until
-// the plug-in generates this extension.
+// The languages in the packs' build files say which files they serve; package.json says it again
+// in VS Code's terms (extensions, file names, patterns). Written by hand; this check keeps the two
+// equal until the plug-in generates this extension.
 val packageJson = layout.projectDirectory.file("package.json")
-val packConfigs = packs.map { path ->
-    val dir = rootProject.layout.projectDirectory.dir(path.removePrefix(":") + "/src/main/antlr")
-    // A language server project has a folder per pack.
-    dir.asFileTree.matching { include("*/*.antlr4ide.json") }
-}
+packs.forEach { evaluationDependsOn(it) }
+// Each language's id and file patterns, read through Gradle's own types, not the plug-in's.
+val packLanguages: Map<String, List<String>> = packs.flatMap { path ->
+    val languages = project(path).extensions.getByName("antlr4ide")
+        .withGroovyBuilder { getProperty("languages") } as NamedDomainObjectContainer<*>
+    languages.map { language ->
+        @Suppress("UNCHECKED_CAST")
+        val patterns = language.withGroovyBuilder { getProperty("filePatterns") } as Provider<List<String>>
+        (language as Named).name to patterns.get()
+    }
+}.toMap()
 
 val checkLanguages = tasks.register("checkLanguages") {
     description = "Checks that package.json contributes one language per pack, with the pack's file patterns."
     group = "verification"
     val manifest = packageJson.asFile
-    val configs = files(packConfigs)
     inputs.file(manifest)
-    inputs.files(configs)
+    inputs.property("languages", packLanguages)
     doLast {
         @Suppress("UNCHECKED_CAST")
         fun json(file: File) = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
@@ -61,17 +66,15 @@ val checkLanguages = tasks.register("checkLanguages") {
         val glob = Regex("""[*?\[\]{}]""")
         val problems = mutableListOf<String>()
         val ids = mutableSetOf<String>()
-        for (config in configs.files.sorted()) {
-            val pack = json(config)
-            val id = pack["id"] as String
+        for ((id, filePatterns) in packLanguages.toSortedMap()) {
             ids += id
             val language = languages[id]
             if (language == null) {
-                problems += "${config.name}: package.json has no language $id"
+                problems += "package.json has no language $id"
                 continue
             }
             // The generator's rule: *.ext is an extension, a plain name a file name, the rest a pattern.
-            val patterns = strings(pack["filePatterns"])
+            val patterns = filePatterns.toSet()
             val expected = mapOf(
                 "extensions" to patterns.mapNotNull { extension.matchEntire(it)?.groupValues?.get(1) }.toSet(),
                 "filenames" to patterns.filter { !glob.containsMatchIn(it) }.toSet(),
@@ -80,7 +83,7 @@ val checkLanguages = tasks.register("checkLanguages") {
             for ((key, values) in expected) {
                 val actual = strings(language[key])
                 if (actual != values) {
-                    problems += "language $id: $key is ${actual.sorted()}, but ${config.name} gives ${values.sorted()}"
+                    problems += "language $id: $key is ${actual.sorted()}, but its entry gives ${values.sorted()}"
                 }
             }
         }

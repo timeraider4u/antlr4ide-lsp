@@ -18,58 +18,45 @@ import org.junit.jupiter.api.io.TempDir;
 
 class ClientTest {
 
-  /** The Let grammar with a config file, in a pack folder of its own. */
-  static Path letPack(Path dir, String id, String filePatterns) throws IOException {
-    Path antlr = Files.createDirectories(dir.resolve("src/main/antlr/" + id));
-    Files.copy(TestGrammars.let().get(0), antlr.resolve("Let.g4"));
-    return Files.writeString(
-        antlr.resolve("Let.antlr4ide.json"),
-        """
-        {"id": "%s", "filePatterns": %s, "startRule": "prog"}
-        """
-            .formatted(id, filePatterns));
+  /** A language with the Let grammar. */
+  static Language letPack(String id, String... filePatterns) {
+    return new Language(id, TestGrammars.let(), List.of(filePatterns));
   }
 
   private static JsonObject json(Path file) throws IOException {
     return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
   }
 
-  private static ClientRequest request(Path dir, List<Path> configs, String version) {
+  private static ClientRequest request(Path dir, List<Language> languages, String version) {
     return new ClientRequest(
-        "vscode", configs, dir.resolve("out"), dir.resolve("overrides"), "Let LSP", version);
+        "vscode", languages, dir.resolve("out"), dir.resolve("overrides"), "Let LSP", version);
   }
 
   /** Writes a client for two packs, let and other; returns the report. */
-  private static List<String> twoPacks(Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\", \"Letfile\", \"let-[0-9]*\"]");
-    Path other = letPack(dir, "other", "[\"*.other\"]");
+  private static List<String> twoPacks(Path dir) {
+    Language let = letPack("let", "*.let", "Letfile", "let-[0-9]*");
+    Language other = letPack("other", "*.other");
     return new Generator().client(request(dir, List.of(let, other), "1.2.0"));
   }
 
   @Test
-  void writesTheGeneratedFilesAndTheOverrideFile(@TempDir Path dir) throws IOException {
+  void writesTheGeneratedFilesOnly(@TempDir Path dir) throws IOException {
     List<String> report = twoPacks(dir);
     Path out = dir.resolve("out");
-    Path override = dir.resolve("overrides/package.override.json");
     assertEquals(
         List.of(
-            "wrote " + override,
             "wrote " + out.resolve("package.json"),
             "wrote " + out.resolve("language-configuration/let.json"),
             "wrote " + out.resolve("language-configuration/other.json")),
         report);
 
-    assertEquals(
-        JsonParser.parseString(
-            """
-            {"$schema": "https://json.schemastore.org/package",
-             "publisher": "let-lsp", "displayName": "let-lsp"}
-            """),
-        json(override));
+    // Without an override file, the build writes none into the project.
+    assertFalse(Files.exists(dir.resolve("overrides")));
 
     JsonObject packageJson = json(out.resolve("package.json"));
     assertEquals("let-lsp", packageJson.get("name").getAsString());
     assertEquals("let-lsp", packageJson.get("publisher").getAsString());
+    assertEquals("let-lsp", packageJson.get("displayName").getAsString());
     assertEquals("1.2.0", packageJson.get("version").getAsString());
     assertEquals("./extension.js", packageJson.get("main").getAsString());
     assertFalse(packageJson.has("$schema"));
@@ -127,7 +114,7 @@ class ClientTest {
 
   @Test
   void theOverridesAreMergedAndKept(@TempDir Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\"]");
+    Language let = letPack("let", "*.let");
     Path overrides = Files.createDirectories(dir.resolve("overrides/language-configuration"));
     String own =
         """
@@ -172,7 +159,7 @@ class ClientTest {
 
   @Test
   void aSnapshotLosesItsSuffix(@TempDir Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\"]");
+    Language let = letPack("let", "*.let");
     List<String> report = new Generator().client(request(dir, List.of(let), "0.2.0-SNAPSHOT"));
     assertEquals("0.2.0", json(dir.resolve("out/package.json")).get("version").getAsString());
     assertEquals(
@@ -183,7 +170,7 @@ class ClientTest {
 
   @Test
   void anOverrideWithoutAPrefixKeepsTheName(@TempDir Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\"]");
+    Language let = letPack("let", "*.let");
     Path override =
         Files.createDirectories(dir.resolve("overrides")).resolve("package.override.json");
     var generator = new Generator();
@@ -202,7 +189,7 @@ class ClientTest {
 
   @Test
   void anUnreadableOverrideFails(@TempDir Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\"]");
+    Language let = letPack("let", "*.let");
     // A folder where the language configuration's override file would be.
     Files.createDirectories(dir.resolve("overrides/language-configuration/let.override.json"));
     assertThrows(
@@ -219,7 +206,7 @@ class ClientTest {
 
   @Test
   void problems(@TempDir Path dir) throws IOException {
-    Path let = letPack(dir, "let", "[\"*.let\"]");
+    Language let = letPack("let", "*.let");
     Path broken = dir.resolve("broken");
     Files.createDirectories(broken.resolve("overrides"));
     Files.writeString(broken.resolve("overrides/package.override.json"), "[1]");
@@ -232,11 +219,12 @@ class ClientTest {
             new ClientRequest("emacs", List.of(let), dir, dir, "x", "1"),
             "no client template for emacs; there is one for [vscode]",
             request(dir, List.of(), "1"),
-            "no config files given",
+            "no languages given",
             request(dir, List.of(let, let), "1"),
-            let + ": a second pack with the id let",
-            request(dir, List.of(Files.writeString(dir.resolve("X.antlr4ide.json"), "{}")), "1"),
-            dir.resolve("X.antlr4ide.json") + ": no .g4 grammar next to it",
+            "antlr4ide.languages.let: a second language with this id",
+            request(
+                dir, List.of(new Language("x", List.of(dir.resolve("X.g4")), List.of("*.x"))), "1"),
+            dir.resolve("X.g4") + ": no such grammar file",
             request(broken, List.of(let), "1"),
             broken.resolve("overrides/package.override.json") + ": not a JSON object");
     cases.forEach((request, message) -> {

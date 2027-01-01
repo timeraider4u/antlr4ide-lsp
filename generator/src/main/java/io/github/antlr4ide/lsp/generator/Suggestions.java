@@ -49,7 +49,7 @@ final class Suggestions {
     return List.of(
         navigationFile
             + ": guesses that it leaves out; copy those that fit:\n"
-            + ConfigJson.navigation(definitions, references));
+            + SettingsJson.navigation(definitions, references));
   }
 
   /**

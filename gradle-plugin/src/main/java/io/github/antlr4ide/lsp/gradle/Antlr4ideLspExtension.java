@@ -1,6 +1,7 @@
 package io.github.antlr4ide.lsp.gradle;
 
 import java.util.List;
+import org.gradle.api.NamedDomainObjectContainer;
 import org.gradle.api.provider.ListProperty;
 
 /**
@@ -8,6 +9,9 @@ import org.gradle.api.provider.ListProperty;
  *
  * <pre>
  * antlr4ide {
+ *     languages {
+ *         "calc" { grammar = "calc/Calc.g4"; filePatterns = listOf("*.calc") }
+ *     }
  *     clients = listOf("vscode")
  * }
  * </pre>
@@ -19,6 +23,9 @@ public abstract class Antlr4ideLspExtension {
 
   /** The editor clients there are. */
   public static final List<String> CLIENTS = List.of("vscode");
+
+  /** The languages of the build, one pack each. */
+  public abstract NamedDomainObjectContainer<Language> getLanguages();
 
   /**
    * The editor clients to build, such as {@code vscode}: each is generated into {@code build/} on

@@ -4,11 +4,9 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * What {@link Generator#generate} writes a pack from. The config file is {@code
- * <Name>.antlr4ide.json} next to the parser grammar; a missing one is written first, with the
- * guesses.
+ * What {@link Generator#generate} writes a pack from.
  *
- * @param grammars the {@code .g4} files
+ * @param language the language's entry in the build file, with its grammars
  * @param packageName the Java package, or {@code null} for the one in the grammar's {@code @header}
  * @param outDir the one folder everything is written to: {@code main/java}, {@code main/resources}
  *     and {@code test/java} in it, and the generated {@code highlighting.json} and {@code
@@ -21,7 +19,7 @@ import java.util.List;
  *     such as {@code src/main/antlr4ide}; {@code null} uses the guesses
  */
 public record GenerateRequest(
-    List<Path> grammars,
+    Language language,
     String packageName,
     Path outDir,
     Path examples,
@@ -38,12 +36,11 @@ public record GenerateRequest(
   public static final String TEST_JAVA = "test/java";
 
   public GenerateRequest {
-    grammars = List.copyOf(grammars);
     ownSources = List.copyOf(ownSources);
   }
 
   /** A request without examples, own sources and settings files. */
-  public GenerateRequest(List<Path> grammars, String packageName, Path outDir) {
-    this(grammars, packageName, outDir, null, List.of(), null);
+  public GenerateRequest(Language language, String packageName, Path outDir) {
+    this(language, packageName, outDir, null, List.of(), null);
   }
 }

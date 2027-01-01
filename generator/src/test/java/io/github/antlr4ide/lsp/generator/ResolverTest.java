@@ -18,18 +18,17 @@ class ResolverTest {
 
   private static final GrammarModel LET = TestGrammars.letModel();
 
-  private static final String REQUIRED =
-      "{\"id\": \"let\", \"filePatterns\": [\"*.let\"], \"startRule\": \"prog\"}";
+  private static final Language REQUIRED =
+      new Language("let", TestGrammars.let(), List.of("*.let"));
 
   private static final SettingsReader SETTINGS = new SettingsReader();
 
-  private static ResolvedPack resolve(String config, PackSettings settings) {
-    PackConfig pack = new ConfigReader().parse("Let.antlr4ide.json", config);
-    return Resolver.resolve(LET, pack, "Let.antlr4ide.json", settings);
+  private static ResolvedPack resolve(Language language, PackSettings settings) {
+    return Resolver.resolve(LET, language, settings);
   }
 
-  private static ResolvedPack resolve(String config) {
-    return resolve(config, PackSettings.NONE);
+  private static ResolvedPack resolve(Language language) {
+    return resolve(language, PackSettings.NONE);
   }
 
   private static ResolvedPack navigation(String navigation) {
@@ -37,8 +36,8 @@ class ResolverTest {
         REQUIRED, new PackSettings(null, SETTINGS.parseNavigation("navigation.json", navigation)));
   }
 
-  private static List<String> problems(String config) {
-    return assertThrows(GeneratorException.class, () -> resolve(config)).problems();
+  private static List<String> problems(Language language) {
+    return assertThrows(GeneratorException.class, () -> resolve(language)).problems();
   }
 
   private static List<String> navigationProblems(String navigation) {
@@ -123,27 +122,56 @@ class ResolverTest {
   }
 
   @Test
-  void missingRequiredValues() {
+  void theStartRuleIsTheFirstParserRuleUnlessSet() {
+    assertEquals("prog", resolve(REQUIRED).startRule());
+    var set = new Language("let", TestGrammars.let(), List.of("*.let"), "stmt", List.of("="));
+    ResolvedPack pack = resolve(set);
+    assertEquals("stmt", pack.startRule());
+    assertEquals(List.of("="), pack.completionTriggerCharacters());
+  }
+
+  @Test
+  void missingFilePatterns() {
     assertEquals(
-        List.of(
-            "Let.antlr4ide.json: id: missing; for example \"let\"",
-            "Let.antlr4ide.json: filePatterns: missing; for example [\"*.let\"]",
-            "Let.antlr4ide.json: startRule: missing; for example \"prog\""),
-        problems("{}"));
+        List.of("antlr4ide.languages.let: filePatterns: missing; for example [\"*.let\"]"),
+        problems(new Language("let", TestGrammars.let(), List.of())));
   }
 
   @Test
   void badValues() {
     assertEquals(
         List.of(
-            "Let.antlr4ide.json: id: must be lower case letters, digits and '-', starting with a"
-                + " letter",
-            "Let.antlr4ide.json: filePatterns: must not hold an empty pattern",
-            "Let.antlr4ide.json: startRule: no parser rule program in the grammar",
-            "Let.antlr4ide.json: completionTriggerCharacters: must not hold an empty string"),
-        problems(
-            "{\"id\": \"Let\", \"filePatterns\": [\" \"], \"startRule\": \"program\","
-                + " \"completionTriggerCharacters\": [\"\"]}"));
+            "antlr4ide.languages.Let: name: must be lower case letters, digits and '-', starting"
+                + " with a letter",
+            "antlr4ide.languages.Let: filePatterns: must not hold an empty pattern",
+            "antlr4ide.languages.Let: startRule: no parser rule program in the grammar",
+            "antlr4ide.languages.Let: openCompletionAfter: must not hold an empty string"),
+        problems(new Language("Let", TestGrammars.let(), List.of(" "), "program", List.of(""))));
+  }
+
+  @Test
+  void aGrammarWithoutParserRules() {
+    GrammarModel model =
+        new GrammarModel(
+            "Empty",
+            null,
+            "EmptyParser",
+            "EmptyLexer",
+            null,
+            List.of(),
+            List.of(),
+            List.of(),
+            null);
+    var e =
+        assertThrows(
+            GeneratorException.class,
+            () ->
+                Resolver.resolve(
+                    model, new Language("empty", List.of(), List.of("*.e")), PackSettings.NONE));
+    assertEquals(
+        List.of(
+            "antlr4ide.languages.empty: startRule: the grammar has no parser rule to start from"),
+        e.problems());
   }
 
   @Test

@@ -35,29 +35,24 @@ final class TestGrammars {
     return List.of(resource("calc/CalcParser.g4"), resource("calc/CalcLexer.g4"));
   }
 
-  /**
-   * Copies grammars into {@code dir}, with the config file next to the parser grammar if there is
-   * one, so that a run writes into {@code dir} only.
-   */
+  /** Copies grammars into {@code dir}, so that ANTLR writes next to the copies only. */
   static List<Path> copy(Path dir, List<Path> grammars) throws IOException {
     Files.createDirectories(dir);
     var copies = new ArrayList<Path>();
     for (Path grammar : grammars) {
       copies.add(Files.copy(grammar, dir.resolve(grammar.getFileName())));
-      String name = grammar.getFileName().toString().replaceFirst("(Parser)?\\.g4$", "");
-      Path config = grammar.resolveSibling(name + ".antlr4ide.json");
-      if (Files.exists(config) && !Files.exists(dir.resolve(config.getFileName()))) {
-        Files.copy(config, dir.resolve(config.getFileName()));
-      }
     }
     return copies;
   }
 
-  /** Let.g4 in {@code dir}, with this config file next to it. */
-  static List<Path> let(Path dir, String config) throws IOException {
-    Files.createDirectories(dir);
-    Files.writeString(dir.resolve("Let.antlr4ide.json"), config);
-    return List.of(Files.copy(let().get(0), dir.resolve("Let.g4")));
+  /** The let language's entry, with every setting, for these copies of its grammar. */
+  static Language let(List<Path> grammars) {
+    return new Language("let", grammars, List.of("*.let"), "prog", List.of("="));
+  }
+
+  /** The let language's entry for Let.g4 in src/test/resources. */
+  static Language letLanguage() {
+    return let(let());
   }
 
   /** The test settings files: {@code let/highlighting.json} and {@code let/navigation.json}. */

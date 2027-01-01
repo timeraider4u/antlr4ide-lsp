@@ -20,7 +20,7 @@ public record TokenInfo(String name, int type, String literal) {
     return IMPLICIT.matcher(name).matches();
   }
 
-  /** How the config file names the token: by its literal if ANTLR made up the name. */
+  /** How a settings file names the token: by its literal if ANTLR made up the name. */
   public String key() {
     return implicit() && literal != null ? literal : name;
   }

@@ -1,4 +1,4 @@
-// <Id>PackBase, written on every build from the resolved config. StringTemplate group with %name%
+// <Id>PackBase, written on every build from the resolved entry and settings. StringTemplate group with %name%
 // placeholders: PackBaseWriter computes the Java names and quotes every string.
 
 packBase(source, packageName, packClass, baseClass, id, filePatterns, lexer, parser, startRule, highlights, definitions, references, triggers) ::= <<

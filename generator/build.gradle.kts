@@ -4,7 +4,7 @@ plugins {
     id("antlr4ide.java-module")
 }
 
-description = "Writes a language pack from ANTLR 4 grammars and a config file"
+description = "Writes a language pack from ANTLR 4 grammars and a language's entry in the build file"
 
 dependencies {
     implementation(project(":pack-api"))

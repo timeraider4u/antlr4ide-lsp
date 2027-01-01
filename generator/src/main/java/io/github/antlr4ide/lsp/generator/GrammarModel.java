@@ -9,7 +9,7 @@ import java.util.Optional;
  *
  * @param name the language's name: the parser grammar's name without a {@code Parser} ending, such
  *     as {@code Dotconfig} for {@code DotconfigParser}
- * @param parserGrammar the parser or combined grammar file; the config file lies next to it
+ * @param parserGrammar the parser or combined grammar file
  * @param parserClass the generated parser class, such as {@code DotconfigParser}
  * @param lexerClass the generated lexer class, such as {@code DotconfigLexer}
  * @param headerPackage the package from the grammar's {@code @header}, or {@code null}
@@ -42,10 +42,5 @@ public record GrammarModel(
   /** A token by name, or by literal such as {@code 'let'}. */
   public Optional<TokenInfo> token(String key) {
     return tokens.stream().filter(t -> t.name().equals(key) || key.equals(t.literal())).findFirst();
-  }
-
-  /** The config file's default place: {@code <name>.antlr4ide.json} next to the parser grammar. */
-  public Path defaultConfigFile() {
-    return parserGrammar.resolveSibling(name + ".antlr4ide.json");
   }
 }

@@ -1,5 +1,0 @@
-{
-  "id": "calc",
-  "filePatterns": ["*.calc"],
-  "startRule": "file"
-}

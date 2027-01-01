@@ -21,10 +21,10 @@ import java.util.regex.PatternSyntaxException;
 import java.util.stream.Collectors;
 
 /**
- * Checks a config file and the pack's settings files against the grammar, and fills in the guessed
- * highlights, definitions and references where a settings file is missing. Every problem is
- * reported at once: a name the grammar lacks, an unknown kind or highlight, a reference to a kind
- * that no definition has.
+ * Checks a language's entry in the build file and its settings files against the grammar, and fills
+ * in the start rule and the guessed highlights, definitions and references where a settings file is
+ * missing. Every problem is reported at once: a name the grammar lacks, an unknown kind or
+ * highlight, a reference to a kind that no definition has.
  */
 public final class Resolver {
 
@@ -33,7 +33,7 @@ public final class Resolver {
   private final GrammarModel model;
   private final List<String> problems = new ArrayList<>();
 
-  /** The file that problems are reported for, as the checks go from one file to the next. */
+  /** The entry or file that problems are reported for, as the checks go from one to the next. */
   private String source;
 
   private Resolver(GrammarModel model) {
@@ -41,14 +41,12 @@ public final class Resolver {
   }
 
   /**
-   * Checks the config and the settings files against the grammar and fills in the guesses.
+   * Checks the entry and the settings files against the grammar and fills in the defaults.
    *
-   * @param source the config file's name, for messages
    * @throws GeneratorException listing every problem
    */
-  public static ResolvedPack resolve(
-      GrammarModel model, PackConfig config, String source, PackSettings settings) {
-    return new Resolver(model).resolve(config, source, settings);
+  public static ResolvedPack resolve(GrammarModel model, Language language, PackSettings settings) {
+    return new Resolver(model).resolveLanguage(language, settings);
   }
 
   /** Whether the id is valid, and so can name the folder of the pack's settings files. */
@@ -56,14 +54,14 @@ public final class Resolver {
     return id != null && ID.matcher(id).matches();
   }
 
-  private ResolvedPack resolve(PackConfig config, String configSource, PackSettings settings) {
-    source = configSource;
-    checkId(config.id());
-    checkFilePatterns(config.filePatterns());
-    checkStartRule(config.startRule());
-    for (String trigger : config.completionTriggerCharacters()) {
-      if (trigger.isEmpty()) {
-        problem("completionTriggerCharacters", "must not hold an empty string");
+  private ResolvedPack resolveLanguage(Language language, PackSettings settings) {
+    source = language.source();
+    checkId(language.id());
+    checkFilePatterns(language.filePatterns());
+    String startRule = startRule(language.startRule());
+    for (String character : language.openCompletionAfter()) {
+      if (character.isEmpty()) {
+        problem("openCompletionAfter", "must not hold an empty string");
       }
     }
     Map<TokenInfo, Highlight> highlights =
@@ -85,10 +83,10 @@ public final class Resolver {
       throw new GeneratorException(problems);
     }
     return new ResolvedPack(
-        config.id(),
-        config.filePatterns(),
-        config.startRule(),
-        config.completionTriggerCharacters(),
+        language.id(),
+        language.filePatterns(),
+        startRule,
+        language.openCompletionAfter(),
         highlights,
         definitions,
         references,
@@ -96,15 +94,13 @@ public final class Resolver {
   }
 
   private void checkId(String id) {
-    if (id == null) {
-      problem("id", "missing; for example \"" + Guesses.id(model) + "\"");
-    } else if (!validId(id)) {
-      problem("id", "must be lower case letters, digits and '-', starting with a letter");
+    if (!validId(id)) {
+      problem("name", "must be lower case letters, digits and '-', starting with a letter");
     }
   }
 
   private void checkFilePatterns(List<String> patterns) {
-    if (patterns == null || patterns.isEmpty()) {
+    if (patterns.isEmpty()) {
       problem(
           "filePatterns", "missing; for example [\"" + Guesses.filePatterns(model).get(0) + "\"]");
     } else if (patterns.stream().anyMatch(String::isBlank)) {
@@ -112,13 +108,17 @@ public final class Resolver {
     }
   }
 
-  private void checkStartRule(String startRule) {
+  /** The entry's start rule, or else the grammar's first parser rule. */
+  private String startRule(String startRule) {
     if (startRule == null) {
-      String example = Guesses.startRule(model).orElse("file");
-      problem("startRule", "missing; for example \"" + example + "\"");
-    } else {
-      checkRule("startRule", startRule);
+      if (model.rules().isEmpty()) {
+        problem("startRule", "the grammar has no parser rule to start from");
+        return null;
+      }
+      return model.rules().get(0).name();
     }
+    checkRule("startRule", startRule);
+    return startRule;
   }
 
   /** The tokens the highlighting file lists, and only those, in token type order. */

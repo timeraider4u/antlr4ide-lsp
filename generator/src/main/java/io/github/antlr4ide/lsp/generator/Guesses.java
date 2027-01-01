@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 
 /**
  * What the generator assumes where nobody wrote anything. Highlights are guessed on every run, so
- * tokens added to the grammar later are covered while the pack has no highlighting file of its own;
- * the rest only fills in the config file that the first build writes.
+ * tokens added to the grammar later are covered while the pack has no highlighting file of its own.
+ * The file patterns are only an example in the message when an entry has none.
  */
 final class Guesses {
 
@@ -26,32 +26,9 @@ final class Guesses {
 
   private Guesses() {}
 
-  /** The language name in lower case, with anything but letters and digits as '-'. */
-  static String id(GrammarModel model) {
-    String id = model.name().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
-    id = id.replaceAll("^[^a-z]+|-+$", "");
-    return id.isEmpty() ? "language" : id;
-  }
-
+  /** {@code *.kbuild} for the language Kbuild. */
   static List<String> filePatterns(GrammarModel model) {
     return List.of("*." + model.name().toLowerCase(Locale.ROOT));
-  }
-
-  /** The rule that ends in EOF; else the first one no other rule uses; else the first one. */
-  static Optional<String> startRule(GrammarModel model) {
-    Optional<ParserRule> withEof = model.rules().stream().filter(ParserRule::usesEof).findFirst();
-    if (withEof.isPresent()) {
-      return withEof.map(ParserRule::name);
-    }
-    Set<String> used =
-        model.rules().stream()
-            .flatMap(rule -> rule.ruleRefs().stream())
-            .collect(Collectors.toUnmodifiableSet());
-    return model.rules().stream()
-        .map(ParserRule::name)
-        .filter(name -> !used.contains(name))
-        .findFirst()
-        .or(() -> model.rules().stream().map(ParserRule::name).findFirst());
   }
 
   /** Every token that a guess highlights, in token type order. */
